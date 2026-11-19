@@ -118,7 +118,7 @@ func _build_identity() -> void:
 	var warn := UIKit.label("CC_DIFFICULTY_LOCKED", 8, UIKit.DANGER, _content)
 	warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_select_difficulty(_char.get_difficulty())
-	_next.grab_focus.call_deferred()
+	UIKit.focus_later(_next)
 
 
 ## Takes the typed name; an empty name falls back to the default one.
@@ -162,7 +162,7 @@ func _build_primary() -> void:
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_select_primary(DataRegistry.attribute(_char.primary))
 	if first:
-		first.grab_focus.call_deferred()
+		UIKit.focus_later(first)
 
 
 func _select_primary(attr: AttributeData) -> void:
@@ -224,7 +224,7 @@ func _build_roll() -> void:
 	if _char.is_rolled():
 		show_result.call()
 	else:
-		roll_button.grab_focus.call_deferred()
+		UIKit.focus_later(roll_button)
 
 
 # --- Step 4: weapon --------------------------------------------------------
@@ -252,7 +252,7 @@ func _build_weapon() -> void:
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if not _char.weapon_ids.is_empty():
 		_select_weapon(DataRegistry.weapon(_char.weapon_ids[0]))
-	first.grab_focus.call_deferred()
+	UIKit.focus_later(first)
 
 
 func _select_weapon(w: WeaponData) -> void:

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://systems/skills/effects/self_buff_effect.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"int_heal"
+name_key = "SKILL_INT_HEAL"
+description_key = "SKILL_INT_HEAL_DESC"
+color = Color(0.4784, 1.0000, 0.6902, 1)
+source = 1
+is_ultimate = false
+mana_cost = 25.0
+stamina_cost = 0.0
+hp_cost_ratio = 0.0
+cooldown = 20.0
+cast_time = 0.3
+effect_script = ExtResource("2")
+params = {
+"heal_ratio": 0.3,
+"cleanse": true
+}

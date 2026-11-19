@@ -38,7 +38,7 @@ func _refresh() -> void:
 		if first_button == null:
 			first_button = b
 	if first_button:
-		first_button.grab_focus.call_deferred()
+		UIKit.focus_later(first_button)
 
 
 func _build_slot(i: int) -> Button:

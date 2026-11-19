@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuffData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/buff_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+[ext_resource type="Resource" path="res://data/gods/fate.tres" id="3"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"crit_damage"
+type = 0
+value = 0.3
+
+[resource]
+script = ExtResource("1")
+id = &"fate_fortune"
+god = ExtResource("3")
+name_key = "BUFF_FATE_FORTUNE"
+description_key = ""
+rarity = 2
+max_level = 2
+benefits = Array[ExtResource("2")]([SubResource("m0")])
+costs = Array[ExtResource("2")]([])
+attribute_bonus = Dictionary[StringName, int]({&"luck": 2})

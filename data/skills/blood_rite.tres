@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://systems/skills/effects/area_burst_effect.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"blood_rite"
+name_key = "SKILL_BLOOD_RITE"
+description_key = "SKILL_BLOOD_RITE_DESC"
+color = Color(0.7529, 0.1255, 0.2275, 1)
+source = 0
+is_ultimate = false
+mana_cost = 0.0
+stamina_cost = 0.0
+hp_cost_ratio = 0.15
+cooldown = 8.0
+cast_time = 0.3
+effect_script = ExtResource("2")
+params = {
+"damage_mult": 3.0,
+"radius": 46.0,
+"knockback": 180.0
+}

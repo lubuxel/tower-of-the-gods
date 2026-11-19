@@ -10,6 +10,9 @@ func _ready() -> void:
 	var frames: int = int(args[2]) if args.size() > 2 else 60
 	if args.size() > 3 and args[3] != "-":
 		TranslationServer.set_locale(args[3])
+	var demo: String = args[5] if args.size() > 5 else ""
+	if scene_path.contains("floor"):
+		_demo_character()
 	var scene: Node = load(scene_path).instantiate()
 	add_child(scene)
 	await get_tree().process_frame
@@ -17,7 +20,9 @@ func _ready() -> void:
 		var player := get_tree().get_first_node_in_group(&"player") as Node2D
 		if player:
 			player.global_position.x = float(args[4])
-	if args.size() > 5 and scene.has_method("_show_step"):
+	if scene is BaseFloor and demo != "":
+		_demo_floor(scene, demo)
+	elif args.size() > 5 and scene.has_method("_show_step"):
 		# Character creation preview: fake a rolled character and jump to a step.
 		var c: CharacterData = scene.get("_char")
 		c.roll_tier = 1
@@ -29,3 +34,46 @@ func _ready() -> void:
 	get_viewport().get_texture().get_image().save_png(out)
 	print("saved ", out)
 	get_tree().quit()
+
+
+func _demo_character() -> void:
+	GameState.scene_changes_enabled = false
+	var c := CharacterData.new()
+	c.slot = 2
+	c.name = "Demo"
+	c.roll_tier = 3
+	c.base_attributes = {&"str": 6, &"agi": 3, &"int": 1, &"luck": 2}
+	c.weapon_ids = [&"longsword"]
+	c.unspent_points = 3
+	c.gold = 120
+	c.add_buff(DataRegistry.buff(&"earth_quake_gift"))
+	c.add_buff(DataRegistry.buff(&"war_judgment_gift"))
+	c.add_buff(DataRegistry.buff(&"blood_pact"))
+	GameState.character = c
+	SaveManager.save_dir = "user://screenshot_saves/"
+
+
+func _demo_floor(f: BaseFloor, demo: String) -> void:
+	match demo:
+		"campfire":
+			f.open_campfire()
+		"stats":
+			f.open_campfire()
+			await get_tree().process_frame
+			f.ui._campfire_page(f.player, "stats")
+		"skills":
+			f.open_campfire()
+			await get_tree().process_frame
+			f.ui._campfire_page(f.player, "skills")
+		"results":
+			f.ui.show_results({"hp": 0.8, "time": 0.9, "skill": 0.6, "total": 0.77, "grade": "A", "seconds": 52.0, "damage": 20.0, "hits": 3, "parries": 1, "passed": true})
+		"buffs":
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 3
+			f.ui.choose_buff(BuffOffer.roll(GameState.character, [], rng), GameState.character)
+		"challenge":
+			f.player.global_position.x = 232
+			await get_tree().create_timer(0.3).timeout
+			f.player.global_position.x = 500
+		"training":
+			f.ui.choose_training(DataRegistry.attribute(&"str"), GameState.character.get_training_choices(&"str"))

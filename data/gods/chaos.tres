@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GodData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/god_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chaos"
+name_key = "GOD_CHAOS"
+title_key = "GOD_CHAOS_TITLE"
+order = 6
+alignment = 1
+color = Color(0.7020, 0.3608, 1.0000, 1)
+base_weight = 7.0
+luck_weight = 0.0

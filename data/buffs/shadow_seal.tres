@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BuffData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/buff_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+[ext_resource type="Resource" path="res://data/gods/shadow.tres" id="3"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"attack_speed"
+type = 1
+value = 0.4
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("2")
+stat = &"damage_mult"
+type = 1
+value = 0.25
+
+[sub_resource type="Resource" id="m2"]
+script = ExtResource("2")
+stat = &"sealed_skill_slots"
+type = 0
+value = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"shadow_seal"
+god = ExtResource("3")
+name_key = "BUFF_SHADOW_SEAL"
+description_key = "BUFF_SHADOW_SEAL_DESC"
+rarity = 2
+max_level = 1
+benefits = Array[ExtResource("2")]([SubResource("m0"), SubResource("m1")])
+costs = Array[ExtResource("2")]([SubResource("m2")])

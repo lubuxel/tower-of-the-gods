@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GodData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/god_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"death"
+name_key = "GOD_DEATH"
+title_key = "GOD_DEATH_TITLE"
+order = 7
+alignment = 1
+color = Color(0.5412, 0.5412, 0.6275, 1)
+base_weight = 6.0
+luck_weight = 0.0

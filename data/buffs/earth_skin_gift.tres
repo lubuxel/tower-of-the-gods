@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuffData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/buff_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+[ext_resource type="Resource" path="res://data/gods/earth.tres" id="3"]
+[ext_resource type="Resource" path="res://data/skills/earth_skin.tres" id="4"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"armor"
+type = 0
+value = 5.0
+
+[resource]
+script = ExtResource("1")
+id = &"earth_skin_gift"
+god = ExtResource("3")
+name_key = "BUFF_EARTH_SKIN_GIFT"
+description_key = ""
+rarity = 2
+max_level = 1
+benefits = Array[ExtResource("2")]([SubResource("m0")])
+costs = Array[ExtResource("2")]([])
+grants_skill = ExtResource("4")

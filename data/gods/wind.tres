@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GodData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/god_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wind"
+name_key = "GOD_WIND"
+title_key = "GOD_WIND_TITLE"
+order = 1
+alignment = 0
+color = Color(0.5608, 0.9412, 0.7843, 1)
+base_weight = 12.0
+luck_weight = 0.0

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GodData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/god_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"greed"
+name_key = "GOD_GREED"
+title_key = "GOD_GREED_TITLE"
+order = 8
+alignment = 1
+color = Color(0.8784, 0.6902, 0.1882, 1)
+base_weight = 6.0
+luck_weight = 0.5

@@ -2,13 +2,15 @@ extends Node
 ## The run currently being played: which character, which floor.
 ## Scenes read GameState.character; SaveManager persists it.
 
-## Where a loaded / new run starts. Phase 4 replaces this with the floor flow.
-const RUN_SCENE := "res://floors/test_room/test_room.tscn"
+## Shown when the character's floor has no scene yet (end of built content).
+const TOWER_END_SCENE := "res://ui/tower_end/tower_end.tscn"
 const CREATION_SCENE := "res://ui/character_creation/character_creation.tscn"
 
 var character: CharacterData
 ## Slot chosen on the slot screen for a character being created.
 var pending_slot: int = -1
+## Tests turn this off so floor transitions don't replace the test scene.
+var scene_changes_enabled: bool = true
 
 
 var difficulty: DifficultyData:
@@ -27,7 +29,7 @@ func continue_slot(slot: int) -> void:
 	character = c
 	InputManager.disable_text_input()
 	if c.is_complete():
-		get_tree().change_scene_to_file(RUN_SCENE)
+		enter_current_floor()
 	else:
 		pending_slot = slot
 		get_tree().change_scene_to_file(CREATION_SCENE)
@@ -41,9 +43,23 @@ func create_in_slot(slot: int) -> void:
 
 func start_run(c: CharacterData) -> void:
 	character = c
+	if c.starting_weapon_ids.is_empty():
+		c.starting_weapon_ids = c.weapon_ids.duplicate()
 	save()
 	InputManager.disable_text_input()
-	get_tree().change_scene_to_file(RUN_SCENE)
+	enter_current_floor()
+
+
+## Loads the scene of the character's current floor.
+func enter_current_floor() -> void:
+	get_tree().paused = false
+	if not scene_changes_enabled:
+		return
+	var fd := DataRegistry.floor_data(character.current_floor) if character else null
+	if fd and ResourceLoader.exists(fd.scene_path):
+		get_tree().change_scene_to_file(fd.scene_path)
+	else:
+		get_tree().change_scene_to_file(TOWER_END_SCENE)
 
 
 func save() -> void:

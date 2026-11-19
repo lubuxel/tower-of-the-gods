@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuffData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/buff_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+[ext_resource type="Resource" path="res://data/gods/shadow.tres" id="3"]
+[ext_resource type="Resource" path="res://data/skills/shadow_step.tres" id="4"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"max_mana"
+type = 1
+value = -0.2
+
+[resource]
+script = ExtResource("1")
+id = &"shadow_step_gift"
+god = ExtResource("3")
+name_key = "BUFF_SHADOW_STEP_GIFT"
+description_key = ""
+rarity = 1
+max_level = 1
+benefits = Array[ExtResource("2")]([])
+costs = Array[ExtResource("2")]([SubResource("m0")])
+grants_skill = ExtResource("4")

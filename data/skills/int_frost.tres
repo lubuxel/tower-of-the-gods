@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://systems/skills/effects/area_burst_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/status_effects/frost_slow.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"int_frost"
+name_key = "SKILL_INT_FROST"
+description_key = "SKILL_INT_FROST_DESC"
+color = Color(0.6235, 0.8471, 1.0000, 1)
+source = 1
+is_ultimate = false
+mana_cost = 18.0
+stamina_cost = 0.0
+hp_cost_ratio = 0.0
+cooldown = 10.0
+cast_time = 0.3
+effect_script = ExtResource("2")
+params = {
+"damage_mult": 1.2,
+"radius": 56.0,
+"knockback": 60.0,
+"damage_type": 1,
+"status_effect": ExtResource("3")
+}

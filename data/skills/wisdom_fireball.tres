@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://systems/skills/effects/projectile_effect.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"wisdom_fireball"
+name_key = "SKILL_WISDOM_FIREBALL"
+description_key = "SKILL_WISDOM_FIREBALL_DESC"
+color = Color(1.0000, 0.6235, 0.2510, 1)
+source = 0
+is_ultimate = false
+mana_cost = 15.0
+stamina_cost = 0.0
+hp_cost_ratio = 0.0
+cooldown = 5.0
+cast_time = 0.25
+effect_script = ExtResource("2")
+params = {
+"damage_mult": 2.5,
+"speed": 240.0,
+"damage_type": 1,
+"length": 4.0,
+"thickness": 7.0
+}

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://systems/skills/effects/area_burst_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/status_effects/earth_stun.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"earth_quake"
+name_key = "SKILL_EARTH_QUAKE"
+description_key = "SKILL_EARTH_QUAKE_DESC"
+color = Color(0.7529, 0.5412, 0.2431, 1)
+source = 0
+is_ultimate = false
+mana_cost = 18.0
+stamina_cost = 0.0
+hp_cost_ratio = 0.0
+cooldown = 10.0
+cast_time = 0.35
+effect_script = ExtResource("2")
+params = {
+"damage_mult": 1.5,
+"radius": 56.0,
+"knockback": 120.0,
+"status_effect": ExtResource("3")
+}

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://systems/skills/effects/area_burst_effect.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"chaos_rift"
+name_key = "SKILL_CHAOS_RIFT"
+description_key = "SKILL_CHAOS_RIFT_DESC"
+color = Color(0.7020, 0.3608, 1.0000, 1)
+source = 0
+is_ultimate = false
+mana_cost = 16.0
+stamina_cost = 0.0
+hp_cost_ratio = 0.0
+cooldown = 9.0
+cast_time = 0.25
+effect_script = ExtResource("2")
+params = {
+"damage_mult": 2.2,
+"radius": 48.0,
+"offset_x": 50.0,
+"delay": 0.4,
+"knockback": 200.0
+}

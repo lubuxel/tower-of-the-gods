@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GodData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/god_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shadow"
+name_key = "GOD_SHADOW"
+title_key = "GOD_SHADOW_TITLE"
+order = 9
+alignment = 1
+color = Color(0.4157, 0.3529, 0.6196, 1)
+base_weight = 7.0
+luck_weight = 0.0

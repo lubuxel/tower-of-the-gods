@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StatusEffectData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/status_effect_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"earth_stun"
+display_name_key = "EFFECT_STUN"
+duration = 1.0
+stuns = true
+modifiers = Array[ExtResource("2")]([])

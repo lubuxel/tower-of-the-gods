@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StatusEffectData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/status_effect_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"move_speed"
+type = 1
+value = -0.4
+
+[resource]
+script = ExtResource("1")
+id = &"frost_slow"
+display_name_key = "EFFECT_SLOW"
+duration = 2.5
+stuns = false
+modifiers = Array[ExtResource("2")]([SubResource("m0")])

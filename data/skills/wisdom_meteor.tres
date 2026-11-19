@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://systems/skills/effects/projectile_effect.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"wisdom_meteor"
+name_key = "SKILL_WISDOM_METEOR"
+description_key = "SKILL_WISDOM_METEOR_DESC"
+color = Color(1.0000, 0.4157, 0.1647, 1)
+source = 0
+is_ultimate = true
+mana_cost = 40.0
+stamina_cost = 0.0
+hp_cost_ratio = 0.0
+cooldown = 25.0
+cast_time = 0.4
+effect_script = ExtResource("2")
+params = {
+"damage_mult": 1.6,
+"count": 5,
+"speed": 340.0,
+"pierce": 2,
+"from_sky": true,
+"damage_type": 1,
+"length": 14.0,
+"thickness": 6.0
+}

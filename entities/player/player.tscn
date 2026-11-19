@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://entities/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="2"]
@@ -26,6 +26,8 @@
 [ext_resource type="Script" path="res://entities/player/states/hurt.gd" id="24"]
 [ext_resource type="Script" path="res://entities/player/states/stunned.gd" id="25"]
 [ext_resource type="Script" path="res://entities/player/states/dead.gd" id="26"]
+[ext_resource type="Script" path="res://systems/skills/skill_component.gd" id="27"]
+[ext_resource type="Script" path="res://entities/player/states/cast_skill.gd" id="28"]
 
 [sub_resource type="RectangleShape2D" id="interact_shape"]
 size = Vector2(24, 24)
@@ -57,6 +59,10 @@ base_stats = Dictionary[StringName, float]({
 &"crit_chance": 0.05,
 &"crit_damage": 1.5,
 &"damage_mult": 1.0,
+&"explode_chance": 0.0,
+&"gold_mult": 1.0,
+&"lifesteal": 0.0,
+&"sealed_skill_slots": 0.0,
 &"dash_stamina_cost": 20.0,
 &"hp_regen": 0.5,
 &"int": 5.0,
@@ -113,6 +119,9 @@ monitorable = false
 position = Vector2(0, -11)
 shape = SubResource("interact_shape")
 
+[node name="SkillComponent" type="Node" parent="."]
+script = ExtResource("27")
+
 [node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
 script = ExtResource("13")
 initial_state = NodePath("Idle")
@@ -155,3 +164,6 @@ script = ExtResource("25")
 
 [node name="Dead" type="Node" parent="StateMachine"]
 script = ExtResource("26")
+
+[node name="CastSkill" type="Node" parent="StateMachine"]
+script = ExtResource("28")

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BuffData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/buff_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+[ext_resource type="Resource" path="res://data/gods/greed.tres" id="3"]
+[ext_resource type="Script" path="res://systems/buffs/effects/greed_tax.gd" id="5"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"gold_mult"
+type = 1
+value = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"greed_hoard"
+god = ExtResource("3")
+name_key = "BUFF_GREED_HOARD"
+description_key = "BUFF_GREED_HOARD_DESC"
+rarity = 1
+max_level = 3
+benefits = Array[ExtResource("2")]([SubResource("m0")])
+costs = Array[ExtResource("2")]([])
+attribute_bonus = Dictionary[StringName, int]({&"luck": 2})
+effect_script = ExtResource("5")

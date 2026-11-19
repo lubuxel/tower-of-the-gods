@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://systems/skills/effects/area_burst_effect.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"war_judgment"
+name_key = "SKILL_WAR_JUDGMENT"
+description_key = "SKILL_WAR_JUDGMENT_DESC"
+color = Color(1.0000, 0.3529, 0.2275, 1)
+source = 0
+is_ultimate = true
+mana_cost = 30.0
+stamina_cost = 0.0
+hp_cost_ratio = 0.0
+cooldown = 20.0
+cast_time = 0.45
+effect_script = ExtResource("2")
+params = {
+"damage_mult": 4.0,
+"radius": 52.0,
+"offset_x": 28.0,
+"knockback": 280.0,
+"delay": 0.25
+}

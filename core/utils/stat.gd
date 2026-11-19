@@ -24,3 +24,8 @@ const CRIT_DAMAGE := &"crit_damage"
 const COOLDOWN_REDUCTION := &"cooldown_reduction"
 const DASH_STAMINA_COST := &"dash_stamina_cost"
 const DAMAGE_MULT := &"damage_mult"
+const LIFESTEAL := &"lifesteal"
+const GOLD_MULT := &"gold_mult"
+const EXPLODE_CHANCE := &"explode_chance"
+## Number of skill slots (from slot 1) sealed by the Shadow god.
+const SEALED_SKILL_SLOTS := &"sealed_skill_slots"

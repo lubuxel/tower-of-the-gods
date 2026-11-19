@@ -24,7 +24,7 @@ MENU_TRAINING,Training Room,Phòng tập
 WEAPON_LONGSWORD,Longsword,Kiếm dài
 WEAPON_SWORD_SHIELD,Sword & Shield,Kiếm và khiên
 EFFECT_STUN,Stunned,Choáng
-HUD_CONTROLS_HINT,A/D move · W jump (x2) · S crouch · Space dash · J attack · K parry · L block · Q swap · E use · Tab stats · Esc menu,A/D đi · W nhảy (x2) · S cúi · Space lướt · J đánh · K parry · L đỡ · Q đổi vũ khí · E dùng · Tab chỉ số · Esc menu
+HUD_CONTROLS_HINT,A/D move · W jump (x2) · S crouch · Space dash · J attack · K parry · L block · U/I/O/P skills · Q swap · E use · Tab stats · Esc menu,A/D đi · W nhảy (x2) · S cúi · Space lướt · J đánh · K parry · L đỡ · U/I/O/P skill · Q đổi vũ khí · E dùng · Tab chỉ số · Esc menu
 TR_SIGN_MOVE,Move with A/D. Walk right →,Di chuyển bằng A/D. Đi sang phải →
 TR_SIGN_CROUCH,Hold S to crouch through,Giữ S để cúi chui qua
 TR_SIGN_JUMP,Press W in the air to double jump,Bấm W lần nữa trên không để nhảy 2 lần
@@ -109,3 +109,184 @@ CP_FLOOR,Floor,Tầng
 CP_ATTRIBUTES,Attributes,Thuộc tính
 CP_STATS,Stats,Chỉ số
 CP_PRIMARY_NOTE,★ = primary attribute (raises base damage),★ = thuộc tính chính (tăng sát thương gốc)
+FLOOR_N,Floor %d,Tầng %d
+FLOOR_PRACTICE,Practice,Luyện tập
+FLOOR_1_NAME,Arrow Rain,Mưa Tên
+FLOOR_2_NAME,Poisoned Path,Lối Đi Tẩm Độc
+FLOOR_3_NAME,The Ogre,Gã Ogre
+FLOOR_4_NAME,Goblin Warband,Toán Lính Goblin
+FLOOR_5_NAME,Lizard King,Vua Thằn Lằn
+FLOOR_PROTOTYPE_DESC,(prototype floor: defeat the dummies and reach the exit),(tầng tạm: hạ hình nộm và tới lối ra)
+OBJ_GO_RIGHT,"Rest at the campfire (E), then head right to start","Nghỉ ở campfire (E), rồi đi sang phải để bắt đầu"
+OBJ_REACH_EXIT,Reach the exit,Đi tới lối ra
+OBJ_REACH_EXIT_DONE,Exit reached,Đã tới lối ra
+OBJ_KILL_TARGETS,Defeat targets %d/%d,Hạ mục tiêu %d/%d
+OBJ_SURVIVE,Survive %ds,Sống sót %ds
+HUD_GOLD,Gold: %d,Vàng: %d
+PROMPT_CAMPFIRE,Rest at campfire,Nghỉ ở campfire
+RESULT_TITLE,Floor cleared!,Hoàn thành tầng!
+RESULT_HP,Health,Máu
+RESULT_TIME,Time,Thời gian
+RESULT_SKILL,Skill,Kỹ năng
+RESULT_HP_DETAIL,%d damage taken,nhận %d sát thương
+RESULT_TIME_DETAIL,%ds,%d giây
+RESULT_SKILL_DETAIL,"%d parries, %d hits taken","%d parry, bị trúng %d lần"
+RESULT_PASSED,60% or more: the gods offer you a blessing!,Từ 60% trở lên: các vị thần ban phước cho bạn!
+RESULT_FAILED,Below 60%: you gain 1 attribute point.,Dưới 60%: bạn nhận 1 điểm chỉ số.
+BUFF_TITLE,Choose a blessing,Chọn một phước lành
+BUFF_PICK,Choose,Chọn
+BUFF_DARK_GOD,Dark god — power at a price,Tà thần — sức mạnh có cái giá
+BUFF_GRANTS_SKILL,Grants skill: %s,Ban skill: %s
+RARITY_COMMON,Common,Thường
+RARITY_RARE,Rare,Hiếm
+RARITY_EPIC,Epic,Sử thi
+RARITY_LEGENDARY,Legendary,Huyền thoại
+TRAINING_TITLE,Training: %s,Rèn luyện: %s
+TRAINING_HINT,Your training paid off. Choose a skill to learn.,Sự rèn luyện đã có kết quả. Chọn một skill để học.
+SKILL_COOLDOWN,%.0fs cooldown,hồi %.0f giây
+SKILL_ULTIMATE,Ultimate (P),Tuyệt chiêu (P)
+SKILL_EMPTY,— empty —,— trống —
+SKILL_SEALED,Sealed by the Shadow god,Bị Thần Bóng Tối phong ấn
+CAMPFIRE_TITLE,Campfire,Campfire
+CAMPFIRE_INFO,%s · Points: %d · Gold: %d,%s · Điểm: %d · Vàng: %d
+CAMPFIRE_REST,Rest,Nghỉ ngơi
+CAMPFIRE_STATS,Attributes,Nâng chỉ số
+CAMPFIRE_SKILLS,Skills & blessings,Kỹ năng & phước lành
+CAMPFIRE_SAVE,Save game,Lưu game
+CAMPFIRE_SHOP,Merchant,Thương nhân
+CAMPFIRE_DEPART,Set out,Lên đường
+CAMPFIRE_RESTED,"HP, mana and stamina fully restored.","Đã hồi đầy máu, mana và thể lực."
+CAMPFIRE_SAVED,Game saved.,Đã lưu game.
+CAMPFIRE_POINTS,Unspent points: %d,Điểm chưa dùng: %d
+CAMPFIRE_STATS_HINT,"Training milestones (10, 20, 35, 50 points) unlock a skill choice.","Mốc rèn luyện (10, 20, 35, 50 điểm) mở khóa lựa chọn skill."
+CAMPFIRE_SKILLS_HINT,Assign skills to U / I / O. Ultimates go on P.,Gán skill vào U / I / O. Tuyệt chiêu gán vào P.
+CAMPFIRE_BUFFS,Blessings,Phước lành
+DEATH_TITLE,You died,Bạn đã chết
+DEATH_CONTINUE,Continue,Tiếp tục
+DEATH_TO_START,No Save Point yet: you start again from Floor 1 with your starting stats.,Chưa có Save Point: bạn chơi lại từ Tầng 1 với chỉ số ban đầu.
+DEATH_TO_SAVE_POINT,Back to the Save Point on Floor %d. Everything gained after it is lost.,Quay về Save Point ở Tầng %d. Mọi thứ nhận được sau đó sẽ mất.
+PAUSE_TITLE,Paused,Tạm dừng
+PAUSE_RESUME,Resume,Tiếp tục
+PAUSE_SAVE_QUIT,Save & quit,Lưu và thoát
+TOWER_END_TITLE,To be continued,Còn tiếp
+TOWER_END_BODY,You have conquered %d floors. The next floors of the tower are still being built!,Bạn đã chinh phục %d tầng. Các tầng tiếp theo của tháp đang được xây dựng!
+TOWER_END_STATS,Blessings: %d · Skills: %d · Deaths: %d · Play time: %d min,Phước lành: %d · Skill: %d · Số lần chết: %d · Thời gian chơi: %d phút
+EFFECT_SLOW,Slowed,Chậm
+STAT_MAX_HP,Max HP,Máu tối đa
+STAT_MAX_MANA,Max mana,Mana tối đa
+STAT_MAX_STAMINA,Max stamina,Thể lực tối đa
+STAT_DAMAGE_MULT,Damage,Sát thương
+STAT_CRIT_CHANCE,Crit chance,Tỉ lệ chí mạng
+STAT_CRIT_DAMAGE,Crit damage,Sát thương chí mạng
+STAT_LIFESTEAL,Lifesteal,Hút máu
+STAT_GOLD_MULT,Gold found,Vàng nhận được
+STAT_EXPLODE_CHANCE,Chance for hits to explode,Tỉ lệ đòn đánh phát nổ
+STAT_SEALED_SKILL_SLOTS,Sealed skill slot (U),Ô skill bị phong ấn (U)
+STAT_DASH_STAMINA_COST,Dash stamina cost,Thể lực khi lướt
+STAT_COOLDOWN_REDUCTION,Cooldown reduction,Giảm hồi chiêu
+GOD_WAR,War,Thần Chiến Tranh
+GOD_WAR_TITLE,,
+GOD_WIND,Wind,Thần Gió
+GOD_WIND_TITLE,,
+GOD_WISDOM,Wisdom,Thần Tri Thức
+GOD_WISDOM_TITLE,,
+GOD_EARTH,Earth,Thần Đất
+GOD_EARTH_TITLE,,
+GOD_FATE,Fate,Thần Vận Mệnh
+GOD_FATE_TITLE,,
+GOD_BLOOD,Blood God,Huyết Thần
+GOD_BLOOD_TITLE,,
+GOD_CHAOS,Chaos,Thần Hỗn Mang
+GOD_CHAOS_TITLE,,
+GOD_DEATH,Death,Thần Chết
+GOD_DEATH_TITLE,,
+GOD_GREED,Greed,Thần Tham Lam
+GOD_GREED_TITLE,,
+GOD_SHADOW,Shadow,Thần Bóng Tối
+GOD_SHADOW_TITLE,,
+BUFF_WAR_BLADE,Divine Blade,Lưỡi Kiếm Thần
+BUFF_WAR_EYE,Hawk Eye,Mắt Ưng
+BUFF_WAR_THIRST,Bloodthirst,Khát Máu
+BUFF_WAR_CRY_GIFT,Gift: War Cry,Ban tặng: Tiếng Thét
+BUFF_WAR_JUDGMENT_GIFT,Gift: Judgment,Ban tặng: Phán Quyết
+BUFF_WIND_SWIFT,Swift Feet,Chân Gió
+BUFF_WIND_BREATH,Second Wind,Hơi Thở Gió
+BUFF_WIND_FURY,Gale Fury,Cuồng Phong
+BUFF_WIND_BLADES_GIFT,Gift: Wind Blades,Ban tặng: Lưỡi Gió
+BUFF_WISDOM_MIND,Deep Mind,Trí Tuệ Sâu
+BUFF_WISDOM_FOCUS,Focus,Tập Trung
+BUFF_WISDOM_FIREBALL_GIFT,Gift: Fireball,Ban tặng: Cầu Lửa
+BUFF_WISDOM_METEOR_GIFT,Gift: Meteor Rain,Ban tặng: Mưa Thiên Thạch
+BUFF_EARTH_VIGOR,Vigor,Sinh Lực
+BUFF_EARTH_HIDE,Stone Hide,Da Đá
+BUFF_EARTH_ENDURANCE,Endurance,Bền Bỉ
+BUFF_EARTH_QUAKE_GIFT,Gift: Earthquake,Ban tặng: Địa Chấn
+BUFF_EARTH_SKIN_GIFT,Gift: Stone Skin,Ban tặng: Giáp Đá
+BUFF_FATE_GOLD,Lucky Purse,Túi Tiền May
+BUFF_FATE_LUCK,Fortune's Favor,Được Vận Mệnh Chiếu Cố
+BUFF_FATE_FORTUNE,Destiny,Định Mệnh
+BUFF_FATE_COIN_GIFT,Gift: Fate Coin,Ban tặng: Đồng Xu Định Mệnh
+BUFF_BLOOD_PACT,Blood Pact,Huyết Khế
+BUFF_BLOOD_FEAST,Blood Feast,Tiệc Máu
+BUFF_BLOOD_RITE_GIFT,Gift: Blood Rite,Ban tặng: Huyết Tế
+BUFF_CHAOS_SWAP,Chaotic Mind,Tâm Trí Hỗn Loạn
+BUFF_CHAOS_BLAST,Volatile Strikes,Đòn Đánh Bất Ổn
+BUFF_CHAOS_RIFT_GIFT,Gift: Chaos Rift,Ban tặng: Vết Nứt Hỗn Mang
+BUFF_DEATH_DESPERATION,Desperation,Liều Mạng
+BUFF_DEATH_EDGE,Reaper's Edge,Lưỡi Tử Thần
+BUFF_DEATH_REAPER_GIFT,Gift: Reaper,Ban tặng: Lưỡi Hái Tử Thần
+BUFF_GREED_HOARD,Dragon's Hoard,Kho Báu Rồng
+BUFF_GREED_RAIN_GIFT,Gift: Gold Rain,Ban tặng: Mưa Vàng
+BUFF_SHADOW_SEAL,Sealed Power,Sức Mạnh Phong Ấn
+BUFF_SHADOW_STEP_GIFT,Gift: Shadow Step,Ban tặng: Ảnh Bộ
+BUFF_SHADOW_VEIL,Shadow Veil,Màn Bóng Tối
+BUFF_BLOOD_FEAST_DESC,No natural HP regeneration.,Không tự hồi máu.
+BUFF_CHAOS_SWAP_DESC,"Each floor, two of STR/AGI/INT swap places.","Mỗi tầng, hai trong STR/AGI/INT đổi chỗ cho nhau."
+BUFF_CHAOS_BLAST_DESC,Exploding hits deal 50% damage around the target.,Đòn phát nổ gây 50% sát thương quanh mục tiêu.
+BUFF_DEATH_DESPERATION_DESC,Below 30% HP: damage x2 (more per level). No natural HP regeneration.,Dưới 30% máu: sát thương x2 (tăng theo cấp). Không tự hồi máu.
+BUFF_GREED_HOARD_DESC,Each hit you take drops 5% of your gold (per level).,Mỗi lần bị đánh trúng rơi mất 5% vàng (mỗi cấp).
+BUFF_SHADOW_SEAL_DESC,Your first skill slot (U) is sealed.,Ô skill đầu tiên (U) bị phong ấn.
+SKILL_WAR_CRY,War Cry,Tiếng Thét Chiến Trận
+SKILL_WAR_CRY_DESC,+30% damage for 6s.,+30% sát thương trong 6 giây.
+SKILL_WAR_JUDGMENT,Judgment of War,Phán Quyết Chiến Thần
+SKILL_WAR_JUDGMENT_DESC,A huge blast in front of you (400% damage).,Vụ nổ lớn trước mặt (400% sát thương).
+SKILL_WIND_BLADES,Wind Blades,Lưỡi Gió
+SKILL_WIND_BLADES_DESC,3 piercing wind blades.,3 lưỡi gió xuyên thấu.
+SKILL_WISDOM_FIREBALL,Fireball,Cầu Lửa
+SKILL_WISDOM_FIREBALL_DESC,A slow fireball (250% magic damage).,Cầu lửa bay chậm (250% sát thương phép).
+SKILL_WISDOM_METEOR,Meteor Rain,Mưa Thiên Thạch
+SKILL_WISDOM_METEOR_DESC,5 meteors fall ahead of you.,5 thiên thạch rơi xuống phía trước.
+SKILL_EARTH_QUAKE,Earthquake,Địa Chấn
+SKILL_EARTH_QUAKE_DESC,"Shakes the ground around you, stunning enemies.","Rung chuyển mặt đất quanh bạn, làm choáng kẻ địch."
+SKILL_EARTH_SKIN,Stone Skin,Giáp Đá
+SKILL_EARTH_SKIN_DESC,+60 armor for 6s.,+60 giáp trong 6 giây.
+SKILL_FATE_COIN,Fate Coin,Đồng Xu Định Mệnh
+SKILL_FATE_COIN_DESC,+30% crit chance for 6s.,+30% tỉ lệ chí mạng trong 6 giây.
+SKILL_BLOOD_RITE,Blood Rite,Huyết Tế
+SKILL_BLOOD_RITE_DESC,Pay 15% of your HP: big blast around you.,Trả 15% máu: vụ nổ lớn quanh bạn.
+SKILL_CHAOS_RIFT,Chaos Rift,Vết Nứt Hỗn Mang
+SKILL_CHAOS_RIFT_DESC,A rift opens ahead and explodes.,Một vết nứt mở ra phía trước rồi phát nổ.
+SKILL_DEATH_REAPER,Reaper,Lưỡi Hái Tử Thần
+SKILL_DEATH_REAPER_DESC,Dash through enemies dealing 500% damage.,Lướt xuyên kẻ địch gây 500% sát thương.
+SKILL_GREED_RAIN,Gold Rain,Mưa Vàng
+SKILL_GREED_RAIN_DESC,Golden coins rain on your enemies.,Mưa đồng vàng trút xuống kẻ địch.
+SKILL_SHADOW_STEP,Shadow Step,Ảnh Bộ
+SKILL_SHADOW_STEP_DESC,Dash through enemies.,Lướt xuyên qua kẻ địch.
+SKILL_STR_SLAM,Ground Slam,Đập Đất
+SKILL_STR_SLAM_DESC,"Slam the ground, stunning nearby enemies.",Đập đất làm choáng kẻ địch gần.
+SKILL_STR_ROAR,Roar,Tiếng Gầm
+SKILL_STR_ROAR_DESC,+25% damage for 6s.,+25% sát thương trong 6 giây.
+SKILL_STR_IRON,Iron Body,Thân Thép
+SKILL_STR_IRON_DESC,+50 armor for 5s.,+50 giáp trong 5 giây.
+SKILL_AGI_SLASH,Dash Slash,Lướt Chém
+SKILL_AGI_SLASH_DESC,Dash forward slashing everything.,Lướt tới chém mọi thứ trên đường.
+SKILL_AGI_KNIVES,Knife Fan,Mưa Dao
+SKILL_AGI_KNIVES_DESC,Throw 3 knives in a fan.,Ném 3 con dao hình quạt.
+SKILL_AGI_HASTE,Haste,Tăng Tốc
+SKILL_AGI_HASTE_DESC,+30% move and +25% attack speed for 6s.,+30% tốc chạy và +25% tốc đánh trong 6 giây.
+SKILL_INT_BOLT,Arcane Bolt,Tia Phép
+SKILL_INT_BOLT_DESC,A fast magic bolt (200% damage).,Tia phép nhanh (200% sát thương).
+SKILL_INT_FROST,Frost Ring,Vòng Băng
+SKILL_INT_FROST_DESC,A ring of frost that slows enemies.,Vòng băng làm chậm kẻ địch.
+SKILL_INT_HEAL,Restoration,Hồi Phục
+SKILL_INT_HEAL_DESC,Heal 30% HP and remove bad effects.,Hồi 30% máu và xóa hiệu ứng xấu.

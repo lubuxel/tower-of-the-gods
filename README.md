@@ -7,8 +7,11 @@ Mở Godot → Import → chọn `project.godot` trong thư mục này.
 
 ## Chơi
 Menu chính → **Chơi** → chọn 1 trong 3 ô → tạo nhân vật (tên + độ khó → thuộc tính chính →
-quay chỉ số, lưu ngay, không quay lại được → chọn vũ khí Rác). Hiện tại vào game sẽ tới Phòng tập;
-các tầng thật đến ở giai đoạn 4–5. **Tab** xem bảng chỉ số.
+quay chỉ số, lưu ngay, không quay lại được → chọn vũ khí Rác) → vào Tầng 1.
+Mỗi tầng: campfire (E) → đi sang phải để bắt đầu (cổng đóng lại) → hoàn thành mục tiêu →
+đánh giá % → ≥60% chọn buff của thần, <60% nhận 1 điểm chỉ số → lên tầng.
+Tầng 1–5 hiện dùng **tầng tạm** (hạ hình nộm + tới lối ra); nội dung thật làm ở giai đoạn 5–8.
+**Tab** xem chỉ số · **U/I/O/P** dùng skill · **Esc** tạm dừng.
 
 ## Phòng tập
 Menu chính → **Phòng tập** (không cần nhân vật): thử di chuyển, nhảy 2 lần, cúi, lướt 8 hướng, đánh combo,
@@ -28,5 +31,13 @@ flatpak run org.godotengine.Godot --headless --path . res://tests/test_runner.ts
 - `systems/combat/combat_formulas.gd` — công thức stamina STR/AGI, kết quả parry
 - `floors/base/terrain_block.gd` — khối địa hình tạm (đặt `size` trong inspector)
 - `systems/character/` — tính chỉ số từ thuộc tính, quay chỉ số khởi đầu, dữ liệu lưu nhân vật
+- `floors/base/` — `base_floor.tscn` (tầng cha: campfire, cổng, mục tiêu, đánh giá) + `objectives/`
+- `systems/skills/`, `systems/buffs/`, `systems/rewards/` — skill, hiệu ứng buff đặc biệt, bốc buff
+- `tools/gen_content.py` — sinh file thần / buff / skill (sửa bảng trong file rồi chạy lại)
 - `data/` — nội dung game dạng `.tres` (sửa số liệu ở đây, không cần sửa code)
 - `localization/translations.csv` — chữ hiển thị Tiếng Việt / Tiếng Anh
+
+## Thêm tầng mới
+1. Tạo scene kế thừa `floors/base/base_floor.tscn` (Godot: Scene → New Inherited Scene), thêm địa hình
+   vào `World`, quái vào `Enemies`, mục tiêu vào `Objectives`, đặt `room_size`.
+2. Tạo `data/floors/floor_NNN.tres` (FloorData): số tầng, tên, `scene_path`, luật đánh giá.

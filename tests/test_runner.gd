@@ -519,3 +519,200 @@ func test_creation_name_field() -> void:
 	check(c.name == tr("CC_DEFAULT_NAME"), "blank name falls back to default")
 	cc.queue_free()
 	GameState.pending_slot = -1
+
+
+# --- Phase 4: floors, rating, gods, skills -----------------------------------
+
+func _test_character(diff: StringName = &"normal") -> CharacterData:
+	var c := CharacterData.new()
+	c.slot = 0
+	c.name = "Test"
+	c.difficulty_id = diff
+	c.primary = &"str"
+	c.roll_tier = 4
+	c.base_attributes = {&"str": 5, &"agi": 2, &"int": 1, &"luck": 1}
+	c.weapon_ids = [&"longsword"]
+	c.starting_weapon_ids = [&"longsword"]
+	return c
+
+
+func test_rating_rules() -> void:
+	var r := RatingRules.new()
+	check(near(r.hp_score(0, 100), 1.0) and near(r.hp_score(50, 100), 0.5), "hp score")
+	check(near(r.time_score(30), 1.0) and near(r.time_score(120), 0.5), "time score (par 60, max 180)")
+	check(near(r.skill_score(0, 0, 0), 0.7) and near(r.skill_score(3, 0, 0), 1.0), "skill score")
+	check(near(r.total(1, 1, 1), 1.0) and near(r.total(0.5, 1, 0.5), 0.65), "weighted total 40/30/30")
+	check(RatingRules.grade(0.95) == "S" and RatingRules.grade(0.6) == "B" and RatingRules.grade(0.1) == "D", "grades")
+
+
+func test_buff_offer() -> void:
+	check(DataRegistry.gods().size() == 10, "10 gods")
+	var dark := DataRegistry.gods().filter(func(g: GodData) -> bool: return g.alignment == GodData.Alignment.DARK)
+	check(dark.size() == 5, "5 dark gods")
+	var all_dark_have_cost := true
+	for b: BuffData in DataRegistry.buffs():
+		if b.is_dark() and b.costs.is_empty() and b.effect_script == null:
+			all_dark_have_cost = false
+	check(all_dark_have_cost, "every dark buff has a price")
+	var c := _test_character()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var offer := BuffOffer.roll(c, [], rng)
+	check(offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2], "3 different buffs")
+	# LUCK raises the Fate god's share
+	var fate_low := 0
+	var fate_high := 0
+	for i in 3000:
+		for b in BuffOffer.roll(c, [], rng):
+			if b.god.id == &"fate":
+				fate_low += 1
+	c.base_attributes[&"luck"] = 15
+	for i in 3000:
+		for b in BuffOffer.roll(c, [], rng):
+			if b.god.id == &"fate":
+				fate_high += 1
+	check(fate_high > fate_low * 1.5, "luck makes Fate appear more (%d -> %d)" % [fate_low, fate_high])
+	# maxed buffs are not offered
+	var b1 := DataRegistry.buff(&"war_cry_gift")
+	c.add_buff(b1)
+	var seen := false
+	for i in 500:
+		if b1 in BuffOffer.roll(c, [], rng):
+			seen = true
+	check(not seen, "max-level buff no longer offered")
+
+
+func test_buffs_on_player() -> void:
+	var c := _test_character()
+	GameState.character = c
+	var world := _make_world()
+	var p := _spawn_player(world)
+	await _physics_frames(2)
+	var dmg0 := p.stats.get_stat(Stat.DAMAGE_MULT)
+	var hp0 := p.stats.get_stat(Stat.MAX_HP)
+	c.add_buff(DataRegistry.buff(&"blood_pact"))
+	p.setup_from_character(c)
+	check(near(p.stats.get_stat(Stat.DAMAGE_MULT), dmg0 * 1.5), "blood pact +50% damage")
+	check(near(p.stats.get_stat(Stat.MAX_HP), hp0 * 0.7), "blood pact -30% max hp (the price)")
+	c.add_buff(DataRegistry.buff(&"blood_pact"))
+	p.setup_from_character(c)
+	check(c.get_buff_level(&"blood_pact") == 2 and near(p.stats.get_stat(Stat.DAMAGE_MULT), dmg0 * 2.0), "level 2 doubles the bonus")
+	var crit0 := p.stats.get_stat(Stat.CRIT_CHANCE)
+	c.add_buff(DataRegistry.buff(&"fate_luck"))
+	p.setup_from_character(c)
+	check(near(p.stats.get_stat(Stat.CRIT_CHANCE), crit0 + 0.01), "fate +1 luck -> +1% crit")
+	c.add_buff(DataRegistry.buff(&"wisdom_fireball_gift"))
+	p.setup_from_character(c)
+	check(p.skills.slots[0] != null and p.skills.slots[0].id == &"wisdom_fireball", "gift skill auto-slotted on U")
+	c.add_buff(DataRegistry.buff(&"shadow_seal"))
+	p.setup_from_character(c)
+	check(p.skills.is_sealed(0) and not p.skills.can_cast(0), "shadow seal blocks slot U")
+	GameState.character = null
+	world.queue_free()
+
+
+func test_skills_cast() -> void:
+	var c := _test_character()
+	c.add_skill(DataRegistry.skill(&"str_slam"))
+	c.add_skill(DataRegistry.skill(&"war_judgment"))
+	check(c.skill_slots[0] == &"str_slam" and c.skill_slots[3] == &"war_judgment", "ultimate goes to P")
+	GameState.character = c
+	var world := _make_world()
+	var p := _spawn_player(world)
+	var d: TrainingDummy = DUMMY_SCENE.instantiate()
+	d.position = Vector2(20, -2)
+	d.attacks_enabled = false
+	world.add_child(d)
+	await _physics_frames(3)
+	var st0 := p.stamina.value
+	check(p.try_cast_skill(0), "cast Ground Slam")
+	await _physics_frames(3)
+	check(d.health.value < d.health.max_value, "slam damages the dummy")
+	check(p.stamina.value < st0 and p.skills.get_cooldown(0) > 0.0, "costs stamina, starts cooldown")
+	check(not p.try_cast_skill(0), "can't recast during cooldown")
+	p.mana.refill()
+	await _physics_frames(30)
+	var mana0 := p.mana.value
+	check(p.try_cast_skill(3), "cast ultimate")
+	check(p.mana.value < mana0, "ultimate costs mana")
+	GameState.character = null
+	world.queue_free()
+
+
+func test_training_milestones() -> void:
+	var c := _test_character()
+	check(c.get_pending_training() == &"", "no training at STR 5")
+	c.unspent_points = 5
+	for i in 5:
+		c.spend_point(&"str")
+	check(c.get_attribute(&"str") == 10 and c.get_pending_training() == &"str", "STR 10 -> training choice")
+	var choices := c.get_training_choices(&"str")
+	check(choices.size() == 3, "3 training skills offered")
+	c.claim_training(&"str", choices[1])
+	check(c.get_pending_training() == &"" and choices[1].id in c.skill_ids, "claimed, skill learned")
+
+
+func test_death_rules() -> void:
+	var c := _test_character(&"hard")
+	c.gold = 100
+	c.current_floor = 4
+	c.unspent_points = 2
+	c.allocated[&"agi"] = 3
+	c.add_buff(DataRegistry.buff(&"war_blade"))
+	c.weapon_ids = [&"hammer"]
+	c.apply_death()
+	check(c.current_floor == 1 and c.buffs.is_empty() and c.get_attribute(&"agi") == 2, "no save point: back to floor 1, base stats")
+	check(c.weapon_ids == [&"longsword"] and c.gold == 0, "starting weapon, no gold")
+	c.current_floor = 30
+	c.allocated[&"str"] = 4
+	c.add_buff(DataRegistry.buff(&"war_eye"))
+	c.reach_save_point(30)
+	c.add_buff(DataRegistry.buff(&"wind_swift"))
+	c.allocated[&"str"] = 9
+	c.current_floor = 34
+	c.gold = 100
+	c.apply_death()
+	check(c.current_floor == 30 and c.get_attribute(&"str") == 9, "save point: floor 30 with snapshot stats")
+	check(c.buffs.has(&"war_eye") and not c.buffs.has(&"wind_swift"), "buffs after the save point are lost")
+	check(c.gold == 40, "hard: lose 60% gold")
+	var round_trip := CharacterData.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(round_trip.get_latest_save_point() == 30 and round_trip.buffs.has(&"war_eye"), "save points survive JSON")
+
+
+func test_floor_loop() -> void:
+	var old_dir := SaveManager.save_dir
+	SaveManager.save_dir = "user://test_saves/"
+	GameState.scene_changes_enabled = false
+	var c := _test_character()
+	GameState.character = c
+	var floor: BaseFloor = load("res://floors/prototype/prototype_floor.tscn").instantiate()
+	add_child(floor)
+	await _physics_frames(3)
+	check(floor.floor_data != null and floor.floor_data.floor_number == 1, "floor 1 data loaded")
+	check(floor.phase == BaseFloor.Phase.CAMPFIRE, "starts at the campfire")
+	floor.player.global_position = Vector2(232, 318)
+	await _physics_frames(5)
+	check(floor.phase == BaseFloor.Phase.CHALLENGE, "crossing the start line starts the challenge")
+	for t in get_tree().get_nodes_in_group(&"floor_target"):
+		t.health.take_damage(DamageInfo.create(99999, null, DamageInfo.Type.TRUE))
+	await _physics_frames(2)
+	check(floor.phase == BaseFloor.Phase.CHALLENGE, "still needs the exit")
+	floor.player.global_position = floor.get_node("ExitPortal").global_position + Vector2(0, -2)
+	await _physics_frames(5)
+	check(floor.phase == BaseFloor.Phase.RESULTS, "all objectives done -> results")
+	await get_tree().create_timer(0.8).timeout
+	check(floor.ui.is_busy(), "results screen shown")
+	floor.ui._close()
+	await get_tree().process_frame
+	check(floor.ui.is_busy(), "fast clear -> buff choice shown")
+	var buff := BuffOffer.roll(c)[0]
+	floor.ui._close(buff)
+	await get_tree().process_frame
+	check(c.current_floor == 2 and c.buffs.has(buff.id), "buff taken, advanced to floor 2")
+	check(SaveManager.has_save(0), "progress saved")
+	floor.queue_free()
+	SaveManager.delete_slot(0)
+	SaveManager.save_dir = old_dir
+	GameState.scene_changes_enabled = true
+	GameState.character = null
+	get_tree().paused = false

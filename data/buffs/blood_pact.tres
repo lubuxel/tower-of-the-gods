@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="BuffData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/buff_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+[ext_resource type="Resource" path="res://data/gods/blood.tres" id="3"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"damage_mult"
+type = 1
+value = 0.5
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("2")
+stat = &"max_hp"
+type = 1
+value = -0.3
+
+[resource]
+script = ExtResource("1")
+id = &"blood_pact"
+god = ExtResource("3")
+name_key = "BUFF_BLOOD_PACT"
+description_key = ""
+rarity = 1
+max_level = 2
+benefits = Array[ExtResource("2")]([SubResource("m0")])
+costs = Array[ExtResource("2")]([SubResource("m1")])

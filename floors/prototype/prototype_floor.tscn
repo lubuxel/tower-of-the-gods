@@ -1,0 +1,64 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" path="res://floors/base/base_floor.tscn" id="1"]
+[ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="2"]
+[ext_resource type="PackedScene" path="res://entities/enemies/training_dummy/training_dummy.tscn" id="3"]
+[ext_resource type="Script" path="res://entities/interactables/exit_portal/exit_portal.gd" id="4"]
+[ext_resource type="Script" path="res://floors/base/objectives/kill_targets_objective.gd" id="5"]
+[ext_resource type="Script" path="res://floors/base/objectives/reach_exit_objective.gd" id="6"]
+
+[node name="PrototypeFloor" instance=ExtResource("1")]
+room_size = Vector2(1500, 360)
+
+[node name="Ground" type="StaticBody2D" parent="World"]
+position = Vector2(240, 320)
+script = ExtResource("2")
+size = Vector2(460, 40)
+
+[node name="Trench" type="StaticBody2D" parent="World"]
+position = Vector2(700, 350)
+script = ExtResource("2")
+size = Vector2(70, 10)
+
+[node name="Ground2" type="StaticBody2D" parent="World"]
+position = Vector2(770, 320)
+script = ExtResource("2")
+size = Vector2(730, 40)
+
+[node name="Plat1" type="StaticBody2D" parent="World"]
+position = Vector2(400, 270)
+script = ExtResource("2")
+size = Vector2(70, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="Plat2" type="StaticBody2D" parent="World"]
+position = Vector2(880, 262)
+script = ExtResource("2")
+size = Vector2(80, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="WallRight" type="StaticBody2D" parent="World"]
+position = Vector2(1500, -200)
+script = ExtResource("2")
+size = Vector2(16, 560)
+
+[node name="Dummy1" parent="Enemies" groups=["floor_target"] instance=ExtResource("3")]
+position = Vector2(560, 318)
+respawns = false
+
+[node name="Dummy2" parent="Enemies" groups=["floor_target"] instance=ExtResource("3")]
+position = Vector2(1100, 318)
+respawns = false
+
+[node name="ExitPortal" type="Area2D" parent="."]
+position = Vector2(1450, 320)
+script = ExtResource("4")
+
+[node name="KillTargets" type="Node" parent="Objectives"]
+script = ExtResource("5")
+
+[node name="ReachExit" type="Node" parent="Objectives" node_paths=PackedStringArray("exit_zone")]
+script = ExtResource("6")
+exit_zone = NodePath("../../ExitPortal")

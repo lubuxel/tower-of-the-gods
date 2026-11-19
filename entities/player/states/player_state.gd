@@ -12,6 +12,9 @@ func try_actions() -> bool:
 	if Input.is_action_just_pressed(&"dash") and player.can_dash():
 		transition_to(&"dash")
 		return true
+	for i in SkillComponent.SLOT_COUNT:
+		if Input.is_action_just_pressed(SkillComponent.SLOT_ACTIONS[i]) and player.try_cast_skill(i):
+			return true
 	if Input.is_action_just_pressed(&"parry"):
 		transition_to(&"parry")
 		return true

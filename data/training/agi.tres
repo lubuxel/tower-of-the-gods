@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TrainingTrack" format=3]
+
+[ext_resource type="Script" path="res://core/resources/training_track.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/skills/agi_slash.tres" id="s0"]
+[ext_resource type="Resource" path="res://data/skills/agi_knives.tres" id="s1"]
+[ext_resource type="Resource" path="res://data/skills/agi_haste.tres" id="s2"]
+
+[resource]
+script = ExtResource("1")
+attribute = &"agi"
+thresholds = Array[int]([10, 20, 35, 50])
+skill_pool = Array[ExtResource("2")]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])

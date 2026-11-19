@@ -83,3 +83,10 @@ static func clear(node: Node) -> void:
 
 static func format_percent(v: float) -> String:
 	return "%d%%" % roundi(v * 100.0)
+
+
+## grab_focus on the next frame, skipped if the control was freed meanwhile.
+static func focus_later(c: Control) -> void:
+	(Engine.get_main_loop() as SceneTree).process_frame.connect(func() -> void:
+		if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
+			c.grab_focus(), CONNECT_ONE_SHOT)

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://systems/skills/effects/projectile_effect.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"int_bolt"
+name_key = "SKILL_INT_BOLT"
+description_key = "SKILL_INT_BOLT_DESC"
+color = Color(0.4157, 0.6588, 1.0000, 1)
+source = 1
+is_ultimate = false
+mana_cost = 10.0
+stamina_cost = 0.0
+hp_cost_ratio = 0.0
+cooldown = 3.0
+cast_time = 0.2
+effect_script = ExtResource("2")
+params = {
+"damage_mult": 2.0,
+"speed": 360.0,
+"damage_type": 1,
+"length": 8.0,
+"thickness": 4.0
+}

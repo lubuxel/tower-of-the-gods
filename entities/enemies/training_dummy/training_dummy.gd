@@ -15,6 +15,8 @@ enum Phase { IDLE, WINDUP, STRIKE, RECOVER, DEAD }
 ## Every Nth attack can't be parried (only blocked / dodged). 0 = never.
 @export var unparryable_every: int = 3
 @export var respawn_time: float = 2.0
+## False on real floors: stays dead (counts for kill objectives).
+@export var respawns: bool = true
 @export var gravity: float = 980.0
 
 @onready var health: HealthComponent = $HealthComponent
@@ -45,7 +47,7 @@ func _physics_process(delta: float) -> void:
 
 	_timer -= delta
 	if phase == Phase.DEAD:
-		if _timer <= 0.0:
+		if respawns and _timer <= 0.0:
 			_respawn()
 		return
 	if status_effects.is_stunned():
@@ -72,6 +74,16 @@ func _physics_process(delta: float) -> void:
 		Phase.RECOVER:
 			if _timer <= 0.0:
 				_set_phase(Phase.IDLE, attack_interval)
+
+
+## Called by the floor with the run's difficulty.
+func apply_difficulty(d: DifficultyData) -> void:
+	health.max_value *= d.enemy_hp_mult
+	health.refill()
+	health.armor *= d.enemy_armor_mult
+	attack_damage *= d.enemy_damage_mult
+	attack_interval /= d.enemy_speed_mult
+	windup_time /= d.enemy_speed_mult
 
 
 func _make_damage(_target: HurtboxComponent) -> DamageInfo:

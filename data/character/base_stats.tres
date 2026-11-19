@@ -17,6 +17,10 @@ stats = Dictionary[StringName, float]({
 &"crit_chance": 0.05,
 &"crit_damage": 1.5,
 &"damage_mult": 1.0,
+&"explode_chance": 0.0,
+&"gold_mult": 1.0,
+&"lifesteal": 0.0,
+&"sealed_skill_slots": 0.0,
 &"dash_stamina_cost": 20.0,
 &"armor": 0.0,
 &"cooldown_reduction": 0.0

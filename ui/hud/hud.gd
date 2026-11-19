@@ -13,6 +13,10 @@ var _mp_bar: ProgressBar
 var _weapon_label: Label
 var _state_label: Label
 var _prompt: Label
+var _floor_label: Label
+var _objective_label: Label
+var _gold_label: Label
+var _skill_bar: SkillBar
 
 
 func _ready() -> void:
@@ -33,6 +37,7 @@ func bind_player(player: Node) -> void:
 	if not _player.weapon_changed.is_connected(_on_weapon_changed):
 		_player.weapon_changed.connect(_on_weapon_changed)
 	_on_weapon_changed(_player.current_weapon())
+	_skill_bar.skills = _player.skills
 
 
 func _process(_delta: float) -> void:
@@ -40,6 +45,20 @@ func _process(_delta: float) -> void:
 		return
 	if show_debug_state:
 		_state_label.text = String(_player.state_machine.get_current_name())
+	var floor := get_tree().get_first_node_in_group(&"floor") as BaseFloor
+	_floor_label.visible = floor != null
+	_objective_label.visible = floor != null
+	if floor:
+		_floor_label.text = floor.get_floor_title()
+		var text := floor.get_objective_text()
+		if floor.phase == BaseFloor.Phase.CHALLENGE:
+			var t := floor.get_elapsed()
+			text = "%d:%02d\n" % [int(t) / 60, int(t) % 60] + text
+		_objective_label.text = text
+	var c := GameState.character
+	_gold_label.visible = c != null
+	if c:
+		_gold_label.text = tr("HUD_GOLD") % c.gold
 	var it := _player.get_nearest_interactable()
 	_prompt.visible = it != null
 	if it:
@@ -78,6 +97,19 @@ func _build() -> void:
 	_weapon_label = _make_label(box, 9, Color("ffd36b"))
 	_state_label = _make_label(box, 8, Color(1, 1, 1, 0.5))
 	_state_label.visible = show_debug_state
+	_gold_label = _make_label(box, 8, Color("ffd36b"))
+	_skill_bar = SkillBar.new()
+	box.add_child(_skill_bar)
+
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_SHRINK_END
+	right.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(right)
+	_floor_label = _make_label(right, 10, Color("ffd36b"))
+	_floor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_objective_label = _make_label(right, 8, Color.WHITE)
+	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	_prompt = _make_label(root, 10, Color("ffd36b"))
 	_prompt.size_flags_vertical = Control.SIZE_SHRINK_CENTER

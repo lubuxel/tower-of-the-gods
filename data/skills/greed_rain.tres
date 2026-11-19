@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://systems/skills/effects/projectile_effect.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"greed_rain"
+name_key = "SKILL_GREED_RAIN"
+description_key = "SKILL_GREED_RAIN_DESC"
+color = Color(1.0000, 0.8275, 0.4196, 1)
+source = 0
+is_ultimate = false
+mana_cost = 14.0
+stamina_cost = 0.0
+hp_cost_ratio = 0.0
+cooldown = 10.0
+cast_time = 0.3
+effect_script = ExtResource("2")
+params = {
+"damage_mult": 1.2,
+"count": 4,
+"speed": 300.0,
+"from_sky": true,
+"length": 5.0,
+"thickness": 5.0
+}

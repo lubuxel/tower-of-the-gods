@@ -1,0 +1,53 @@
+class_name SkillEffect
+extends Node2D
+## Base for skill behaviours. Spawned in the world by SkillComponent, which
+## calls activate(). Free yourself when done. Subclasses read skill.params.
+
+var caster: Player
+var skill: SkillData
+## Hurtbox layer this skill hits (16 = enemies).
+var target_mask: int = 16
+
+
+func activate(p_caster: Player, p_skill: SkillData) -> void:
+	caster = p_caster
+	skill = p_skill
+	global_position = caster.global_position
+	_run()
+
+
+func _run() -> void:
+	queue_free()
+
+
+func p(key: String, default: Variant) -> Variant:
+	return skill.param(key, default)
+
+
+func make_damage(mult: float) -> DamageInfo:
+	var type: int = p("damage_type", DamageInfo.Type.PHYSICAL)
+	return caster.make_skill_damage(mult, type, p("status_effect", null))
+
+
+## Hits every enemy hurtbox inside a circle. Returns how many were hit.
+func hit_circle(center: Vector2, radius: float, mult: float, knockback: float = 0.0) -> int:
+	var shape := CircleShape2D.new()
+	shape.radius = radius
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = shape
+	q.transform = Transform2D(0.0, center)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	q.collision_mask = target_mask
+	var count := 0
+	for hit in get_world_2d().direct_space_state.intersect_shape(q, 32):
+		var hurtbox := hit.collider as HurtboxComponent
+		if hurtbox == null:
+			continue
+		var info := make_damage(mult)
+		var dir := signf(hurtbox.global_position.x - center.x)
+		info.knockback = Vector2(dir if dir != 0.0 else 1.0, -0.4).normalized() * knockback
+		hurtbox.receive_hit(info)
+		caster.on_damage_dealt(info, hurtbox)
+		count += 1
+	return count

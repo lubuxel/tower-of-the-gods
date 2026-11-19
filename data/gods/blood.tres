@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GodData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/god_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"blood"
+name_key = "GOD_BLOOD"
+title_key = "GOD_BLOOD_TITLE"
+order = 5
+alignment = 1
+color = Color(0.7529, 0.1255, 0.2275, 1)
+base_weight = 7.0
+luck_weight = 0.0

@@ -61,6 +61,7 @@ const CROUCH_SIZE := Vector2(12, 13)
 @onready var _hurt_shape: CollisionShape2D = $HurtboxComponent/Shape
 @onready var _hit_shape: CollisionShape2D = $AttackPivot/HitboxComponent/Shape
 @onready var _interact_area: Area2D = $InteractArea
+@onready var skills: SkillComponent = $SkillComponent
 
 var facing: int = 1
 var weapon_index: int = 0
@@ -75,6 +76,9 @@ var combo_timer: float = 0.0
 var is_crouching: bool = false
 var dash_invulnerable: bool = false
 var _guard_broken: bool = false
+var _buff_effects: Array[BuffEffect] = []
+var _buff_sources: Array[StringName] = []
+var _exploding: bool = false
 
 
 func _ready() -> void:
@@ -87,6 +91,7 @@ func _ready() -> void:
 	_set_body_size(STAND_SIZE)
 
 	stats.stat_changed.connect(_on_stat_changed)
+	hitbox.hit.connect(func(h: HurtboxComponent, info: DamageInfo) -> void: on_damage_dealt(info, h))
 	if GameState.character:
 		setup_from_character(GameState.character)
 	_sync_pools()
@@ -128,10 +133,43 @@ func _physics_process(delta: float) -> void:
 
 # --- Character -------------------------------------------------------------
 
-## Applies a saved character: attributes -> stats, weapons, primary.
+## Applies a saved character: attributes -> stats, buffs, skills, weapons.
+## Call again after anything changes (points spent, buff taken...).
 func setup_from_character(c: CharacterData) -> void:
 	primary_attribute = c.primary
-	stats.set_all_base(AttributeCalculator.compute(c.get_attribute_points(), c.primary))
+	for e in _buff_effects:
+		e.detach()
+	_buff_effects.clear()
+	for source in _buff_sources:
+		stats.remove_modifiers(source)
+	_buff_sources.clear()
+
+	var effects: Array[BuffEffect] = []
+	for id in c.buffs:
+		var b := DataRegistry.buff(id)
+		if b and b.effect_script:
+			var e: BuffEffect = b.effect_script.new()
+			e.buff = b
+			e.level = c.get_buff_level(id)
+			effects.append(e)
+	var points := c.get_attribute_points()
+	for e in effects:
+		e.modify_attributes(points)
+	stats.set_all_base(AttributeCalculator.compute(points, c.primary))
+	for id in c.buffs:
+		var b := DataRegistry.buff(id)
+		if b:
+			var source := StringName("buff:" + String(id))
+			stats.set_modifiers(source, b.get_modifiers(c.get_buff_level(id)))
+			_buff_sources.append(source)
+	for e in effects:
+		e.attach(self, e.buff, e.level)
+		_buff_effects.append(e)
+
+	for i in SkillComponent.SLOT_COUNT:
+		var sid: StringName = c.skill_slots[i] if i < c.skill_slots.size() else &""
+		skills.set_slot(i, DataRegistry.skill(sid) if sid != &"" else null)
+
 	var list: Array[WeaponData] = []
 	for id in c.weapon_ids:
 		var w := DataRegistry.weapon(id)
@@ -180,6 +218,9 @@ func fire_projectile() -> void:
 	if Input.is_action_pressed(&"move_up"):
 		dir = Vector2(facing, -0.6).normalized()
 	proj.setup(self, _build_attack_damage(null), dir * w.projectile_speed, w.projectile_gravity, w.projectile_pierce, 16)
+	proj.hit.connect(func(h: HurtboxComponent, info: DamageInfo) -> void:
+		if is_instance_valid(self):
+			on_damage_dealt(info, h))
 	proj.position = global_position + w.projectile_offset * Vector2(facing, 1)
 	get_parent().add_child(proj)
 
@@ -285,6 +326,59 @@ func set_crouching(on: bool) -> void:
 func can_stand() -> bool:
 	var diff := STAND_SIZE.y - CROUCH_SIZE.y
 	return not test_move(global_transform, Vector2(0, -diff))
+
+
+# --- Skills & on-hit effects ------------------------------------------------
+
+## Tries the skill bound to `slot`; locks the player for its cast time.
+func try_cast_skill(slot: int) -> bool:
+	if not skills.can_cast(slot):
+		return false
+	var s := skills.slots[slot]
+	if not skills.cast(slot):
+		return false
+	var dash := s.effect_script and s.effect_script.resource_path.ends_with("dash_strike_effect.gd")
+	state_machine.transition_to(&"castskill", {"duration": s.cast_time, "keep_velocity": dash})
+	return true
+
+
+func make_skill_damage(mult: float, type: int = DamageInfo.Type.PHYSICAL, effect: StatusEffectData = null) -> DamageInfo:
+	var amount := stats.get_stat(Stat.BASE_DAMAGE) * mult * stats.get_stat(Stat.DAMAGE_MULT, 1.0)
+	var info := DamageInfo.create(amount, self, type)
+	if randf() < stats.get_stat(Stat.CRIT_CHANCE):
+		info.is_crit = true
+		info.amount *= stats.get_stat(Stat.CRIT_DAMAGE, 1.5)
+	if effect:
+		info.status_effects = [effect]
+	return info
+
+
+## Called for every hit the player lands (weapon, projectile, skill).
+func on_damage_dealt(info: DamageInfo, target: HurtboxComponent) -> void:
+	var steal := stats.get_stat(Stat.LIFESTEAL)
+	if steal > 0.0:
+		health.heal(info.amount * steal)
+	var explode := stats.get_stat(Stat.EXPLODE_CHANCE)
+	if explode > 0.0 and not _exploding and is_instance_valid(target) and randf() < explode:
+		_exploding = true
+		_explode_at(target.global_position, info.amount * 0.5)
+		_exploding = false
+
+
+func _explode_at(center: Vector2, amount: float) -> void:
+	var shape := CircleShape2D.new()
+	shape.radius = 32.0
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = shape
+	q.transform = Transform2D(0.0, center)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	q.collision_mask = 16
+	for hit in get_world_2d().direct_space_state.intersect_shape(q, 16):
+		var hb := hit.collider as HurtboxComponent
+		if hb:
+			hb.receive_hit(DamageInfo.create(amount, self, DamageInfo.Type.MAGIC))
+	DamageNumber.spawn(get_parent(), center + Vector2(0, -20), amount, false, Color("b35cff"))
 
 
 # --- Interaction -----------------------------------------------------------
