@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AttributeData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/resources/attribute_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"crit_chance"
+value = 0.01
+
+[resource]
+script = ExtResource("1")
+id = &"luck"
+name_key = "ATTR_LUCK"
+description_key = "ATTR_LUCK_DESC"
+order = 3
+color = Color(1.0000, 0.8275, 0.4196, 1)
+can_be_primary = false
+can_spend_points = false
+per_point = Array[ExtResource("2")]([SubResource("m0")])
+primary_per_point = Array[ExtResource("2")]([])

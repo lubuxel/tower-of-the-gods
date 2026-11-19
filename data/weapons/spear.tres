@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spear"
+display_name_key = "WEAPON_SPEAR"
+description_key = "WEAPON_SPEAR_DESC"
+order = 2
+weapon_type = 2
+affinity = &"agi"
+damage_mult = 1.0
+combo_damage = Array[float]([1.0, 1.1, 1.3])
+attack_duration = 0.4
+lunge_speed = 90.0
+stamina_weight = 1.0
+hitbox_size = Vector2(46, 8)
+hitbox_offset = Vector2(30, -13)

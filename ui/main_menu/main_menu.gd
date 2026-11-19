@@ -1,18 +1,24 @@
 extends Control
-## Main menu. New Game / Continue are wired up in phase 3 (character creation).
+## Main menu: play (slot screen), continue latest save, training room, settings.
 
 const TRAINING_ROOM := "res://floors/test_room/test_room.tscn"
+const SLOT_SCREEN := "res://ui/slot_select/slot_select.tscn"
 
 
 func _ready() -> void:
 	%Version.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
-	%NewGameButton.pressed.connect(_on_new_game)
-	%TrainingButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(TRAINING_ROOM))
+	%NewGameButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(SLOT_SCREEN))
+	var latest := SaveManager.latest_slot()
+	%ContinueButton.disabled = latest < 0
+	%ContinueButton.pressed.connect(GameState.continue_slot.bind(latest))
+	%TrainingButton.pressed.connect(func() -> void:
+		GameState.character = null  # free practice with default stats
+		get_tree().change_scene_to_file(TRAINING_ROOM))
 	%SettingsButton.pressed.connect(_show_settings.bind(true))
 	%BackButton.pressed.connect(_show_settings.bind(false))
 	%QuitButton.pressed.connect(get_tree().quit)
 	_setup_language_option()
-	%NewGameButton.grab_focus()
+	(%NewGameButton if %ContinueButton.disabled else %ContinueButton).grab_focus()
 
 
 func _setup_language_option() -> void:
@@ -35,6 +41,3 @@ func _show_settings(show: bool) -> void:
 	else:
 		%SettingsButton.grab_focus()
 
-
-func _on_new_game() -> void:
-	%StatusLabel.text = tr("MENU_COMING_SOON")

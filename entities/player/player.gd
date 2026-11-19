@@ -8,10 +8,15 @@ signal parried(result: CombatFormulas.ParryResult)
 signal blocked(amount: float)
 
 const STAND_SIZE := Vector2(10, 22)
+## Damage bonus when the weapon's affinity matches the primary attribute.
+const AFFINITY_BONUS := 1.1
 const CROUCH_SIZE := Vector2(12, 13)
 
-## Two weapon slots, swapped with `swap_weapon`.
+## Two weapon slots, swapped with `swap_weapon`. Overwritten by the
+## character's weapons when a run is active.
 @export var weapons: Array[WeaponData] = []
+## STR / AGI / INT. Only the primary attribute raises base damage.
+@export var primary_attribute: StringName = &"str"
 
 @export_group("Movement")
 @export var gravity: float = 980.0
@@ -55,6 +60,7 @@ const CROUCH_SIZE := Vector2(12, 13)
 @onready var _body_shape: CollisionShape2D = $BodyShape
 @onready var _hurt_shape: CollisionShape2D = $HurtboxComponent/Shape
 @onready var _hit_shape: CollisionShape2D = $AttackPivot/HitboxComponent/Shape
+@onready var _interact_area: Area2D = $InteractArea
 
 var facing: int = 1
 var weapon_index: int = 0
@@ -80,6 +86,8 @@ func _ready() -> void:
 	_set_body_size(STAND_SIZE)
 
 	stats.stat_changed.connect(_on_stat_changed)
+	if GameState.character:
+		setup_from_character(GameState.character)
 	_sync_pools()
 	health.refill()
 	stamina.refill()
@@ -117,6 +125,24 @@ func _physics_process(delta: float) -> void:
 		state_machine.transition_to(&"stunned", {"until_effect_ends": true})
 
 
+# --- Character -------------------------------------------------------------
+
+## Applies a saved character: attributes -> stats, weapons, primary.
+func setup_from_character(c: CharacterData) -> void:
+	primary_attribute = c.primary
+	stats.set_all_base(AttributeCalculator.compute(c.get_attribute_points(), c.primary))
+	var list: Array[WeaponData] = []
+	for id in c.weapon_ids:
+		var w := DataRegistry.weapon(id)
+		if w:
+			list.append(w)
+	if not list.is_empty():
+		weapons = list
+		weapon_index = 0
+		if is_node_ready():
+			_apply_weapon()
+
+
 # --- Weapons ---------------------------------------------------------------
 
 func current_weapon() -> WeaponData:
@@ -129,6 +155,32 @@ func swap_weapon() -> void:
 	weapon_index = (weapon_index + 1) % weapons.size()
 	combo_step = 0
 	_apply_weapon()
+
+
+## Puts `w` in a slot (current one by default), e.g. from a weapon rack.
+func equip_weapon(w: WeaponData, slot: int = -1) -> void:
+	if slot < 0:
+		slot = weapon_index
+	while weapons.size() <= slot:
+		weapons.append(w)
+	weapons[slot] = w
+	weapon_index = slot
+	combo_step = 0
+	_apply_weapon()
+
+
+## Spawns the current weapon's projectile (bow, staff).
+func fire_projectile() -> void:
+	var w := current_weapon()
+	if w == null or w.projectile_scene == null:
+		return
+	var proj := w.projectile_scene.instantiate() as Projectile
+	var dir := Vector2(facing, 0)
+	if Input.is_action_pressed(&"move_up"):
+		dir = Vector2(facing, -0.6).normalized()
+	proj.setup(self, _build_attack_damage(null), dir * w.projectile_speed, w.projectile_gravity, w.projectile_pierce, 16)
+	proj.position = global_position + w.projectile_offset * Vector2(facing, 1)
+	get_parent().add_child(proj)
 
 
 func _apply_weapon() -> void:
@@ -212,7 +264,8 @@ func get_attack_stamina_cost() -> float:
 
 
 func can_attack() -> bool:
-	return current_weapon() != null and stamina.can_consume(get_attack_stamina_cost())
+	var w := current_weapon()
+	return w != null and stamina.can_consume(get_attack_stamina_cost()) and mana.can_consume(w.mana_cost)
 
 
 func can_block() -> bool:
@@ -233,6 +286,29 @@ func can_stand() -> bool:
 	return not test_move(global_transform, Vector2(0, -diff))
 
 
+# --- Interaction -----------------------------------------------------------
+
+func get_nearest_interactable() -> Interactable:
+	var best: Interactable = null
+	var best_d := INF
+	for area in _interact_area.get_overlapping_areas():
+		var it := area as Interactable
+		if it and it.enabled:
+			var d := global_position.distance_squared_to(it.global_position)
+			if d < best_d:
+				best = it
+				best_d = d
+	return best
+
+
+func try_interact() -> bool:
+	var it := get_nearest_interactable()
+	if it == null:
+		return false
+	it.interact(self)
+	return true
+
+
 func is_invulnerable() -> bool:
 	return dash_invulnerable or invuln_timer > 0.0 or health.is_dead
 
@@ -251,7 +327,11 @@ func _build_attack_damage(_target: HurtboxComponent) -> DamageInfo:
 	var combo_mult: float = w.combo_damage[clampi(combo_step - 1, 0, w.combo_damage.size() - 1)]
 	var amount := stats.get_stat(Stat.BASE_DAMAGE) * w.damage_mult * combo_mult \
 		* CombatFormulas.str_agi_damage_mult(stats) * stats.get_stat(Stat.DAMAGE_MULT, 1.0)
-	var info := DamageInfo.create(amount, self)
+	if w.affinity == primary_attribute:
+		amount *= AFFINITY_BONUS
+	var info := DamageInfo.create(amount, self, w.damage_type)
+	if combo_step >= w.combo_damage.size():
+		info.status_effects = w.finisher_effects.duplicate()
 	if randf() < stats.get_stat(Stat.CRIT_CHANCE):
 		info.is_crit = true
 		info.amount *= stats.get_stat(Stat.CRIT_DAMAGE, 1.5)

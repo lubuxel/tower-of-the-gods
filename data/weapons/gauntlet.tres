@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gauntlet"
+display_name_key = "WEAPON_GAUNTLET"
+description_key = "WEAPON_GAUNTLET_DESC"
+order = 7
+weapon_type = 7
+affinity = &"agi"
+damage_mult = 0.55
+combo_damage = Array[float]([1.0, 1.0, 1.1, 1.6])
+attack_duration = 0.18
+lunge_speed = 30.0
+stamina_weight = 0.45
+hitbox_size = Vector2(16, 14)
+hitbox_offset = Vector2(11, -12)

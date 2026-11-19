@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="AttributeData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/resources/attribute_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"max_hp"
+value = 10.0
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("2")
+stat = &"hp_regen"
+value = 0.1
+
+[sub_resource type="Resource" id="m2"]
+script = ExtResource("2")
+stat = &"max_stamina"
+value = 3.0
+
+[sub_resource type="Resource" id="m10"]
+script = ExtResource("2")
+stat = &"base_damage"
+value = 2.0
+
+[resource]
+script = ExtResource("1")
+id = &"str"
+name_key = "ATTR_STR"
+description_key = "ATTR_STR_DESC"
+order = 0
+color = Color(1.0000, 0.4784, 0.3608, 1)
+can_be_primary = true
+can_spend_points = true
+per_point = Array[ExtResource("2")]([SubResource("m0"), SubResource("m1"), SubResource("m2")])
+primary_per_point = Array[ExtResource("2")]([SubResource("m10")])

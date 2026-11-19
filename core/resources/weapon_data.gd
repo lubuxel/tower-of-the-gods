@@ -4,12 +4,22 @@ extends Resource
 ## Phase 9 adds rarity, level, requirements and the Hero label on top of this.
 
 enum WeaponType { LONGSWORD, SWORD_SHIELD, SPEAR, HAMMER, BOW, STAFF, GREAT_SHIELD, GAUNTLET }
+enum AttackKind { MELEE, PROJECTILE }
 
 @export var id: StringName
 @export var display_name_key: String
+@export var description_key: String
+@export var order: int = 0
 @export var weapon_type: WeaponType = WeaponType.LONGSWORD
+## 0 = Junk. Full rarity system comes in phase 9.
+@export var rarity: int = 0
+@export var level: int = 1
+## Attribute this weapon suits: +AFFINITY_BONUS damage when it is the primary.
+@export var affinity: StringName = &"str"
 
 @export_group("Attack")
+@export var attack_kind: AttackKind = AttackKind.MELEE
+@export var damage_type: DamageInfo.Type = DamageInfo.Type.PHYSICAL
 @export var damage_mult: float = 1.0
 ## Damage multiplier per combo hit; its size is the combo length.
 @export var combo_damage: Array[float] = [1.0, 1.1, 1.4]
@@ -24,6 +34,19 @@ enum WeaponType { LONGSWORD, SWORD_SHIELD, SPEAR, HAMMER, BOW, STAFF, GREAT_SHIE
 ## Forward push at the start of each swing (ground only).
 @export var lunge_speed: float = 60.0
 @export var knockback: float = 140.0
+## Mana spent per swing/shot (staff).
+@export var mana_cost: float = 0.0
+## Applied to the target by the last hit of the combo (e.g. hammer stun).
+@export var finisher_effects: Array[StatusEffectData] = []
+
+@export_group("Projectile")
+@export var projectile_scene: PackedScene
+@export var projectile_speed: float = 360.0
+@export var projectile_gravity: float = 0.0
+@export var projectile_pierce: int = 1
+## Part of the swing (0..1) when the projectile is released.
+@export_range(0.0, 1.0) var fire_at: float = 0.5
+@export var projectile_offset: Vector2 = Vector2(8, -13)
 
 @export_group("Stamina")
 @export var base_stamina_cost: float = 8.0
@@ -36,3 +59,7 @@ enum WeaponType { LONGSWORD, SWORD_SHIELD, SPEAR, HAMMER, BOW, STAFF, GREAT_SHIE
 @export var block_stamina_ratio: float = 1.0
 ## Movement speed multiplier while blocking.
 @export var block_move_mult: float = 0.0
+
+
+func is_ranged() -> bool:
+	return attack_kind == AttackKind.PROJECTILE

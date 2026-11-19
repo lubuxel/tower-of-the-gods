@@ -14,6 +14,15 @@ var _modifiers: Dictionary = {}
 var _cache: Dictionary = {}
 
 
+func _init() -> void:
+	# Each instance owns its dictionary (scene-exported values may be shared).
+	base_stats = base_stats.duplicate()
+
+
+func _ready() -> void:
+	base_stats = base_stats.duplicate()
+
+
 func get_stat(stat: StringName, default: float = 0.0) -> float:
 	if _cache.has(stat):
 		return _cache[stat]
@@ -43,6 +52,19 @@ func get_base(stat: StringName, default: float = 0.0) -> float:
 func set_base(stat: StringName, value: float) -> void:
 	base_stats[stat] = value
 	_invalidate([stat])
+
+
+## Replaces every base value at once (e.g. after attribute changes).
+func set_all_base(values: Dictionary) -> void:
+	var touched: Array[StringName] = []
+	for k in base_stats:
+		touched.append(k)
+	base_stats.clear()
+	for k in values:
+		base_stats[StringName(k)] = float(values[k])
+		if StringName(k) not in touched:
+			touched.append(StringName(k))
+	_invalidate(touched)
 
 
 func add_base(stat: StringName, amount: float) -> void:

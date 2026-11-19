@@ -21,6 +21,8 @@ func try_actions() -> bool:
 	if Input.is_action_pressed(&"block") and player.is_on_floor() and player.can_block():
 		transition_to(&"block")
 		return true
+	if Input.is_action_just_pressed(&"interact") and player.is_on_floor() and player.try_interact():
+		return false
 	if Input.is_action_just_pressed(&"swap_weapon"):
 		player.swap_weapon()
 	return false

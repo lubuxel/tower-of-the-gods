@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/magic_bolt.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"staff"
+display_name_key = "WEAPON_STAFF"
+description_key = "WEAPON_STAFF_DESC"
+order = 5
+weapon_type = 5
+affinity = &"int"
+attack_kind = 1
+damage_type = 1
+damage_mult = 1.25
+combo_damage = Array[float]([1.0])
+attack_duration = 0.45
+lunge_speed = 0.0
+stamina_weight = 0.4
+mana_cost = 6.0
+projectile_speed = 260.0
+projectile_gravity = 0.0
+fire_at = 0.45
+projectile_scene = ExtResource("4")

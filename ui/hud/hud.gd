@@ -12,6 +12,7 @@ var _st_bar: ProgressBar
 var _mp_bar: ProgressBar
 var _weapon_label: Label
 var _state_label: Label
+var _prompt: Label
 
 
 func _ready() -> void:
@@ -35,8 +36,14 @@ func bind_player(player: Node) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _player and show_debug_state:
+	if not is_instance_valid(_player):
+		return
+	if show_debug_state:
 		_state_label.text = String(_player.state_machine.get_current_name())
+	var it := _player.get_nearest_interactable()
+	_prompt.visible = it != null
+	if it:
+		_prompt.text = "[E] " + it.get_prompt()
 
 
 func _bind_bar(bar: ProgressBar, pool: PoolComponent) -> void:
@@ -71,6 +78,12 @@ func _build() -> void:
 	_weapon_label = _make_label(box, 9, Color("ffd36b"))
 	_state_label = _make_label(box, 8, Color(1, 1, 1, 0.5))
 	_state_label.visible = show_debug_state
+
+	_prompt = _make_label(root, 10, Color("ffd36b"))
+	_prompt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_prompt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_prompt.position.y = 40
+	_prompt.visible = false
 
 	if show_controls_hint:
 		var hint := _make_label(root, 8, Color(1, 1, 1, 0.55))

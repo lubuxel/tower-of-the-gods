@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://entities/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="2"]
@@ -26,6 +26,9 @@
 [ext_resource type="Script" path="res://entities/player/states/hurt.gd" id="24"]
 [ext_resource type="Script" path="res://entities/player/states/stunned.gd" id="25"]
 [ext_resource type="Script" path="res://entities/player/states/dead.gd" id="26"]
+
+[sub_resource type="RectangleShape2D" id="interact_shape"]
+size = Vector2(24, 24)
 
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 2
@@ -100,6 +103,15 @@ collision_mask = 16
 script = ExtResource("12")
 
 [node name="Shape" type="CollisionShape2D" parent="AttackPivot/HitboxComponent"]
+
+[node name="InteractArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 64
+monitorable = false
+
+[node name="Shape" type="CollisionShape2D" parent="InteractArea"]
+position = Vector2(0, -11)
+shape = SubResource("interact_shape")
 
 [node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
 script = ExtResource("13")

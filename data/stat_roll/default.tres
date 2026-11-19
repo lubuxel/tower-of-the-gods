@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="StatRollTable" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://core/resources/stat_roll_table.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_roll_tier.gd" id="2"]
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("2")
+name_key = "ROLL_TIER_MYTHIC"
+color = Color(1.0000, 0.3608, 0.8824, 1)
+chance = 0.0001
+total_points = 20
+luck_min = 5
+luck_max = 5
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("2")
+name_key = "ROLL_TIER_LEGENDARY"
+color = Color(1.0000, 0.7059, 0.2275, 1)
+chance = 0.01
+total_points = 15
+luck_min = 3
+luck_max = 4
+
+[sub_resource type="Resource" id="t2"]
+script = ExtResource("2")
+name_key = "ROLL_TIER_EPIC"
+color = Color(0.7020, 0.5490, 1.0000, 1)
+chance = 0.05
+total_points = 13
+luck_min = 1
+luck_max = 3
+
+[sub_resource type="Resource" id="t3"]
+script = ExtResource("2")
+name_key = "ROLL_TIER_RARE"
+color = Color(0.4157, 0.6588, 1.0000, 1)
+chance = 0.15
+total_points = 10
+luck_min = 1
+luck_max = 2
+
+[sub_resource type="Resource" id="t4"]
+script = ExtResource("2")
+name_key = "ROLL_TIER_COMMON"
+color = Color(0.7843, 0.7843, 0.8157, 1)
+chance = 0.7899
+total_points = 8
+luck_min = 1
+luck_max = 1
+
+[resource]
+script = ExtResource("1")
+tiers = Array[ExtResource("2")]([SubResource("t0"), SubResource("t1"), SubResource("t2"), SubResource("t3"), SubResource("t4")])
+primary_min_ratio = 0.4

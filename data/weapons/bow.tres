@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/arrow.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"bow"
+display_name_key = "WEAPON_BOW"
+description_key = "WEAPON_BOW_DESC"
+order = 4
+weapon_type = 4
+affinity = &"agi"
+attack_kind = 1
+damage_mult = 0.95
+combo_damage = Array[float]([1.0])
+attack_duration = 0.42
+lunge_speed = 0.0
+stamina_weight = 0.6
+projectile_speed = 380.0
+projectile_gravity = 200.0
+fire_at = 0.5
+projectile_scene = ExtResource("4")

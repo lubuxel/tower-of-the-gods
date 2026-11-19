@@ -389,3 +389,111 @@ func test_player_parry_and_block() -> void:
 	check(not p.current_weapon().can_block and not p.can_block(), "longsword cannot block")
 	_release_all()
 	world.queue_free()
+
+
+# --- Phase 3: character ----------------------------------------------------
+
+func test_attribute_calculator() -> void:
+	var pts := {&"str": 5, &"agi": 2, &"int": 1, &"luck": 2}
+	var as_str := AttributeCalculator.compute(pts, &"str")
+	var as_agi := AttributeCalculator.compute(pts, &"agi")
+	check(near(as_str[Stat.MAX_HP], 150.0), "STR 5 -> 150 hp")
+	check(near(as_str[Stat.BASE_DAMAGE], 20.0), "primary STR 5 -> +10 base damage")
+	check(near(as_agi[Stat.BASE_DAMAGE], 13.6), "primary AGI 2 -> +3.6 (STR gives none)")
+	check(near(as_agi[Stat.MAX_HP], 150.0), "non-primary STR still gives hp")
+	check(near(as_str[Stat.CRIT_CHANCE], 0.07), "luck 2 -> +2% crit")
+	check(near(as_str[Stat.COOLDOWN_REDUCTION], 0.0), "cdr only for INT primary")
+	var big_int := AttributeCalculator.compute({&"int": 60}, &"int")
+	check(near(big_int[Stat.COOLDOWN_REDUCTION], 0.4), "cdr capped at 40%")
+
+
+func test_stat_roller() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12345
+	var table: StatRollTable = load(StatRoller.DEFAULT_TABLE_PATH)
+	var counts := [0, 0, 0, 0, 0]
+	var ok := true
+	for i in 20000:
+		var primary: StringName = [&"str", &"agi", &"int"][i % 3]
+		var r := StatRoller.roll(primary, rng, table)
+		var tier: StatRollTier = table.tiers[r.tier]
+		counts[r.tier] += 1
+		var p: Dictionary = r.points
+		var total: int = p[&"str"] + p[&"agi"] + p[&"int"]
+		if total != tier.total_points or p[&"luck"] < tier.luck_min or p[&"luck"] > tier.luck_max:
+			ok = false
+		if p[primary] < ceili(tier.total_points * 0.4):
+			ok = false
+	check(ok, "every roll: right total, luck range, primary >= 40%")
+	check(counts[4] > 15000 and counts[4] < 16600, "common ~79%% (%d)" % counts[4])
+	check(counts[3] > 2700 and counts[3] < 3300, "rare ~15%% (%d)" % counts[3])
+	check(counts[2] > 850 and counts[2] < 1150, "epic ~5%% (%d)" % counts[2])
+	check(counts[1] > 120 and counts[1] < 290, "legendary ~1%% (%d)" % counts[1])
+
+
+func test_save_manager() -> void:
+	var old_dir := SaveManager.save_dir
+	SaveManager.save_dir = "user://test_saves/"
+	for i in SaveManager.SLOT_COUNT:
+		SaveManager.delete_slot(i)
+	check(SaveManager.latest_slot() == -1 and SaveManager.first_empty_slot() == 0, "no saves")
+	var c := CharacterData.new()
+	c.slot = 1
+	c.name = "Trúc"
+	c.difficulty_id = &"hell"
+	c.primary = &"int"
+	c.roll_tier = 2
+	c.base_attributes = {&"str": 3, &"agi": 4, &"int": 6, &"luck": 2}
+	c.allocated[&"str"] = 2
+	c.weapon_ids = [&"staff"]
+	check(SaveManager.save_character(c), "save slot 1")
+	var l := SaveManager.load_character(1)
+	check(l != null and l.name == "Trúc" and l.difficulty_id == &"hell" and l.primary == &"int", "load identity")
+	check(l.get_attribute(&"str") == 5 and l.get_attribute(&"luck") == 2, "load attributes")
+	check(l.weapon_ids == [&"staff"] and l.is_complete(), "load weapons")
+	check(SaveManager.latest_slot() == 1 and SaveManager.first_empty_slot() == 0, "latest = 1")
+	SaveManager.delete_slot(1)
+	check(not SaveManager.has_save(1), "delete slot")
+	SaveManager.save_dir = old_dir
+
+
+func test_all_weapons() -> void:
+	var list := DataRegistry.weapons()
+	check(list.size() == 8, "8 starting weapons")
+	for w: WeaponData in list:
+		var world := _make_world()
+		var p := _spawn_player(world)
+		var d: TrainingDummy = DUMMY_SCENE.instantiate()
+		d.position = Vector2(60 if w.is_ranged() else 22, -2)
+		d.attacks_enabled = false
+		world.add_child(d)
+		await _physics_frames(3)
+		p.equip_weapon(w)
+		var mana0 := p.mana.value
+		Input.action_press(&"attack")
+		await _physics_frames(2)
+		Input.action_release(&"attack")
+		await _physics_frames(45)
+		check(d.health.value < d.health.max_value, "%s hits the dummy" % w.id)
+		if w.mana_cost > 0.0:
+			check(p.mana.value < mana0, "%s spends mana" % w.id)
+		_release_all()
+		world.queue_free()
+		await _physics_frames(1)
+
+
+func test_player_from_character() -> void:
+	var c := CharacterData.new()
+	c.primary = &"agi"
+	c.base_attributes = {&"str": 1, &"agi": 6, &"int": 1, &"luck": 3}
+	c.weapon_ids = [&"gauntlet"]
+	GameState.character = c
+	var world := _make_world()
+	var p := _spawn_player(world)
+	await _physics_frames(2)
+	GameState.character = null
+	check(p.current_weapon().id == &"gauntlet" and p.weapons.size() == 1, "character weapon equipped")
+	check(p.primary_attribute == &"agi", "primary applied")
+	check(near(p.stats.get_stat(Stat.MOVE_SPEED), 152.0), "AGI 6 -> move speed 152")
+	check(near(p.health.max_value, 110.0) and near(p.health.value, 110.0), "STR 1 -> 110 hp, full")
+	world.queue_free()

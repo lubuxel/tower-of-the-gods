@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="WeaponData" format=3]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="1"]
 
@@ -6,11 +6,13 @@
 script = ExtResource("1")
 id = &"longsword"
 display_name_key = "WEAPON_LONGSWORD"
+description_key = "WEAPON_LONGSWORD_DESC"
+order = 0
 weapon_type = 0
+affinity = &"str"
 damage_mult = 1.15
 combo_damage = Array[float]([1.0, 1.1, 1.5])
 attack_duration = 0.36
+stamina_weight = 1.0
 hitbox_size = Vector2(30, 20)
 hitbox_offset = Vector2(20, -12)
-stamina_weight = 1.0
-can_block = false

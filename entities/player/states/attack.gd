@@ -13,6 +13,7 @@ var _weapon: WeaponData
 func enter(_msg: Dictionary = {}) -> void:
 	_weapon = player.current_weapon()
 	player.stamina.consume(player.get_attack_stamina_cost())
+	player.mana.consume(_weapon.mana_cost)
 	player.combo_step = player.combo_step % _weapon.combo_damage.size() + 1
 	player.update_facing(player.get_input_x())
 	_duration = _weapon.attack_duration / maxf(player.stats.get_stat(Stat.ATTACK_SPEED, 1.0), 0.1)
@@ -39,7 +40,11 @@ func physics_update(delta: float) -> void:
 
 	_elapsed += delta
 	var t := _elapsed / _duration
-	if not _hit_done and not _hit_on and t >= _weapon.active_start:
+	if _weapon.is_ranged():
+		if not _hit_done and t >= _weapon.fire_at:
+			player.fire_projectile()
+			_hit_done = true
+	elif not _hit_done and not _hit_on and t >= _weapon.active_start:
 		player.hitbox.activate()
 		_hit_on = true
 	if _hit_on and t >= _weapon.active_end:

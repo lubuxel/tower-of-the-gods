@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="StatBlock" format=3]
+
+[ext_resource type="Script" path="res://core/resources/stat_block.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+stats = Dictionary[StringName, float]({
+&"max_hp": 100.0,
+&"hp_regen": 0.5,
+&"max_stamina": 100.0,
+&"stamina_regen": 30.0,
+&"max_mana": 50.0,
+&"mana_regen": 1.0,
+&"move_speed": 140.0,
+&"attack_speed": 1.0,
+&"base_damage": 10.0,
+&"crit_chance": 0.05,
+&"crit_damage": 1.5,
+&"damage_mult": 1.0,
+&"dash_stamina_cost": 20.0,
+&"armor": 0.0,
+&"cooldown_reduction": 0.0
+})
+caps = Dictionary[StringName, float]({
+&"cooldown_reduction": 0.4,
+&"attack_speed": 2.5,
+&"crit_chance": 0.75
+})

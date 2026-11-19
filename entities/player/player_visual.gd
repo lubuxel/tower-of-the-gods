@@ -56,6 +56,8 @@ func _draw() -> void:
 		var shape: RectangleShape2D = player.hitbox.get_node("Shape").shape
 		var center: Vector2 = player.hitbox.get_node("Shape").position * Vector2(f, 1)
 		draw_rect(Rect2(center - shape.size / 2.0, shape.size), Color(BLADE, 0.55))
+	elif weapon and not weapon.can_block:
+		WeaponIcon.draw(self, weapon.weapon_type, hand + Vector2(f * 3.0, -2.0), 0.6)
 	elif weapon:
 		draw_line(hand, hand + Vector2(f * 10.0, -6.0), BLADE, 2.0)
 

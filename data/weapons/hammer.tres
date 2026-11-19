@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/status_effect_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/status_effects/hammer_stun.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"hammer"
+display_name_key = "WEAPON_HAMMER"
+description_key = "WEAPON_HAMMER_DESC"
+order = 3
+weapon_type = 3
+affinity = &"str"
+damage_mult = 1.8
+combo_damage = Array[float]([1.0, 1.2, 1.8])
+attack_duration = 0.62
+active_start = 0.45
+active_end = 0.65
+lunge_speed = 20.0
+knockback = 260.0
+stamina_weight = 1.6
+hitbox_size = Vector2(30, 26)
+hitbox_offset = Vector2(18, -13)
+finisher_effects = Array[ExtResource("2")]([ExtResource("3")])

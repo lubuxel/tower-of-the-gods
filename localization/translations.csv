@@ -24,10 +24,88 @@ MENU_TRAINING,Training Room,Phòng tập
 WEAPON_LONGSWORD,Longsword,Kiếm dài
 WEAPON_SWORD_SHIELD,Sword & Shield,Kiếm và khiên
 EFFECT_STUN,Stunned,Choáng
-HUD_CONTROLS_HINT,"A/D move · W jump (x2) · S crouch · Space dash · J attack · K parry · L block · Q swap weapon · Esc menu","A/D di chuyển · W nhảy (x2) · S cúi · Space lướt · J đánh · K parry · L đỡ · Q đổi vũ khí · Esc menu"
+HUD_CONTROLS_HINT,A/D move · W jump (x2) · S crouch · Space dash · J attack · K parry · L block · Q swap · E use · Tab stats · Esc menu,A/D đi · W nhảy (x2) · S cúi · Space lướt · J đánh · K parry · L đỡ · Q đổi vũ khí · E dùng · Tab chỉ số · Esc menu
 TR_SIGN_MOVE,Move with A/D. Walk right →,Di chuyển bằng A/D. Đi sang phải →
 TR_SIGN_CROUCH,Hold S to crouch through,Giữ S để cúi chui qua
 TR_SIGN_JUMP,Press W in the air to double jump,Bấm W lần nữa trên không để nhảy 2 lần
 TR_SIGN_DASH,Space + direction: dash in 8 directions,Space + hướng: lướt 8 hướng
 TR_SIGN_PARRY,"Press K as it strikes. Yellow ! = parryable, red ! = block (L) or dodge","Bấm K đúng lúc nó đánh. ! vàng = parry được, ! đỏ = đỡ (L) hoặc né"
 TR_SIGN_BAG,Punching bag: test your damage and combos,Bao cát: thử sát thương và combo
+MENU_PLAY,Play,Chơi
+ATTR_STR_DESC,"Strength: +HP, +HP regen, +stamina. As primary: base damage grows the most (+2 per point). Heavy hits that cost more stamina.","Sức mạnh: +máu, +hồi máu, +thể lực. Là thuộc tính chính: sát thương gốc tăng nhiều nhất (+2 mỗi điểm). Đòn nặng, tốn thể lực hơn."
+ATTR_AGI_DESC,"Agility: +move speed, +attack speed, +stamina and stamina regen. As primary: +1.8 base damage per point. Light, fast hits that cost less stamina.","Nhanh nhẹn: +tốc chạy, +tốc đánh, +thể lực và hồi thể lực. Là thuộc tính chính: +1.8 sát thương gốc mỗi điểm. Đòn nhẹ, nhanh, ít tốn thể lực."
+ATTR_INT_DESC,"Intelligence: +mana, +mana regen. As primary: +1 base damage per point and -1% skill cooldown per point (max 40%).","Trí tuệ: +mana, +hồi mana. Là thuộc tính chính: +1 sát thương gốc mỗi điểm và -1% hồi chiêu mỗi điểm (tối đa 40%)."
+ATTR_LUCK_DESC,"Luck: +crit chance, better gods and buffs, better chest loot. Only raised by special means.","May mắn: +chí mạng, gặp thần và buff mạnh hơn, rương ra đồ tốt hơn. Chỉ tăng bằng cách đặc biệt."
+STAT_HP_REGEN,HP regen,Hồi máu
+STAT_STAMINA_REGEN,Stamina regen,Hồi thể lực
+STAT_MANA_REGEN,Mana regen,Hồi mana
+STAT_BASE_DAMAGE,Base damage,Sát thương gốc
+STAT_ATTACK_SPEED,Attack speed,Tốc đánh
+STAT_MOVE_SPEED,Move speed,Tốc chạy
+STAT_CRIT,Crit chance,Tỉ lệ chí mạng
+STAT_CDR,Cooldown reduction,Giảm hồi chiêu
+STAT_ARMOR,Armor,Giáp
+WEAPON_SPEAR,Spear,Giáo
+WEAPON_HAMMER,Hammer,Búa
+WEAPON_BOW,Bow,Cung
+WEAPON_STAFF,Staff,Gậy
+WEAPON_GREAT_SHIELD,Great Shield,Khiên lớn
+WEAPON_GAUNTLET,Gauntlets,Găng tay
+WEAPON_LONGSWORD_DESC,"Balanced mid-range slashes. 3-hit combo, strong finisher.","Chém tầm trung cân bằng. Combo 3 đòn, đòn cuối mạnh."
+WEAPON_SWORD_SHIELD_DESC,Quick short slashes and a shield to block (L).,"Chém ngắn nhanh, có khiên để đỡ đòn (L)."
+WEAPON_SPEAR_DESC,Long reach thrusts that hit everything in the line.,"Đâm tầm xa, trúng mọi kẻ địch trên đường thẳng."
+WEAPON_HAMMER_DESC,"Slow, crushing blows with big knockback. The 3rd hit stuns.","Chậm, đòn rất nặng, đẩy lùi mạnh. Đòn thứ 3 gây choáng."
+WEAPON_BOW_DESC,Shoots arrows that arc down. Hold W to aim upward.,Bắn tên bay vòng cung. Giữ W để bắn chếch lên.
+WEAPON_STAFF_DESC,Fires magic bolts in a straight line. Costs mana.,Bắn cầu phép bay thẳng. Tốn mana.
+WEAPON_GREAT_SHIELD_DESC,Shield bash. Blocks using much less stamina and you can walk while blocking.,Đập khiên. Đỡ đòn tốn ít thể lực hơn nhiều và vẫn đi được khi đỡ.
+WEAPON_GAUNTLET_DESC,Very fast 4-hit punch combo with tiny reach.,"Combo 4 cú đấm rất nhanh, tầm cực ngắn."
+PROMPT_INTERACT,Use,Dùng
+PROMPT_TAKE_WEAPON,Take weapon,Lấy vũ khí
+TR_SIGN_RACKS,Weapon racks: press E to try any weapon (not saved),Giá vũ khí: bấm E để thử bất kỳ vũ khí nào (không lưu)
+SLOT_TITLE,Choose a character,Chọn nhân vật
+SLOT_N,Slot %d,Ô %d
+SLOT_EMPTY,Empty,Trống
+SLOT_CREATE,Create,Tạo mới
+SLOT_PLAY,Play,Chơi
+SLOT_DELETE,Delete,Xóa
+SLOT_DELETE_TITLE,Delete character,Xóa nhân vật
+SLOT_DELETE_CONFIRM,"Delete ""%s"" forever? This cannot be undone.","Xóa vĩnh viễn ""%s""? Không thể hoàn tác."
+SLOT_FLOOR,Floor %d,Tầng %d
+SLOT_INCOMPLETE,Not finished,Chưa tạo xong
+CC_DEFAULT_NAME,Hero,Anh Hùng
+CC_STEP,Step %d / %d,Bước %d / %d
+CC_NEXT,Next,Tiếp
+CC_START,Start,Bắt đầu
+CC_IDENTITY_TITLE,Name & Difficulty,Tên & Độ khó
+CC_NAME,Name,Tên
+CC_DIFFICULTY,Difficulty,Độ khó
+CC_DIFF_INFO,"Enemy HP x%.2f · Damage x%.2f · Speed x%.2f · Armor x%.2f · Count x%.2f
+On death (Save Point): lose %s gold, %s","Máu quái x%.2f · Sát thương x%.2f · Tốc độ x%.2f · Giáp x%.2f · Số lượng x%.2f
+Khi chết (Save Point): mất %s tiền, %s"
+CC_LOSS_NONE,keep all items,giữ toàn bộ đồ
+CC_LOSS_BAG,lose bag items (keep equipped),mất đồ trong túi (giữ đồ đang mặc)
+CC_LOSS_ALL,lose bag and equipped items,mất cả đồ trong túi và đồ đang mặc
+CC_DIFFICULTY_LOCKED,Difficulty can never be changed. To change it you must delete this character and start over.,Độ khó không thể đổi. Muốn đổi phải xóa nhân vật và chơi lại từ đầu.
+CC_PRIMARY_TITLE,Primary attribute,Thuộc tính chính
+CC_PRIMARY_HINT,Base damage only grows from your primary attribute. Other attributes still give their other bonuses.,Sát thương gốc chỉ tăng từ thuộc tính chính. Các thuộc tính khác vẫn cho các chỉ số phụ.
+CC_ROLL_TITLE,Fate roll,Quay vận mệnh
+CC_ROLL_HINT,Your starting attributes are random. The result is saved immediately — there is no re-roll.,Chỉ số khởi đầu là ngẫu nhiên. Kết quả được lưu ngay — không thể quay lại.
+CC_ROLL,Roll!,Quay!
+CC_ROLL_PREVIEW,HP %d · Stamina %d · Mana %d · Base damage %.1f,Máu %d · Thể lực %d · Mana %d · Sát thương gốc %.1f
+ROLL_TIER_MYTHIC,MYTHIC (20 points),THẦN THOẠI (20 điểm)
+ROLL_TIER_LEGENDARY,Legendary (15 points),Huyền thoại (15 điểm)
+ROLL_TIER_EPIC,Epic (13 points),Sử thi (13 điểm)
+ROLL_TIER_RARE,Rare (10 points),Hiếm (10 điểm)
+ROLL_TIER_COMMON,Common (8 points),Thường (8 điểm)
+CC_WEAPON_TITLE,Starting weapon,Vũ khí khởi đầu
+CC_WEAPON_HINT,Pick one Junk-grade weapon. Better ones are found in the tower.,Chọn 1 vũ khí cấp Rác. Vũ khí tốt hơn sẽ tìm thấy trong tháp.
+CC_WEAPON_STATS,Damage x%.2f · Combo %d · Speed %.1f swings/s · Stamina weight x%.2f,Sát thương x%.2f · Combo %d · Tốc độ %.1f đòn/s · Độ nặng thể lực x%.2f
+CC_WEAPON_CAN_BLOCK,Can block (L),Có thể đỡ đòn (L)
+CC_WEAPON_MANA,Mana per attack: %d,Mana mỗi đòn: %d
+CC_WEAPON_AFFINITY,Suits: %s,Hợp với: %s
+CC_WEAPON_AFFINITY_MATCH,"matches your primary, +10% damage","hợp thuộc tính chính, +10% sát thương"
+CP_NO_CHARACTER,Practice (no character),Tập luyện (không có nhân vật)
+CP_FLOOR,Floor,Tầng
+CP_ATTRIBUTES,Attributes,Thuộc tính
+CP_STATS,Stats,Chỉ số
+CP_PRIMARY_NOTE,★ = primary attribute (raises base damage),★ = thuộc tính chính (tăng sát thương gốc)
