@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://floors/base/base_floor.gd" id="1"]
 [ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://ui/character_panel/character_panel.gd" id="6"]
 [ext_resource type="Script" path="res://ui/floor/floor_ui.gd" id="7"]
 [ext_resource type="Script" path="res://systems/floor/rating_tracker.gd" id="8"]
+[ext_resource type="Script" path="res://floors/base/tower_background.gd" id="9"]
 
 [sub_resource type="RectangleShape2D" id="start_line"]
 size = Vector2(8, 400)
@@ -24,6 +25,14 @@ offset_top = -200.0
 offset_right = 4000.0
 offset_bottom = 600.0
 color = Color(0.105882, 0.0941176, 0.188235, 1)
+
+[node name="Parallax" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.45, 1)
+repeat_size = Vector2(640, 0)
+repeat_times = 4
+
+[node name="TowerBackground" type="Node2D" parent="Parallax"]
+script = ExtResource("9")
 
 [node name="World" type="Node2D" parent="."]
 

@@ -6,6 +6,7 @@ var _keep := false
 
 
 func enter(msg: Dictionary = {}) -> void:
+	AudioManager.play_sfx(&"magic", -2.0)
 	_timer = msg.get("duration", 0.25)
 	_keep = msg.get("keep_velocity", false)
 

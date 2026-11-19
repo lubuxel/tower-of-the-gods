@@ -11,6 +11,7 @@ const MAIN_MENU := "res://ui/main_menu/main_menu.tscn"
 
 
 func _ready() -> void:
+	AudioManager.play_music(&"campfire")
 	var cam: Camera2D = player.get_node("Camera2D")
 	cam.limit_left = 0
 	cam.limit_top = 0

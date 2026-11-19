@@ -452,10 +452,11 @@ func show_death(where: String) -> void:
 
 
 func open_pause_menu() -> void:
-	var box := _open(220)
+	var box := _open(280)
 	_cancel = _close
 	_title(box, "PAUSE_TITLE")
 	_center_button(box, "PAUSE_RESUME", _close)
+	SettingsControls.build(box)
 	var quit := UIKit.button("PAUSE_SAVE_QUIT", func() -> void:
 		GameState.save()
 		_close()

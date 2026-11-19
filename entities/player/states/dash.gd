@@ -6,6 +6,7 @@ var _dir := Vector2.ZERO
 
 
 func enter(_msg: Dictionary = {}) -> void:
+	AudioManager.play_sfx(&"dash", -3.0)
 	var aim := InputManager.get_aim_direction()
 	_dir = Vector2(signf(aim.x), signf(aim.y))
 	if player.is_on_floor() and _dir.y > 0.0:

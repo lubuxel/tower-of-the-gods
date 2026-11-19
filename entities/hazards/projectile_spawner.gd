@@ -108,6 +108,7 @@ func _fire(player: Player) -> void:
 	if aim == Aim.AT_PLAYER:
 		dir = (player.global_position + Vector2(0, -11) - _spawn_pos).normalized()
 	var spd := speed * (1.0 + progress_speed_bonus * _progress())
+	AudioManager.play_sfx(&"shoot", -12.0)
 	for i in burst:
 		var angle := 0.0 if burst <= 1 else deg_to_rad(lerpf(-burst_spread_deg / 2.0, burst_spread_deg / 2.0, float(i) / (burst - 1)))
 		var proj := projectile_scene.instantiate() as Projectile

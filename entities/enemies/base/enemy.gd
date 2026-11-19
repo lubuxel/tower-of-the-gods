@@ -78,6 +78,8 @@ func _physics_process(delta: float) -> void:
 	if not enraged and stats and stats.rage_threshold > 0.0 and health.get_ratio() < stats.rage_threshold:
 		enraged = true
 		speed_mult *= stats.rage_speed_mult
+		if is_boss:
+			AudioManager.play_sfx(&"roar")
 		if rage_attack:
 			status_effects.clear()  # the phase change breaks stuns
 			state_machine.transition_to(&"attack", {"attack": rage_attack})
@@ -224,6 +226,7 @@ func spawn_projectiles(a: EnemyAttackData) -> void:
 	if a.spawn_at_target:
 		_spawn_rain(a)
 		return
+	_projectile_sound(a.spawn_scene)
 	var dirs: Array[int] = [facing]
 	if a.spawn_both_sides:
 		dirs = [facing, -facing]
@@ -251,6 +254,7 @@ func spawn_projectiles(a: EnemyAttackData) -> void:
 ## Projectiles falling from above the player, evenly spread with jitter
 ## (one always right above them).
 func _spawn_rain(a: EnemyAttackData) -> void:
+	_projectile_sound(a.spawn_scene)
 	var t := get_target()
 	var center := t.global_position if t else global_position
 	for i in a.spawn_count:
@@ -268,6 +272,22 @@ func _spawn_rain(a: EnemyAttackData) -> void:
 		proj.setup(self, info, Vector2(0, a.spawn_speed), a.spawn_gravity, a.spawn_pierce, 8)
 		proj.position = Vector2(x, center.y - a.spawn_height - randf_range(0.0, 40.0))
 		get_parent().add_child(proj)
+
+
+## One sound per volley, picked from how the projectile looks.
+func _projectile_sound(scene: PackedScene) -> void:
+	var p := scene.instantiate() as Projectile
+	match p.style:
+		Projectile.Style.WAVE:
+			AudioManager.play_sfx(&"slam")
+			var t := get_target()
+			if t and t.global_position.distance_to(global_position) < 360.0:
+				t.shake(4.0 if is_boss else 2.0, 0.25)
+		Projectile.Style.ORB:
+			AudioManager.play_sfx(&"magic", -4.0)
+		_:
+			AudioManager.play_sfx(&"shoot", -4.0)
+	p.free()
 
 
 func _make_damage(_target: HurtboxComponent) -> DamageInfo:
@@ -298,6 +318,7 @@ func _on_died() -> void:
 	hitbox.deactivate()
 	hurtbox.enabled = false
 	attack_phase = AttackPhase.NONE
+	EventBus.entity_killed.emit(self, null)
 	state_machine.transition_to(&"dead")
 	_give_gold()
 
@@ -311,4 +332,5 @@ func _give_gold() -> void:
 	var mult := p.stats.get_stat(Stat.GOLD_MULT, 1.0) if p else 1.0
 	var amount := int(round(stats.gold * mult))
 	c.gold += amount
+	AudioManager.play_sfx(&"coin", -4.0)
 	DamageNumber.spawn(get_parent(), global_position + Vector2(0, -get_height() - 20), amount, false, Color("ffd36b"))

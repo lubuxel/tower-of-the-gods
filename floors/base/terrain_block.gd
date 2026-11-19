@@ -42,5 +42,47 @@ func _rebuild() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), color)
-	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, 2)), color.lightened(0.25))
+	if one_way:
+		_draw_planks()
+		return
+	# stone bricks
+	draw_rect(Rect2(Vector2.ZERO, size), color.darkened(0.35))
+	var bh := 8.0
+	var bw := 16.0
+	var r := 0
+	var y := 0.0
+	while y < size.y:
+		var h := minf(bh, size.y - y)
+		var x := -bw / 2.0 if r % 2 else 0.0
+		while x < size.x:
+			var x0 := maxf(x, 0.0)
+			var x1 := minf(x + bw, size.x)
+			if x1 - x0 > 1.0:
+				var v := float(hash(Vector2i(int(x + position.x), r)) % 100) / 100.0 * 0.12 - 0.06
+				var c := color.lightened(v) if v > 0.0 else color.darkened(-v)
+				draw_rect(Rect2(x0 + 0.5, y + 0.5, x1 - x0 - 1.0, h - 1.0), c.darkened(minf(y / 60.0, 0.4)))
+			x += bw
+		y += bh
+		r += 1
+	# lit top edge + a little moss
+	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, 2)), color.lightened(0.3))
+	var mx := 3.0
+	while mx < size.x - 3.0:
+		if hash(Vector2i(int(mx + position.x), 7)) % 3 == 0:
+			draw_rect(Rect2(mx, 0, 4, 2), Color("5f8a4e"))
+			draw_rect(Rect2(mx + 1, -1, 2, 1), Color("7ab060"))
+		mx += 7.0
+
+
+func _draw_planks() -> void:
+	var wood := Color("7a5636")
+	draw_rect(Rect2(Vector2.ZERO, size), wood)
+	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, 1.5)), wood.lightened(0.3))
+	draw_rect(Rect2(0, size.y - 1.5, size.x, 1.5), wood.darkened(0.4))
+	var x := 14.0
+	while x < size.x:
+		draw_line(Vector2(x, 0), Vector2(x, size.y), wood.darkened(0.35), 1.0)
+		x += 14.0
+	# little supports at both ends
+	draw_rect(Rect2(1, size.y, 3, 4), wood.darkened(0.3))
+	draw_rect(Rect2(size.x - 4, size.y, 3, 4), wood.darkened(0.3))

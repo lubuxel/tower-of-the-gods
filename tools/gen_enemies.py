@@ -211,7 +211,7 @@ write_scene("entities/enemies/lizard/lizard_hatchling.tscn", "LizardHatchling", 
 #  Normal+: leap crush; when enraged: venom rain
 #  Hard+: acid volley; when enraged: summons hatchlings
 #  Hell: venom storm (rain in both phases), shed skin (self heal)
-stats("king", prefix="lizard_", max_hp=900.0, armor=25.0, damage=16.0, move_speed=105.0, aggro_range=1200.0, gold=120,
+stats("king", prefix="lizard_", max_hp=900.0, armor=25.0, damage=19.0, move_speed=105.0, aggro_range=1200.0, gold=120,
       rage_threshold=0.5, rage_speed_mult=1.2, rage_cooldown_mult=0.7)
 write_scene("entities/enemies/lizard/lizard_king.tscn", "LizardKing", "ENEMY_LIZARD_KING", "king", [
     attack("claw_swipe", weight=3.0, cooldown=1.0, max_range=50.0, windup=0.42, active=0.12, recovery=0.35,

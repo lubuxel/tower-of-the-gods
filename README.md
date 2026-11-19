@@ -56,8 +56,20 @@ LineEdit bật bộ gõ hệ điều hành (ibus/Unikey), và trên Linux sau đ
   Anh Hùng (`data/hero_weapons/`, điều kiện dùng = `HeroCondition`). File đồ là *mẫu*; đồ người chơi sở hữu
   là `ItemInstance` (mẫu + độ hiếm + level + dòng ngẫu nhiên). `systems/items/loot.gd` bốc đồ (LUCK + độ khó
   tăng đồ hiếm), `shop.gd` là thương nhân, `entities/interactables/chest/` là rương.
+- **Âm thanh**: `tools/gen_audio.py` tự tổng hợp 25 hiệu ứng (`audio/sfx/`) và 4 bản nhạc 8-bit (`audio/music/`,
+  menu / lửa trại / đánh thường / boss), không dùng file tải về. `autoload/audio_manager.gd` phát âm thanh, phần lớn
+  qua tín hiệu EventBus; âm lượng Nhạc / Hiệu ứng chỉnh ở Cài đặt và menu tạm dừng.
+- **Cân bằng**: `tests/balance_report.tscn` in bảng số đòn cần để hạ từng quái và số đòn người chơi chịu được,
+  theo từng độ khó: `flatpak run org.godotengine.Godot --headless --path . res://tests/balance_report.tscn`
 - `data/` — nội dung game dạng `.tres` (sửa số liệu ở đây, không cần sửa code)
 - `localization/translations.csv` — chữ hiển thị Tiếng Việt / Tiếng Anh
+
+## Xuất bản Windows
+Cần Export Templates 4.7.2 (Godot: Editor → Manage Export Templates). Rồi:
+```bash
+flatpak run org.godotengine.Godot --headless --path . --export-release "Windows Desktop" build/windows/TowerOfTheGods.exe
+```
+Ra 1 file `.exe` (dữ liệu nhúng sẵn), chép sang máy Windows là chạy.
 
 ## Thêm tầng mới
 1. Tạo scene kế thừa `floors/base/base_floor.tscn` (Godot: Scene → New Inherited Scene), thêm địa hình

@@ -6,6 +6,7 @@ const SLOT_SCREEN := "res://ui/slot_select/slot_select.tscn"
 
 
 func _ready() -> void:
+	AudioManager.play_music(&"menu")
 	%Version.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
 	%NewGameButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(SLOT_SCREEN))
 	var latest := SaveManager.latest_slot()
@@ -18,6 +19,11 @@ func _ready() -> void:
 	%BackButton.pressed.connect(_show_settings.bind(false))
 	%QuitButton.pressed.connect(get_tree().quit)
 	_setup_language_option()
+	var panel: VBoxContainer = %SettingsPanel
+	var holder := UIKit.vbox(null, 4)
+	panel.add_child(holder)
+	panel.move_child(holder, %BackButton.get_index())
+	SettingsControls.build(holder)
 	(%NewGameButton if %ContinueButton.disabled else %ContinueButton).grab_focus()
 
 

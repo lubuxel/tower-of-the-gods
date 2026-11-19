@@ -88,6 +88,8 @@ func _demo_floor(f: BaseFloor, demo: String) -> void:
 				f.player.global_position = chest.global_position + Vector2(-20, -2)
 				await get_tree().create_timer(0.3).timeout
 				chest.interact(f.player)
+		"pause":
+			f.ui.open_pause_menu()
 		"campfire":
 			f.open_campfire()
 		"stats":

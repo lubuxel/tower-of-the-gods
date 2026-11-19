@@ -25,6 +25,7 @@ static func button(text: String, on_press: Callable = Callable(), parent: Node =
 	b.text = text
 	b.add_theme_font_size_override(&"font_size", 10)
 	b.custom_minimum_size.x = min_width
+	b.pressed.connect(func() -> void: AudioManager.play_sfx(&"ui_click", -6.0, 0.0))
 	if on_press.is_valid():
 		b.pressed.connect(on_press)
 	if parent:

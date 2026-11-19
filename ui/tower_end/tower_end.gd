@@ -5,6 +5,7 @@ const MAIN_MENU := "res://ui/main_menu/main_menu.tscn"
 
 
 func _ready() -> void:
+	AudioManager.play_music(&"menu")
 	var col := UIKit.screen(self, 360)
 	var c := GameState.character
 	var t := UIKit.label("TOWER_END_TITLE", 16, UIKit.ACCENT, col)

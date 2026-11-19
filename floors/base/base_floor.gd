@@ -56,6 +56,7 @@ func _ready() -> void:
 	if c:
 		GameState.save()
 	ui.banner(get_floor_title(), tr(floor_data.description_key) if floor_data else "")
+	AudioManager.play_music(&"campfire")
 
 
 func get_floor_number() -> int:

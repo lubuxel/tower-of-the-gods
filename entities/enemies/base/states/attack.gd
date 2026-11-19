@@ -15,6 +15,7 @@ func enter(msg: Dictionary = {}) -> void:
 	enemy.configure_hitbox(a)
 	enemy.start_cooldown(a)
 	enemy.attack_started.emit(a)
+	AudioManager.play_sfx(&"warn", -10.0 if not enemy.is_boss else -6.0)
 	_set_phase(Enemy.AttackPhase.WINDUP, a.windup)
 
 

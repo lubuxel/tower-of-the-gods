@@ -12,6 +12,8 @@ var _weapon: WeaponData
 
 func enter(_msg: Dictionary = {}) -> void:
 	_weapon = player.current_weapon()
+	if not _weapon.is_ranged():
+		AudioManager.play_sfx(&"swing", -5.0)
 	player.stamina.consume(player.get_attack_stamina_cost())
 	player.mana.consume(_weapon.mana_cost)
 	player.combo_step = player.combo_step % _weapon.combo_damage.size() + 1

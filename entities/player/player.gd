@@ -72,6 +72,9 @@ var weapon_index: int = 0
 ## Owned item behind each entry of `weapons` (null for rack/test weapons).
 var weapon_items: Array[ItemInstance] = []
 var _potion_cooldown: float = 0.0
+var _shake_time: float = 0.0
+var _shake_total: float = 0.0
+var _shake_amount: float = 0.0
 var jumps_left: int = 0
 var air_dashes_left: int = 0
 var coyote_timer: float = 0.0
@@ -108,6 +111,9 @@ func _ready() -> void:
 	stamina.refill()
 	mana.refill()
 
+	blocked.connect(func(_a: float) -> void:
+		AudioManager.play_sfx(&"block")
+		shake(2.0, 0.1))
 	hurtbox.guard = _guard
 	hurtbox.hit_received.connect(_on_hit_received)
 	health.died.connect(_on_died)
@@ -216,6 +222,30 @@ func setup_from_character(c: CharacterData) -> void:
 			_apply_weapon()
 
 
+# --- Feel ------------------------------------------------------------------
+
+## Camera shake (off when Settings.screen_shake is false).
+func shake(amount: float, time: float) -> void:
+	if not Settings.screen_shake:
+		return
+	if amount >= _shake_amount or _shake_time <= 0.0:
+		_shake_amount = amount
+		_shake_time = time
+		_shake_total = time
+
+
+func _process(delta: float) -> void:
+	var cam := get_node_or_null(^"Camera2D") as Camera2D
+	if cam == null:
+		return
+	if _shake_time > 0.0:
+		_shake_time = maxf(_shake_time - delta, 0.0)
+		var a := _shake_amount * (_shake_time / maxf(_shake_total, 0.001))
+		cam.offset = Vector2(randf_range(-a, a), randf_range(-a, a))
+	elif cam.offset != Vector2.ZERO:
+		cam.offset = Vector2.ZERO
+
+
 # --- Weapons ---------------------------------------------------------------
 
 func current_weapon() -> WeaponData:
@@ -271,6 +301,7 @@ func use_potion(id: StringName) -> bool:
 		health.heal(health.max_value * p.heal_ratio)
 	if p.mana_ratio > 0.0:
 		mana.restore(mana.max_value * p.mana_ratio)
+	AudioManager.play_sfx(&"heal")
 	notice.emit("%s (%d)" % [tr(p.display_name_key), c.consumable_count(id)])
 	return true
 
@@ -304,6 +335,7 @@ func fire_projectile() -> void:
 		if is_instance_valid(self):
 			on_damage_dealt(info, h))
 	proj.position = global_position + w.projectile_offset * Vector2(facing, 1)
+	AudioManager.play_sfx(&"magic" if w.damage_type == DamageInfo.Type.MAGIC else &"shoot", -3.0)
 	get_parent().add_child(proj)
 
 
@@ -371,9 +403,11 @@ func try_jump() -> bool:
 	if is_on_floor() or coyote_timer > 0.0:
 		velocity.y = jump_velocity
 		jumps_left = max_jumps - 1
+		AudioManager.play_sfx(&"jump", -4.0)
 	elif jumps_left > 0:
 		velocity.y = double_jump_velocity
 		jumps_left -= 1
+		AudioManager.play_sfx(&"double_jump", -4.0)
 	else:
 		return false
 	jump_buffer_timer = 0.0
@@ -442,6 +476,9 @@ func make_skill_damage(mult: float, type: int = DamageInfo.Type.PHYSICAL, effect
 
 ## Called for every hit the player lands (weapon, projectile, skill).
 func on_damage_dealt(info: DamageInfo, target: HurtboxComponent) -> void:
+	AudioManager.play_sfx(&"crit" if info.is_crit else &"hit", -2.0)
+	if is_instance_valid(target):
+		HitSpark.spawn(get_parent(), target.global_position + Vector2(0, -12), info.is_crit)
 	var steal := stats.get_stat(Stat.LIFESTEAL)
 	if steal > 0.0:
 		health.heal(info.amount * steal)
@@ -575,6 +612,7 @@ func _on_hit_received(info: DamageInfo) -> void:
 	if health.is_dead:
 		return
 	invuln_timer = hurt_invuln_time
+	shake(clampf(info.amount / maxf(health.max_value, 1.0) * 30.0, 2.0, 6.0), 0.2)
 	EventBus.player_damaged.emit(info)
 	if _guard_broken:
 		state_machine.transition_to(&"stunned", {"duration": guard_break_stun})

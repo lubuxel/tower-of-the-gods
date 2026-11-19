@@ -24,7 +24,7 @@ MENU_TRAINING,Training Room,Phòng tập
 WEAPON_LONGSWORD,Longsword,Kiếm dài
 WEAPON_SWORD_SHIELD,Sword & Shield,Kiếm và khiên
 EFFECT_STUN,Stunned,Choáng
-HUD_CONTROLS_HINT,A/D move · W jump (x2) · S crouch · Space dash · J attack · K parry · L block · U/I/O/P skills · Q swap · E use · Tab stats · Esc menu,A/D đi · W nhảy (x2) · S cúi · Space lướt · J đánh · K parry · L đỡ · U/I/O/P skill · Q đổi vũ khí · E dùng · Tab chỉ số · Esc menu
+HUD_CONTROLS_HINT,A/D move · W jump (x2) · S crouch · Space dash · J attack · K parry · L block · U/I/O/P skills · Q swap · E use · R/F potions · Tab bag · Esc menu,A/D đi · W nhảy (x2) · S cúi · Space lướt · J đánh · K parry · L đỡ · U/I/O/P skill · Q đổi vũ khí · E dùng · R/F bình · Tab túi đồ · Esc menu
 TR_SIGN_MOVE,Move with A/D. Walk right →,Di chuyển bằng A/D. Đi sang phải →
 TR_SIGN_CROUCH,Hold S to crouch through,Giữ S để cúi chui qua
 TR_SIGN_JUMP,Press W in the air to double jump,Bấm W lần nữa trên không để nhảy 2 lần
@@ -393,3 +393,7 @@ SHOP_SOLD_OUT,Sold out,Hết hàng
 SHOP_NO_GOLD,Not enough gold,Không đủ vàng
 SHOP_BOUGHT,Bought %s,Đã mua %s
 SHOP_SOLD_MSG,Sold %s for %d gold,Đã bán %s được %d vàng
+SET_MASTER,Volume,Âm lượng
+SET_MUSIC,Music,Nhạc nền
+SET_SFX,Sound effects,Hiệu ứng
+SET_SHAKE,Screen shake,Rung màn hình

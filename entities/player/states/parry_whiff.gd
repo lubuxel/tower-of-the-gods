@@ -5,6 +5,7 @@ var _timer := 0.0
 
 
 func enter(_msg: Dictionary = {}) -> void:
+	AudioManager.play_sfx(&"whiff", -4.0)
 	_timer = player.parry_whiff_time
 
 
