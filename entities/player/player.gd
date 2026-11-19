@@ -460,7 +460,8 @@ func _guard(info: DamageInfo) -> DamageInfo:
 		return null
 	var state := state_machine.current_state
 	if state is PlayerParryState and state.is_parrying() and info.can_be_parried:
-		var result := CombatFormulas.resolve_parry(self, info.source, stats.get_stat(Stat.BASE_DAMAGE))
+		# Ranged hits are only deflected: no execute on a far-away shooter.
+		var result := CombatFormulas.ParryResult.NONE if info.is_ranged else CombatFormulas.resolve_parry(self, info.source, stats.get_stat(Stat.BASE_DAMAGE))
 		state.on_parry_success()
 		parried.emit(result)
 		EventBus.player_parried.emit(info)

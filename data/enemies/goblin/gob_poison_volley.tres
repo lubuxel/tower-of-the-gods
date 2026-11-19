@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/goblin_arrow.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/status_effects/arrow_poison.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"gob_poison_volley"
+spawn_scene = ExtResource("2")
+status_effect = ExtResource("3")
+weight = 1.5
+cooldown = 5.0
+min_range = 60.0
+max_range = 460.0
+min_difficulty = 2
+windup = 0.9
+active = 0.1
+recovery = 0.6
+hitbox_size = Vector2(0, 0)
+spawn_count = 3
+spawn_spread_deg = 18.0
+spawn_speed = 230.0
+spawn_damage_mult = 0.7
+spawn_offset = Vector2(10.0, -14.0)
+spawn_aimed = true
+spawn_pierce = 1

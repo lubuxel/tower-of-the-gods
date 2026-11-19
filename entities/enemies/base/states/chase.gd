@@ -25,7 +25,14 @@ func physics_update(delta: float) -> void:
 			transition_to(&"attack", {"attack": a})
 			return
 	var dist := enemy.distance_to_target()
-	if dist > enemy.preferred_range():
+	if enemy.keep_distance > 0.0 and dist < enemy.keep_distance:
+		# Back off (still facing the player); stand still against a wall.
+		var away := -enemy.facing
+		if enemy.is_on_wall() and signf(enemy.get_wall_normal().x) != away:
+			enemy.brake(delta)
+		else:
+			enemy.velocity.x = move_toward(enemy.velocity.x, away * enemy.get_move_speed() * 0.8, 800.0 * delta)
+	elif dist > enemy.preferred_range():
 		enemy.velocity.x = move_toward(enemy.velocity.x, enemy.facing * enemy.get_move_speed(), 800.0 * delta)
 	else:
 		enemy.brake(delta)

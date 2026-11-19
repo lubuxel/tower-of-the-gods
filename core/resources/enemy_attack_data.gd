@@ -25,6 +25,7 @@ extends Resource
 @export var can_be_parried: bool = true
 @export var can_be_blocked: bool = true
 @export var status_effect: StatusEffectData
+@export var damage_type: DamageInfo.Type = DamageInfo.Type.PHYSICAL
 ## Melee hitbox (zero size = no melee hit), facing right, from the feet.
 @export var hitbox_size: Vector2 = Vector2(36, 24)
 @export var hitbox_offset: Vector2 = Vector2(22, -14)
@@ -51,3 +52,9 @@ extends Resource
 @export var spawn_aimed: bool = false
 @export var spawn_spread_deg: float = 0.0
 @export var spawn_pierce: int = 99
+
+@export_group("Support")
+## Heals allies (and itself) in `heal_radius` by this fraction of their max
+## HP when the active phase starts. Only chosen while someone is hurt.
+@export_range(0.0, 1.0) var heal_allies: float = 0.0
+@export var heal_radius: float = 160.0

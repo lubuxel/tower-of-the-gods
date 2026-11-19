@@ -21,6 +21,7 @@ parry (K) và đỡ đòn (L, cần Kiếm và khiên hoặc Khiên lớn) với
 ```bash
 flatpak run org.godotengine.Godot --headless --path . res://tests/test_runner.tscn
 ```
+Chỉ chạy một nhóm test (tên hàm chứa chuỗi): thêm `-- --only=goblin`.
 
 ## Cấu trúc
 - `autoload/` — singleton: EventBus, Settings, InputManager, GameState
@@ -35,7 +36,11 @@ flatpak run org.godotengine.Godot --headless --path . res://tests/test_runner.ts
 - `systems/skills/`, `systems/buffs/`, `systems/rewards/` — skill, hiệu ứng buff đặc biệt, bốc buff
 - `entities/enemies/base/` — khung quái dùng chung (Enemy + AI đứng/đuổi/đánh/choáng/chết); mỗi đòn đánh là 1 file `EnemyAttackData` trong `data/enemies/`
 - `entities/hazards/` — bộ bắn tên (ProjectileSpawner), gai, hố rơi, bục di chuyển — dùng lại cho mọi tầng
-- `tools/gen_floors.py` — sinh scene Tầng 1–2 từ bảng (vị trí khối, gai, hố, bộ bắn tên)
+- `tools/gen_floors.py` — sinh scene Tầng 1–4 từ bảng (vị trí khối, gai, hố, bộ bắn tên, quái, đợt quái)
+- `tools/gen_goblins.py` — sinh Goblin chiến binh / cung thủ / pháp sư (chỉ số + đòn đánh + scene)
+- `floors/base/objectives/wave_objective.gd` — mục tiêu "sống sót qua các đợt quái": mỗi đợt là `WaveData`
+  gồm nhiều `WaveEntry` (loại quái, số lượng ở độ khó Thường, bên trái/phải/cả hai, độ khó tối thiểu);
+  số lượng tự nhân theo `spawn_count_mult` của độ khó
 - `tools/gen_content.py` — sinh file thần / buff / skill (sửa bảng trong file rồi chạy lại)
 - `data/` — nội dung game dạng `.tres` (sửa số liệu ở đây, không cần sửa code)
 - `localization/translations.csv` — chữ hiển thị Tiếng Việt / Tiếng Anh

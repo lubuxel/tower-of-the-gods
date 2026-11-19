@@ -296,3 +296,9 @@ EFFECT_POISON,Poison,Độc
 ENEMY_OGRE,Ogre,Ogre
 BOSS_ENRAGED,ENRAGED,CUỒNG NỘ
 FLOOR_3_DESC,Defeat the Ogre. Yellow ! = parry it (K). Red ! = jump the shockwave or block. Lure its charge into a wall!,Hạ Ogre. ! vàng = parry được (K). ! đỏ = nhảy qua sóng chấn động hoặc đỡ. Dụ nó lao vào tường!
+FLOOR_4_DESC,"Survive the goblin waves. Kill mages first: they heal (green ring). Hit them to interrupt. Arrows can be parried, magic orbs only blocked.","Sống sót qua các đợt Goblin. Hạ pháp sư trước: chúng hồi máu (vòng xanh), đánh trúng để ngắt. Mũi tên parry được, cầu phép chỉ đỡ được."
+OBJ_WAVE,Wave %d/%d — enemies left: %d,Đợt %d/%d — còn %d địch
+OBJ_WAVES_DONE,All waves cleared,Đã dọn sạch các đợt
+ENEMY_GOBLIN_WARRIOR,Goblin Warrior,Goblin Chiến Binh
+ENEMY_GOBLIN_ARCHER,Goblin Archer,Goblin Cung Thủ
+ENEMY_GOBLIN_MAGE,Goblin Mage,Goblin Pháp Sư

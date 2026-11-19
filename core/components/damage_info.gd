@@ -12,6 +12,8 @@ var knockback: Vector2 = Vector2.ZERO
 var stun_time: float = 0.0
 var can_be_parried: bool = true
 var can_be_blocked: bool = true
+## Arrows/bolts: a parry deflects them instead of punishing the shooter.
+var is_ranged: bool = false
 var status_effects: Array[StatusEffectData] = []
 
 
@@ -33,5 +35,6 @@ func duplicate_info() -> DamageInfo:
 	copy.stun_time = stun_time
 	copy.can_be_parried = can_be_parried
 	copy.can_be_blocked = can_be_blocked
+	copy.is_ranged = is_ranged
 	copy.status_effects = status_effects.duplicate()
 	return copy

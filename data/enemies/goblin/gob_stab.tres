@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gob_stab"
+weight = 2.0
+cooldown = 1.6
+max_range = 40.0
+windup = 0.38
+active = 0.1
+recovery = 0.4
+damage_mult = 0.8
+knockback = 200.0
+hitbox_size = Vector2(24, 18)
+hitbox_offset = Vector2(14, -12)

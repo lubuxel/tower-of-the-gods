@@ -9,10 +9,16 @@ var _failed := 0
 
 func _ready() -> void:
 	set_process(false)
+	# Optional filter: ... res://tests/test_runner.tscn -- --only=goblin
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=")
 	for method in get_method_list():
 		var name: String = method.name
-		if name.begins_with("test_"):
+		if name.begins_with("test_") and (only == "" or name.contains(only)):
 			await call(name)
+	DataRegistry._cache.clear()  # static cache would show up as "leaked" at exit
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -872,6 +878,9 @@ func test_ogre_attacks() -> void:
 	hp0 = p.health.value
 	ogre.state_machine.transition_to(&"attack", {"attack": _ogre_attack(&"club_swing")})
 	await _physics_frames(int(0.55 / ogre.speed_mult * 60.0) - 5)
+	p.global_position = Vector2(670, 318)  # stay inside the swing (no drift)
+	p.invuln_timer = 0.0  # no leftover i-frames from an AI hit
+	p.velocity = Vector2.ZERO
 	p.state_machine.transition_to(&"parry")
 	await _physics_frames(12)
 	check(near(p.health.value, hp0), "parried the club: no damage")
@@ -909,4 +918,183 @@ func test_ogre_attacks() -> void:
 	await _physics_frames(5)
 	check(GameState.character.gold > gold0, "ogre drops gold")
 	check(f.phase == BaseFloor.Phase.RESULTS, "killing the ogre clears floor 3")
+	await _unload_floor(f)
+
+
+# --- Phase 7: goblins + waves ---------------------------------------------------
+
+func _gob_attack(id: StringName) -> EnemyAttackData:
+	return load("res://data/enemies/goblin/%s.tres" % id)
+
+
+func _waves(f: BaseFloor) -> WaveObjective:
+	return f.get_node("Objectives/Waves")
+
+
+## Floor 4 without its waves (one empty wave that never comes): for driving
+## single goblins by hand. Call before the challenge starts.
+func _hold_waves(f: BaseFloor) -> void:
+	var hold := WaveData.new()
+	hold.delay = 9999.0
+	_waves(f).waves = [hold]
+
+
+func _kill_alive(w: WaveObjective) -> void:
+	for e in w.get_alive():
+		e.health.take_damage(DamageInfo.create(e.health.value + 1.0, null, DamageInfo.Type.TRUE))
+
+
+func _wait_for_wave(w: WaveObjective, index: int, max_frames := 400) -> void:
+	for i in max_frames:
+		if w.current_wave >= index and w.get_alive_count() > 0 or w.is_complete:
+			return
+		await get_tree().physics_frame
+
+
+func test_wave_entry_scaling() -> void:
+	var e := WaveEntry.new()
+	e.count = 2
+	check(e.count_for(DataRegistry.difficulty(&"normal")) == 2, "normal: base count")
+	check(e.count_for(DataRegistry.difficulty(&"hell")) == 3, "hell: x1.6 -> 3")
+	e.count = 3
+	check(e.count_for(DataRegistry.difficulty(&"easy")) == 2, "easy: x0.75 -> 2")
+	e.min_difficulty = 2
+	check(e.count_for(DataRegistry.difficulty(&"normal")) == 0, "entry gated by difficulty")
+
+
+func test_floor4_waves() -> void:
+	var f: BaseFloor = await _load_floor(4)
+	check(f.floor_data.scene_path.ends_with("floor_004.tscn"), "floor 4 uses its own scene")
+	var w := _waves(f)
+	f.player.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	check(f.phase == BaseFloor.Phase.CHALLENGE, "challenge started")
+	check(w.get_wave_count() == 3, "normal: 3 waves (%d)" % w.get_wave_count())
+	f.player.global_position = Vector2(700, 200)
+	f.player.health.max_value = 99999.0
+	f.player.health.refill()
+	await _wait_for_wave(w, 0)
+	check(w.get_alive_count() == 2, "wave 1: 2 warriors (%d)" % w.get_alive_count())
+	var g: Enemy = w.get_alive()[0]
+	check(g.is_in_group(&"floor_target") and f.get_node("Enemies").is_ancestor_of(g), "spawned into the floor")
+	await _physics_frames(30)
+	check(not g.state_machine.is_in(&"idle"), "spawned goblins go after the player")
+	_kill_alive(w)
+	await _wait_for_wave(w, 1)
+	check(w.current_wave == 1 and w.get_alive_count() == 4, "wave 2: 2 warriors + 2 archers (%d)" % w.get_alive_count())
+	var gold0 := GameState.character.gold
+	_kill_alive(w)
+	await get_tree().physics_frame
+	check(GameState.character.gold > gold0, "goblins drop gold")
+	await _wait_for_wave(w, 2)
+	check(w.get_alive_count() == 5, "wave 3 on normal: 2 warriors, archer, 2 mages (%d)" % w.get_alive_count())
+	_kill_alive(w)
+	await _physics_frames(5)
+	check(w.is_complete, "last wave cleared -> objective done")
+	check(f.phase == BaseFloor.Phase.RESULTS, "floor 4 cleared")
+	await _unload_floor(f)
+
+	f = await _load_floor(4, &"hell")
+	w = _waves(f)
+	f.player.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	check(w.get_wave_count() == 4, "hell: extra 4th wave (%d)" % w.get_wave_count())
+	f.player.global_position = Vector2(700, 200)
+	f.player.health.max_value = 99999.0
+	f.player.health.refill()
+	await _wait_for_wave(w, 0)
+	check(w.get_alive_count() == 3, "hell wave 1: 3 warriors (%d)" % w.get_alive_count())
+	var hg: Enemy = w.get_alive()[0]
+	check(near(hg.health.max_value, 70.0 * 2.0), "hell goblins have x2 HP")
+	await _unload_floor(f)
+
+
+func test_goblin_archer() -> void:
+	var f: BaseFloor = await _load_floor(4)
+	_hold_waves(f)
+	var p := f.player
+	p.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	var archer: Enemy = load("res://entities/enemies/goblin/goblin_archer.tscn").instantiate()
+	archer.position = Vector2(900, 318)
+	f.get_node("Enemies").add_child(archer)
+	p.global_position = Vector2(700, 318)
+	p.velocity = Vector2.ZERO
+	p.invuln_timer = 0.0
+	await _physics_frames(3)
+	var hp0 := p.health.value
+	archer.state_machine.transition_to(&"attack", {"attack": _gob_attack(&"gob_shot")})
+	var shot := false
+	for i in 120:
+		await get_tree().physics_frame
+		if p.health.value < hp0:
+			shot = true
+			break
+	check(shot, "archer arrow hits the player")
+	# Parry the arrow: deflected, archer is not executed / stunned
+	await _physics_frames(40)
+	archer.health.take_damage(DamageInfo.create(archer.health.value * 0.7, null, DamageInfo.Type.TRUE))
+	await _physics_frames(20)
+	archer.status_effects.clear()
+	archer.global_position = Vector2(900, 318)
+	p.global_position = Vector2(700, 318)
+	p.state_machine.transition_to(&"idle")
+	p.invuln_timer = 0.0
+	await _physics_frames(2)
+	hp0 = p.health.value
+	var archer_hp := archer.health.value
+	archer.state_machine.transition_to(&"attack", {"attack": _gob_attack(&"gob_shot")})
+	await _physics_frames(int(0.7 * 60.0) + 2)
+	var flight := int(190.0 / 260.0 * 60.0)
+	await _physics_frames(flight - 6)
+	p.state_machine.transition_to(&"parry")
+	await _physics_frames(14)
+	check(near(p.health.value, hp0), "parried arrow: no damage")
+	check(near(archer.health.value, archer_hp) and not archer.status_effects.is_stunned(), "parrying an arrow does not execute the archer")
+	# Keeps its distance
+	await _physics_frames(60)
+	archer.status_effects.clear()
+	archer.state_machine.transition_to(&"chase")
+	archer.global_position = Vector2(800, 318)
+	p.global_position = Vector2(740, 318)
+	p.state_machine.transition_to(&"idle")
+	var x0 := archer.global_position.x
+	await _physics_frames(10)
+	check(archer.state_machine.is_in(&"attack") or archer.global_position.x > x0, "archer backs away or stabs when the player is close")
+	await _unload_floor(f)
+
+
+func test_goblin_mage() -> void:
+	var f: BaseFloor = await _load_floor(4)
+	_hold_waves(f)
+	f.player.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	var mage: Enemy = load("res://entities/enemies/goblin/goblin_mage.tscn").instantiate()
+	var warrior: Enemy = load("res://entities/enemies/goblin/goblin_warrior.tscn").instantiate()
+	mage.position = Vector2(1000, 318)
+	warrior.position = Vector2(1060, 318)
+	f.get_node("Enemies").add_child(mage)
+	f.get_node("Enemies").add_child(warrior)
+	f.player.global_position = Vector2(400, 318)
+	await _physics_frames(3)
+	var mend := _gob_attack(&"gob_mend")
+	check(not mage.has_injured_ally(mend.heal_radius), "nobody hurt -> no mend")
+	warrior.health.take_damage(DamageInfo.create(50.0, null, DamageInfo.Type.TRUE))
+	check(mage.has_injured_ally(mend.heal_radius), "injured ally nearby")
+	var hp0 := warrior.health.value
+	mage.state_machine.transition_to(&"attack", {"attack": mend})
+	await _physics_frames(int(1.1 * 60.0) + 4)
+	check(warrior.health.value > hp0, "mage mend heals allies")
+	# Hitting the mage during the wind-up cancels the heal
+	await _physics_frames(30)
+	warrior.health.take_damage(DamageInfo.create(30.0, null, DamageInfo.Type.TRUE))
+	hp0 = warrior.health.value
+	mage.state_machine.transition_to(&"attack", {"attack": mend})
+	await _physics_frames(20)
+	mage.hurtbox.receive_hit(DamageInfo.create(1.0, f.player))
+	await _physics_frames(int(1.1 * 60.0))
+	check(near(warrior.health.value, hp0), "hitting the mage interrupts the mend")
+	# Arcane orb: magic damage, can't be parried
+	check(not _gob_attack(&"gob_arcane_bolt").can_be_parried, "arcane orbs can't be parried")
+	check(_gob_attack(&"gob_arcane_bolt").damage_type == DamageInfo.Type.MAGIC, "arcane orbs deal magic damage")
 	await _unload_floor(f)

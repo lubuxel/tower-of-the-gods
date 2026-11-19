@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gob_slash"
+weight = 3.0
+cooldown = 1.1
+max_range = 34.0
+windup = 0.42
+active = 0.12
+recovery = 0.4
+knockback = 160.0
+hitbox_size = Vector2(30, 22)
+hitbox_offset = Vector2(16, -12)

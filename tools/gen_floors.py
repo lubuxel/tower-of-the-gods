@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds floor scenes 1-2 from compact tables (re-run after editing).
+"""Builds floor scenes 1-4 from compact tables (re-run after editing).
 Scenes inherit floors/base/base_floor.tscn; you can also edit them in Godot."""
 import os
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -17,14 +17,35 @@ EXT = {
  "poison": ('Resource', "res://data/status_effects/arrow_poison.tres"),
  "kill": ('Script', "res://floors/base/objectives/kill_targets_objective.gd"),
  "ogre": ('PackedScene', "res://entities/enemies/ogre/ogre.tscn"),
+ "waveobj": ('Script', "res://floors/base/objectives/wave_objective.gd"),
+ "wavedata": ('Script', "res://core/resources/wave_data.gd"),
+ "waveentry": ('Script', "res://core/resources/wave_entry.gd"),
+ "warrior": ('PackedScene', "res://entities/enemies/goblin/goblin_warrior.tscn"),
+ "archer": ('PackedScene', "res://entities/enemies/goblin/goblin_archer.tscn"),
+ "mage": ('PackedScene', "res://entities/enemies/goblin/goblin_mage.tscn"),
 }
+SIDES = {"L": 0, "R": 1, "B": 2}
 PLAT = "Color(0.42, 0.35, 0.56, 1)"
 
-def scene(name, room, blocks, spikes, falls, movers, spawners, exit_x=None, exit_y=320, plats=(), enemies=()):
+def scene(name, room, blocks, spikes, falls, movers, spawners, exit_x=None, exit_y=320, plats=(), enemies=(), waves=None):
+    """waves: dict(left=(x, y), right=(x, y), list=[(delay, min_diff, [(kind, count, side, min_diff), ...]), ...])"""
     out = ['[gd_scene format=3]', '']
     for k, (t, p) in EXT.items():
         out.append(f'[ext_resource type="{t}" path="{p}" id="{k}"]')
-    out += ['', f'[node name="{name}" instance=ExtResource("base")]', f'room_size = Vector2({room}, 360)', '']
+    out.append('')
+    wave_ids = []
+    if waves:
+        for wi, (delay, wmin, entries) in enumerate(waves["list"]):
+            eids = []
+            for ei, (kind, count, side, emin) in enumerate(entries):
+                eid = f"w{wi}e{ei}"; eids.append(eid)
+                out += [f'[sub_resource type="Resource" id="{eid}"]', 'script = ExtResource("waveentry")', f'scene = ExtResource("{kind}")',
+                        f'count = {count}', f'side = {SIDES[side]}', f'min_difficulty = {emin}', '']
+            wid = f"w{wi}"; wave_ids.append(wid)
+            out += [f'[sub_resource type="Resource" id="{wid}"]', 'script = ExtResource("wavedata")',
+                    'entries = Array[ExtResource("waveentry")]([%s])' % ", ".join(f'SubResource("{e}")' for e in eids),
+                    f'delay = {float(delay)}', f'min_difficulty = {wmin}', '']
+    out += [f'[node name="{name}" instance=ExtResource("base")]', f'room_size = Vector2({room}, 360)', '']
     def node(n, typ, parent, script, props):
         out.append(f'[node name="{n}" type="{typ}" parent="{parent}"]')
         if script: out.append(f'script = ExtResource("{script}")')
@@ -57,6 +78,10 @@ def scene(name, room, blocks, spikes, falls, movers, spawners, exit_x=None, exit
         out += [f'[node name="{kind.capitalize()}{i}" parent="Enemies" groups=["floor_target"] instance=ExtResource("{kind}")]', f'position = Vector2({x}, {y})', '']
     if enemies:
         out += ['[node name="KillTargets" type="Node" parent="Objectives"]', 'script = ExtResource("kill")', '']
+    if waves:
+        out += ['[node name="Waves" type="Node" parent="Objectives"]', 'script = ExtResource("waveobj")',
+                'waves = Array[ExtResource("wavedata")]([%s])' % ", ".join(f'SubResource("{w}")' for w in wave_ids),
+                'spawn_left = Vector2(%s, %s)' % waves["left"], 'spawn_right = Vector2(%s, %s)' % waves["right"], '']
     if exit_x is not None:
         node("ExitPortal", "Area2D", ".", "exit", [f'position = Vector2({exit_x}, {exit_y})'])
         out += ['[node name="ReachExit" type="Node" parent="Objectives" node_paths=PackedStringArray("exit_zone")]',
@@ -102,6 +127,21 @@ f3 = scene("Floor003", 1200,
     plats=[(420, 250, 70), (690, 222, 90), (960, 250, 70)],
     spikes=[], falls=[], movers=[], spawners=[],
     enemies=[("ogre", 860, 318)])
+# ---------------------------------------------------------------- Floor 4
+# Goblin warband: waves of warriors / archers / mages. Counts are for Normal
+# and scale with the difficulty (spawn_count_mult); wave 4 is Hard+ only.
+f4 = scene("Floor004", 1440,
+    blocks=[(240, 320, 1200, 40), (560, 296, 24, 24), (1100, 296, 24, 24)],
+    plats=[(380, 250, 80), (660, 220, 120), (980, 250, 80), (1250, 230, 90)],
+    spikes=[], falls=[], movers=[], spawners=[],
+    waves=dict(left=(330, 280), right=(1380, 280), list=[
+        (1.0, 0, [("warrior", 2, "R", 0)]),
+        (2.0, 0, [("warrior", 2, "R", 0), ("archer", 2, "L", 0)]),
+        (2.0, 0, [("warrior", 2, "B", 0), ("archer", 1, "R", 0), ("mage", 1, "R", 0), ("mage", 1, "L", 1)]),
+        (2.5, 2, [("warrior", 3, "B", 0), ("archer", 2, "B", 0), ("mage", 2, "B", 0)]),
+    ]))
+os.makedirs(os.path.join(ROOT, "floors/floor_004"), exist_ok=True)
+open(os.path.join(ROOT, "floors/floor_004/floor_004.tscn"), "w").write(f4)
 open(os.path.join(ROOT, "floors/floor_003/floor_003.tscn"), "w").write(f3)
 open(os.path.join(ROOT, "floors/floor_001/floor_001.tscn"), "w").write(f1)
 open(os.path.join(ROOT, "floors/floor_002/floor_002.tscn"), "w").write(f2)

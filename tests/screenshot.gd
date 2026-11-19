@@ -79,5 +79,18 @@ func _demo_floor(f: BaseFloor, demo: String) -> void:
 			f.player.global_position.x = 232
 			await get_tree().create_timer(0.3).timeout
 			f.player.global_position.x = x if x > 300 else 500
+		"goblins":
+			# One of each goblin next to the player; the mage casts its heal.
+			var root := f.get_node("Enemies")
+			var kinds := ["warrior", "archer", "mage"]
+			for i in kinds.size():
+				var g: Enemy = load("res://entities/enemies/goblin/goblin_%s.tscn" % kinds[i]).instantiate()
+				g.position = Vector2(f.player.global_position.x + 70 + i * 50, 318)
+				root.add_child(g)
+				g.set_facing(-1)
+				if kinds[i] == "mage":
+					g.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/goblin/gob_mend.tres")})
+				elif kinds[i] == "archer":
+					g.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/goblin/gob_shot.tres")})
 		"training":
 			f.ui.choose_training(DataRegistry.attribute(&"str"), GameState.character.get_training_choices(&"str"))

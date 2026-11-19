@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gob_rush"
+weight = 1.5
+cooldown = 3.5
+min_range = 50.0
+max_range = 130.0
+windup = 0.55
+active = 0.3
+recovery = 0.5
+damage_mult = 1.2
+knockback = 240.0
+lunge_speed = 260.0
+hitbox_size = Vector2(22, 22)
+hitbox_offset = Vector2(12, -12)

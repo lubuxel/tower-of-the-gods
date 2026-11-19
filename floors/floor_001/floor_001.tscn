@@ -13,6 +13,12 @@
 [ext_resource type="Resource" path="res://data/status_effects/arrow_poison.tres" id="poison"]
 [ext_resource type="Script" path="res://floors/base/objectives/kill_targets_objective.gd" id="kill"]
 [ext_resource type="PackedScene" path="res://entities/enemies/ogre/ogre.tscn" id="ogre"]
+[ext_resource type="Script" path="res://floors/base/objectives/wave_objective.gd" id="waveobj"]
+[ext_resource type="Script" path="res://core/resources/wave_data.gd" id="wavedata"]
+[ext_resource type="Script" path="res://core/resources/wave_entry.gd" id="waveentry"]
+[ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_warrior.tscn" id="warrior"]
+[ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_archer.tscn" id="archer"]
+[ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_mage.tscn" id="mage"]
 
 [node name="Floor001" instance=ExtResource("base")]
 room_size = Vector2(2600, 360)

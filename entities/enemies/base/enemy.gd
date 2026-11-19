@@ -18,6 +18,8 @@ enum AttackPhase { NONE, WINDUP, ACTIVE, RECOVERY }
 ## Visual height (damage numbers, bars, telegraph).
 @export var body_height: float = 26.0
 @export var display_name_key: String = ""
+## Ranged enemies back away when the player is closer than this (0 = never).
+@export var keep_distance: float = 0.0
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var status_effects: StatusEffectComponent = $StatusEffectComponent
@@ -133,6 +135,8 @@ func choose_attack() -> EnemyAttackData:
 			continue
 		if dist < a.min_range or dist > a.max_range:
 			continue
+		if a.heal_allies > 0.0 and not has_injured_ally(a.heal_radius):
+			continue
 		options.append(a)
 		total += a.weight
 	if options.is_empty():
@@ -143,6 +147,29 @@ func choose_attack() -> EnemyAttackData:
 		if r <= 0.0:
 			return a
 	return options[-1]
+
+
+func get_allies_in(radius: float) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for n in get_tree().get_nodes_in_group(&"enemy"):
+		var e := n as Enemy
+		if e and not e.health.is_dead and e.global_position.distance_to(global_position) <= radius:
+			out.append(e)
+	return out
+
+
+func has_injured_ally(radius: float) -> bool:
+	for e in get_allies_in(radius):
+		if e.health.get_ratio() < 0.95:
+			return true
+	return false
+
+
+func heal_allies(a: EnemyAttackData) -> void:
+	for e in get_allies_in(a.heal_radius):
+		var amount := e.health.max_value * a.heal_allies
+		e.health.heal(amount)
+		DamageNumber.spawn(e.get_parent(), e.global_position + Vector2(0, -e.get_height() - 8), amount, false, Color("7ad86a"))
 
 
 func start_cooldown(a: EnemyAttackData) -> void:
@@ -174,7 +201,8 @@ func spawn_projectiles(a: EnemyAttackData) -> void:
 	for d in dirs:
 		for i in a.spawn_count:
 			var proj := a.spawn_scene.instantiate() as Projectile
-			var info := DamageInfo.create((stats.damage if stats else 10.0) * a.spawn_damage_mult * damage_mult, self)
+			var info := DamageInfo.create((stats.damage if stats else 10.0) * a.spawn_damage_mult * damage_mult, self, a.damage_type)
+			info.is_ranged = true
 			info.can_be_parried = a.can_be_parried
 			info.can_be_blocked = a.can_be_blocked
 			if a.status_effect:
@@ -192,7 +220,7 @@ func spawn_projectiles(a: EnemyAttackData) -> void:
 
 func _make_damage(_target: HurtboxComponent) -> DamageInfo:
 	var a := current_attack
-	var info := DamageInfo.create((stats.damage if stats else 10.0) * (a.damage_mult if a else 1.0) * damage_mult, self)
+	var info := DamageInfo.create((stats.damage if stats else 10.0) * (a.damage_mult if a else 1.0) * damage_mult, self, a.damage_type if a else DamageInfo.Type.PHYSICAL)
 	if a:
 		info.can_be_parried = a.can_be_parried
 		info.can_be_blocked = a.can_be_blocked

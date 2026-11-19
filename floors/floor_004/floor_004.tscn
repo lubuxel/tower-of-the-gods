@@ -1,0 +1,174 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://floors/base/base_floor.tscn" id="base"]
+[ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="block"]
+[ext_resource type="Script" path="res://entities/hazards/spikes.gd" id="spikes"]
+[ext_resource type="Script" path="res://entities/hazards/fall_zone.gd" id="fall"]
+[ext_resource type="Script" path="res://entities/hazards/moving_platform.gd" id="mover"]
+[ext_resource type="Script" path="res://entities/hazards/projectile_spawner.gd" id="spawner"]
+[ext_resource type="Script" path="res://entities/interactables/exit_portal/exit_portal.gd" id="exit"]
+[ext_resource type="Script" path="res://floors/base/objectives/reach_exit_objective.gd" id="reach"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/arrow.tscn" id="arrow"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/poison_arrow.tscn" id="parrow"]
+[ext_resource type="Resource" path="res://data/status_effects/arrow_poison.tres" id="poison"]
+[ext_resource type="Script" path="res://floors/base/objectives/kill_targets_objective.gd" id="kill"]
+[ext_resource type="PackedScene" path="res://entities/enemies/ogre/ogre.tscn" id="ogre"]
+[ext_resource type="Script" path="res://floors/base/objectives/wave_objective.gd" id="waveobj"]
+[ext_resource type="Script" path="res://core/resources/wave_data.gd" id="wavedata"]
+[ext_resource type="Script" path="res://core/resources/wave_entry.gd" id="waveentry"]
+[ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_warrior.tscn" id="warrior"]
+[ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_archer.tscn" id="archer"]
+[ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_mage.tscn" id="mage"]
+
+[sub_resource type="Resource" id="w0e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("warrior")
+count = 2
+side = 1
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w0"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w0e0")])
+delay = 1.0
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w1e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("warrior")
+count = 2
+side = 1
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w1e1"]
+script = ExtResource("waveentry")
+scene = ExtResource("archer")
+count = 2
+side = 0
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w1"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w1e0"), SubResource("w1e1")])
+delay = 2.0
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w2e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("warrior")
+count = 2
+side = 2
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w2e1"]
+script = ExtResource("waveentry")
+scene = ExtResource("archer")
+count = 1
+side = 1
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w2e2"]
+script = ExtResource("waveentry")
+scene = ExtResource("mage")
+count = 1
+side = 1
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w2e3"]
+script = ExtResource("waveentry")
+scene = ExtResource("mage")
+count = 1
+side = 0
+min_difficulty = 1
+
+[sub_resource type="Resource" id="w2"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w2e0"), SubResource("w2e1"), SubResource("w2e2"), SubResource("w2e3")])
+delay = 2.0
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w3e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("warrior")
+count = 3
+side = 2
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w3e1"]
+script = ExtResource("waveentry")
+scene = ExtResource("archer")
+count = 2
+side = 2
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w3e2"]
+script = ExtResource("waveentry")
+scene = ExtResource("mage")
+count = 2
+side = 2
+min_difficulty = 0
+
+[sub_resource type="Resource" id="w3"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w3e0"), SubResource("w3e1"), SubResource("w3e2")])
+delay = 2.5
+min_difficulty = 2
+
+[node name="Floor004" instance=ExtResource("base")]
+room_size = Vector2(1440, 360)
+
+[node name="Block0" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(240, 320)
+size = Vector2(1200, 40)
+
+[node name="Block1" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(560, 296)
+size = Vector2(24, 24)
+
+[node name="Block2" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1100, 296)
+size = Vector2(24, 24)
+
+[node name="Plat0" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(380, 250)
+size = Vector2(80, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="Plat1" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(660, 220)
+size = Vector2(120, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="Plat2" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(980, 250)
+size = Vector2(80, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="Plat3" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1250, 230)
+size = Vector2(90, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="WallRight" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1440, -200)
+size = Vector2(16, 560)
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="Waves" type="Node" parent="Objectives"]
+script = ExtResource("waveobj")
+waves = Array[ExtResource("wavedata")]([SubResource("w0"), SubResource("w1"), SubResource("w2"), SubResource("w3")])
+spawn_left = Vector2(330, 280)
+spawn_right = Vector2(1380, 280)

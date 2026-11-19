@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gob_frenzy"
+weight = 2.0
+cooldown = 2.4
+max_range = 34.0
+min_difficulty = 2
+windup = 0.28
+active = 0.1
+recovery = 0.25
+damage_mult = 0.8
+knockback = 120.0
+hitbox_size = Vector2(30, 22)
+hitbox_offset = Vector2(16, -12)

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/arcane_orb.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"gob_arcane_burst"
+spawn_scene = ExtResource("2")
+weight = 1.5
+cooldown = 5.5
+min_range = 40.0
+max_range = 480.0
+min_difficulty = 2
+windup = 1.0
+active = 0.1
+recovery = 0.6
+can_be_parried = false
+damage_type = 1
+hitbox_size = Vector2(0, 0)
+spawn_count = 3
+spawn_spread_deg = 30.0
+spawn_speed = 150.0
+spawn_damage_mult = 0.75
+spawn_offset = Vector2(10.0, -16.0)
+spawn_aimed = true
+spawn_pierce = 1
