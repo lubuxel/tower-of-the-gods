@@ -302,3 +302,5 @@ OBJ_WAVES_DONE,All waves cleared,Đã dọn sạch các đợt
 ENEMY_GOBLIN_WARRIOR,Goblin Warrior,Goblin Chiến Binh
 ENEMY_GOBLIN_ARCHER,Goblin Archer,Goblin Cung Thủ
 ENEMY_GOBLIN_MAGE,Goblin Mage,Goblin Pháp Sư
+CC_TELEX,Telex,Gõ Telex
+CC_TELEX_HINT,"Vietnamese typing: aa=â, ow=ơ, dd=đ, s/f/r/x/j = tone marks. No need for Unikey/ibus.","aa=â, ow=ơ, dd=đ, s/f/r/x/j = dấu. Không cần bật Unikey/ibus."

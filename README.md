@@ -23,6 +23,15 @@ flatpak run org.godotengine.Godot --headless --path . res://tests/test_runner.ts
 ```
 Chỉ chạy một nhóm test (tên hàm chứa chuỗi): thêm `-- --only=goblin`.
 
+Kiểm tra bàn phím thật (Linux, có cửa sổ): `tests/repro_new_run.tscn` tạo nhân vật qua giao diện, rồi
+`tools/xkeys.py` gửi phím thật qua XTest (đi qua ibus như bàn phím thật) để xem nhân vật có đi được không:
+```bash
+flatpak run org.godotengine.Godot --path . res://tests/repro_new_run.tscn & python3 tools/xkeys.py
+```
+
+**Ô nhập tên** dùng `ui/common/text_input.gd` + gõ Telex tự làm (`ui/common/telex.gd`), không dùng LineEdit:
+LineEdit bật bộ gõ hệ điều hành (ibus/Unikey), và trên Linux sau đó bộ gõ nuốt hết phím trong game.
+
 ## Cấu trúc
 - `autoload/` — singleton: EventBus, Settings, InputManager, GameState
 - `core/components/` — thành phần dùng chung: Health, Stamina, Mana, Stats, StatusEffect, Hitbox, Hurtbox

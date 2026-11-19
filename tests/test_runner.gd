@@ -512,8 +512,9 @@ func test_creation_name_field() -> void:
 	add_child(cc)
 	await get_tree().process_frame
 	var next: Button = cc.get("_next")
-	var edit: LineEdit = cc.get("_name_edit")
-	edit.text = ""  # no signal, like text still in an IME composition
+	var edit: TextInput = cc.get("_name_edit")
+	check(cc.find_children("*", "LineEdit", true, false).is_empty(), "no LineEdit: the OS IME is never switched on")
+	edit.text = ""
 	check(not next.disabled, "Next enabled even with empty name")
 	edit.text = "Trúc"  # typed without text_changed firing
 	next.pressed.emit()
@@ -525,6 +526,57 @@ func test_creation_name_field() -> void:
 	check(c.name == tr("CC_DEFAULT_NAME"), "blank name falls back to default")
 	cc.queue_free()
 	GameState.pending_slot = -1
+
+
+func test_telex() -> void:
+	var cases := {
+		"Truwowngf": "Trường", "vieejt": "việt", "toans": "toán", "hoaf": "hòa",
+		"nguwowif": "người", "dduwcs": "đức", "giaf": "già", "quas": "quá",
+		"Ross": "Ros", "trangw": "trăng", "muwa": "mưa", "Aan": "Ân", "DDoox": "Đỗ",
+		"tooi": "tôi", "baj": "bạ", "khoong": "không", "w": "ư", "hoafz": "hoa",
+	}
+	for k: String in cases:
+		var got := Telex.convert_word(k)
+		check(got == cases[k], "telex %s -> %s (%s)" % [k, cases[k], got])
+	check(Telex.convert_text("Traanf Vaan") == "Trần Vân", "telex: several words")
+
+
+func _type_keys(target: Control, keys: String) -> void:
+	for ch in keys:
+		var e := InputEventKey.new()
+		e.pressed = true
+		e.unicode = ch.unicode_at(0)
+		e.keycode = KEY_SPACE if ch == " " else (OS.find_keycode_from_string(ch.to_upper()) as Key)
+		target._gui_input(e)
+
+
+func test_text_input() -> void:
+	var t := TextInput.new()
+	add_child(t)
+	t.telex = true
+	_type_keys(t, "Traanf Truwowngf")
+	check(t.text == "Trần Trường", "typed with Telex: %s" % t.text)
+	var bs := InputEventKey.new()
+	bs.pressed = true
+	bs.keycode = KEY_BACKSPACE
+	t._gui_input(bs)
+	check(t.text == "Trần Trương", "backspace undoes the last key: %s" % t.text)
+	t.text = ""
+	t.telex = false
+	_type_keys(t, "Ross")
+	check(t.text == "Ross", "telex off: raw letters")
+	t.text = ""
+	t.max_length = 4
+	_type_keys(t, "abcdef")
+	check(t.text == "abcd", "max length")
+	var got := [""]
+	t.submitted.connect(func(s: String) -> void: got[0] = s)
+	var enter := InputEventKey.new()
+	enter.pressed = true
+	enter.keycode = KEY_ENTER
+	t._gui_input(enter)
+	check(got[0] == "abcd", "enter submits")
+	t.queue_free()
 
 
 # --- Phase 4: floors, rating, gods, skills -----------------------------------
