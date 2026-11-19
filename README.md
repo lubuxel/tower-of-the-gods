@@ -59,6 +59,9 @@ LineEdit bật bộ gõ hệ điều hành (ibus/Unikey), và trên Linux sau đ
 - **Cấp nhân vật**: EXP từ quái (`EnemyStats.exp`) và qua tầng (`FloorData.exp_reward` × điểm đánh giá),
   nhân `DifficultyData.exp_mult`. EXP cần: `CharacterData.exp_to_next()` (50, 81, 114, 149...). Mỗi cấp:
   +1 điểm, +5 máu, +3 thể lực, hồi đầy. Đồ cần cấp nhân vật ≥ level đồ.
+- **Menu chính**: hình pixel art vẽ bằng `tools/gen_menu_art.py` (Python + Pillow) theo mẫu thiết kế: nền trời,
+  đảo bay, tháp, mây, tàn tích + nhân vật (nhiều lớp để mây trôi), tiêu đề vàng `title_vi/en.png`, khung nút và
+  icon → `ui/main_menu/art/`. Sửa script rồi chạy lại để vẽ lại. Font nút: Noto Serif Bold (`assets/fonts/`, giấy phép SIL OFL).
 - **Âm thanh**: `tools/gen_audio.py` tự tổng hợp 25 hiệu ứng (`audio/sfx/`) và 4 bản nhạc 8-bit (`audio/music/`,
   menu / lửa trại / đánh thường / boss), không dùng file tải về. `autoload/audio_manager.gd` phát âm thanh, phần lớn
   qua tín hiệu EventBus; âm lượng Nhạc / Hiệu ứng chỉnh ở Cài đặt và menu tạm dừng.

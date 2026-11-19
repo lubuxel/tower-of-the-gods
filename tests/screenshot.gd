@@ -25,6 +25,8 @@ func _ready() -> void:
 			player.global_position.x = float(args[4])
 	if scene is BaseFloor and demo != "":
 		_demo_floor(scene, demo)
+	elif demo == "settings" and scene.has_method("_show_settings"):
+		scene.call("_show_settings", true)
 	elif args.size() > 5 and scene.has_method("_show_step"):
 		# Character creation preview: fake a rolled character and jump to a step.
 		var c: CharacterData = scene.get("_char")
