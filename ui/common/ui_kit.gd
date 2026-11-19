@@ -87,6 +87,8 @@ static func format_percent(v: float) -> String:
 
 ## grab_focus on the next frame, skipped if the control was freed meanwhile.
 static func focus_later(c: Control) -> void:
+	var id := c.get_instance_id()  # an id, not the node: it may be freed first
 	(Engine.get_main_loop() as SceneTree).process_frame.connect(func() -> void:
-		if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
-			c.grab_focus(), CONNECT_ONE_SHOT)
+		var node := instance_from_id(id) as Control
+		if node and node.is_inside_tree() and node.is_visible_in_tree():
+			node.grab_focus(), CONNECT_ONE_SHOT)
