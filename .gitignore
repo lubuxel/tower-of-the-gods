@@ -1,0 +1,13 @@
+# Godot
+.godot/
+/android/
+*.tmp
+
+# Export
+/build/
+*.exe
+*.pck
+
+# OS
+.DS_Store
+Thumbs.db

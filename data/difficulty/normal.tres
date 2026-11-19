@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DifficultyData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/difficulty_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"normal"
+display_name_key = "DIFFICULTY_NORMAL"
+order = 1
+enemy_hp_mult = 1.0
+enemy_damage_mult = 1.0
+enemy_speed_mult = 1.0
+enemy_armor_mult = 1.0
+projectile_speed_mult = 1.0
+spawn_count_mult = 1.0
+boss_skill_tier = 2
+rare_reward_mult = 1.0
+death_gold_loss = 0.3
+death_item_loss = 0

@@ -1,0 +1,22 @@
+keys,en,vi
+GAME_TITLE,Tower of the Gods,Tháp Của Các Vị Thần
+MENU_NEW_GAME,New Game,Chơi mới
+MENU_CONTINUE,Continue,Chơi tiếp
+MENU_SETTINGS,Settings,Cài đặt
+MENU_QUIT,Quit,Thoát
+MENU_BACK,Back,Quay lại
+MENU_COMING_SOON,Coming soon,Sắp ra mắt
+SETTINGS_LANGUAGE,Language,Ngôn ngữ
+LANG_VI,Tiếng Việt,Tiếng Việt
+LANG_EN,English,English
+DIFFICULTY_EASY,Easy,Dễ
+DIFFICULTY_NORMAL,Normal,Thường
+DIFFICULTY_HARD,Hard,Khó
+DIFFICULTY_HELL,Hell,Địa ngục
+ATTR_STR,Strength,Sức mạnh
+ATTR_AGI,Agility,Nhanh nhẹn
+ATTR_INT,Intelligence,Trí tuệ
+ATTR_LUCK,Luck,May mắn
+STAT_HP,HP,Máu
+STAT_MANA,Mana,Mana
+STAT_STAMINA,Stamina,Thể lực
