@@ -33,6 +33,8 @@ func _ready() -> void:
 		c.roll_tier = 1
 		c.base_attributes = {&"str": 7, &"agi": 5, &"int": 3, &"luck": 4}
 		scene.call("_show_step", int(args[5]))
+		if int(args[5]) == 3:
+			scene.call("_select_weapon", DataRegistry.weapon(&"longsword"))
 	for i in frames:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

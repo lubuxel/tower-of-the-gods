@@ -9,12 +9,22 @@ var _pending_delete: int = -1
 
 
 func _ready() -> void:
-	var col := UIKit.screen(self, 300)
-	var title := UIKit.label("SLOT_TITLE", 16, UIKit.ACCENT, col)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_list = UIKit.vbox(col, 6)
-	var back := UIKit.button("MENU_BACK", _go_back, col, 120)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	MenuTheme.add_background(self)
+	var top := CenterContainer.new()
+	top.position = Vector2(0, 10)
+	top.size = Vector2(640, 50)
+	add_child(top)
+	MenuTheme.heading(top, "SLOT_TITLE")
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override(&"separation", 8)
+	_list.position = Vector2(170, 66)
+	_list.size = Vector2(300, 0)
+	add_child(_list)
+	var bottom := CenterContainer.new()
+	bottom.position = Vector2(0, 318)
+	bottom.size = Vector2(640, 30)
+	add_child(bottom)
+	bottom.add_child(MenuTheme.button("MENU_BACK", MenuTheme.UI_ART + "icon_prev.png", _go_back, 120))
 
 	_confirm = ConfirmationDialog.new()
 	_confirm.title = tr("SLOT_DELETE_TITLE")
@@ -43,17 +53,29 @@ func _refresh() -> void:
 
 func _build_slot(i: int) -> Button:
 	var c := SaveManager.load_character(i)
-	var p := UIKit.panel(_list, UIKit.PANEL)
-	var row := UIKit.hbox(p, 8)
-	var info := UIKit.vbox(row, 1)
+	var p := MenuTheme.panel(_list, "panel" if c else "panel_plain", 8)
+	p.custom_minimum_size.y = 62
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+	p.add_child(row)
+	var portrait := MenuTheme.icon_rect(MenuTheme.tex(MenuTheme.UI_ART + ("portrait_hero.png" if c else "portrait_empty.png")))
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(portrait)
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override(&"separation", 0)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIKit.label(tr("SLOT_N") % (i + 1), 8, UIKit.TEXT_DIM, info)
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(info)
+	MenuTheme.label(tr("SLOT_N") % (i + 1), 8, MenuTheme.TEXT_DIM, info)
 	var main_button: Button
 	if c == null:
-		UIKit.label("SLOT_EMPTY", 11, UIKit.TEXT_DIM, info)
-		main_button = UIKit.button("SLOT_CREATE", GameState.create_in_slot.bind(i), row, 70)
+		var e := MenuTheme.label("SLOT_EMPTY", 12, MenuTheme.TEXT, info)
+		e.add_theme_font_override(&"font", MenuTheme.FONT)
+		main_button = MenuTheme.button("SLOT_CREATE", MenuTheme.UI_ART + "icon_plus.png", GameState.create_in_slot.bind(i), 96, 11)
+		row.add_child(main_button)
 	else:
-		UIKit.label(c.name, 12, UIKit.TEXT, info)
+		var n := MenuTheme.label(c.name, 12, MenuTheme.TEXT, info)
+		n.add_theme_font_override(&"font", MenuTheme.FONT)
 		var diff := c.get_difficulty()
 		var attr := DataRegistry.attribute(c.primary)
 		var line := "Lv%d · %s · %s · %s" % [c.level,
@@ -61,10 +83,13 @@ func _build_slot(i: int) -> Button:
 			tr(attr.name_key) if attr else "?",
 			(tr("SLOT_FLOOR") % c.current_floor) if c.is_complete() else tr("SLOT_INCOMPLETE"),
 		]
-		UIKit.label(line, 8, UIKit.TEXT_DIM, info)
-		main_button = UIKit.button("SLOT_PLAY", GameState.continue_slot.bind(i), row, 60)
-		var del := UIKit.button("SLOT_DELETE", _ask_delete.bind(i, c.name), row, 50)
-		del.add_theme_color_override(&"font_color", UIKit.DANGER)
+		MenuTheme.label(line, 8, MenuTheme.TEXT_DIM, info)
+		main_button = MenuTheme.button("SLOT_PLAY", MenuTheme.MENU_ART + "icon_play.png", GameState.continue_slot.bind(i), 86, 11)
+		row.add_child(main_button)
+		var del := MenuTheme.button("", MenuTheme.UI_ART + "icon_trash.png", _ask_delete.bind(i, c.name), 44, 11)
+		del.tooltip_text = tr("SLOT_DELETE")
+		del.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.add_child(del)
 	main_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return main_button
 

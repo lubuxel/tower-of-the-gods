@@ -421,3 +421,8 @@ SK_FROM_GOD,a god,thần
 SK_IN_SLOT,In slot [%s],Đang ở ô [%s]
 SK_NOT_SLOTTED,Not in a slot (assign it at the campfire),Chưa gán vào ô (gán ở lửa trại)
 SK_TRAINING_READY,%s: new training skill ready (claim it at the campfire),%s: đã đủ mốc — nhận kỹ năng ở lửa trại
+CC_DIFF_SHORT,"Enemy HP x%.2f
+Damage x%.2f","Máu quái x%.2f
+Sát thương x%.2f"
+CC_WEAPON_PICK,Pick a weapon above to see its details.,Chọn một vũ khí ở trên để xem chi tiết.
+CC_DIFF_DEATH,On death (Save Point): lose %s gold and %s.,Khi chết (Save Point): mất %s tiền và %s.

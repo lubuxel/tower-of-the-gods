@@ -297,6 +297,7 @@ for x in range(0, 128):
     if x % 5 == 0 and x < 110:  # grass tufts
         for k in range(rng.integers(1, 4)):
             front.put(x + int(rng.integers(-1, 2)), top - 1 - k, (40, 52, 60) if k else (56, 72, 70))
+front.save("front_nohero.png")  # background for the other menu screens
 HERO = [
     "............HHH.........",
     "..........HHHHHH........",

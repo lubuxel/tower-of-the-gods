@@ -62,6 +62,9 @@ LineEdit bật bộ gõ hệ điều hành (ibus/Unikey), và trên Linux sau đ
 - **Menu chính**: hình pixel art vẽ bằng `tools/gen_menu_art.py` (Python + Pillow) theo mẫu thiết kế: nền trời,
   đảo bay, tháp, mây, tàn tích + nhân vật (nhiều lớp để mây trôi), tiêu đề vàng `title_vi/en.png`, khung nút và
   icon → `ui/main_menu/art/`. Sửa script rồi chạy lại để vẽ lại. Font nút: Noto Serif Bold (`assets/fonts/`, giấy phép SIL OFL).
+- **Giao diện menu dùng chung**: `ui/common/menu_theme.gd` (nền tháp, tiêu đề vàng có hoa văn, khung panel, nút phát
+  sáng, nút chọn, thẻ vũ khí); hình khung/icon vẽ bằng `tools/gen_ui_art.py` → `ui/common/art/`. Màn chọn nhân vật và
+  tạo nhân vật dùng bộ này; màn mới chỉ cần gọi `MenuTheme.*`.
 - **Âm thanh**: `tools/gen_audio.py` tự tổng hợp 25 hiệu ứng (`audio/sfx/`) và 4 bản nhạc 8-bit (`audio/music/`,
   menu / lửa trại / đánh thường / boss), không dùng file tải về. `autoload/audio_manager.gd` phát âm thanh, phần lớn
   qua tín hiệu EventBus; âm lượng Nhạc / Hiệu ứng chỉnh ở Cài đặt và menu tạm dừng.
