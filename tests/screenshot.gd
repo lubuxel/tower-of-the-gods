@@ -62,7 +62,7 @@ func _demo_character() -> void:
 
 func _demo_floor(f: BaseFloor, demo: String) -> void:
 	match demo:
-		"inventory", "shop", "chest":
+		"inventory", "shop", "chest", "skills":
 			var c := GameState.character
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 11
@@ -79,7 +79,14 @@ func _demo_floor(f: BaseFloor, demo: String) -> void:
 			c.add_buff(DataRegistry.buff(&"war_hero_gift"))
 			f.player.setup_from_character(c)
 			c.current_floor = 3
-			if demo == "inventory":
+			if demo == "skills":
+				c.base_attributes[&"str"] = 12
+				c.add_skill(DataRegistry.training_track(&"str").skill_pool[0])
+				f.player.setup_from_character(c)
+				var cp = f.get_node("CharacterPanel")
+				cp.toggle()
+				cp._set_page(1)
+			elif demo == "inventory":
 				f.get_node("CharacterPanel").toggle()
 				await get_tree().process_frame
 				f.get_node("CharacterPanel")._equip(f.player, c, c.inventory[1])

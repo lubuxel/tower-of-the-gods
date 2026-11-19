@@ -135,7 +135,8 @@ f3 = scene("Floor003", 1200,
 # Goblin warband: waves of warriors / archers / mages. Counts are for Normal
 # and scale with the difficulty (spawn_count_mult); wave 4 is Hard+ only.
 f4 = scene("Floor004", 1440,
-    blocks=[(240, 320, 1200, 40), (560, 296, 24, 24), (1100, 296, 24, 24)],
+    # Flat ground on purpose: steps would stop the goblins and make it too easy.
+    blocks=[(240, 320, 1200, 40)],
     plats=[(380, 250, 80), (660, 220, 120), (980, 250, 80), (1250, 230, 90)],
     spikes=[], falls=[], movers=[], spawners=[], chests=[(720, 220)],
     waves=dict(left=(330, 280), right=(1380, 280), list=[

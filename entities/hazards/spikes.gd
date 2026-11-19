@@ -54,6 +54,7 @@ func _physics_process(delta: float) -> void:
 			var info := DamageInfo.create(damage, self, DamageInfo.Type.TRUE)
 			info.can_be_parried = false
 			info.can_be_blocked = false
+			info.ignores_dodge = true
 			info.knockback = Vector2(0, -bounce)
 			hb.receive_hit(info)
 			_cooldown = rehit_time

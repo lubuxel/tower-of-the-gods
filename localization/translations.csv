@@ -403,3 +403,21 @@ LEVEL_UP,Level up! Level %d (+1 point),Lên cấp %d! (+1 điểm)
 RESULT_EXP,EXP: +%d,EXP: +%d
 ITEM_REQUIRES_LEVEL,Requires level %d,Cần cấp %d
 ITEM_LEVEL_TOO_HIGH,Your level is too low,Cấp nhân vật chưa đủ
+CP_TAB_CHARACTER,Character & gear,Nhân vật & đồ
+CP_TAB_SKILLS,Skills & blessings,Kỹ năng & buff
+CP_TAB_HINT,Q / E: switch tab · Tab / Esc: close,Q / E: đổi tab · Tab / Esc: đóng
+SK_HINT,Select a skill or blessing to see what it does. Change skill slots at the campfire.,Chọn một kỹ năng hoặc buff để xem chi tiết. Đổi ô kỹ năng ở lửa trại.
+SK_SLOTS,Skill slots,Ô kỹ năng
+SK_ALL,All skills (%d),Tất cả kỹ năng (%d)
+SK_NONE,No skills yet: they come from gods (rating ≥ 60%) and from training (attribute milestones).,Chưa có kỹ năng: nhận từ thần (đánh giá ≥ 60%) và từ rèn luyện (đạt mốc thuộc tính).
+SK_EMPTY_SLOT,Empty slot. Assign a skill at the campfire (Skills).,Ô trống. Gán kỹ năng ở lửa trại (Kỹ năng).
+SK_BUFFS,Blessings (%d),Buff đang có (%d)
+SK_NO_BUFFS,(none yet),(chưa có)
+SK_TRAINING,Training,Rèn luyện
+SK_TRAINING_NEXT,%s: %d / %d for the next skill,%s: %d / %d tới kỹ năng tiếp theo
+SK_TRAINING_DONE,%s: all training skills earned,%s: đã nhận hết kỹ năng rèn luyện
+SK_FROM_TRAINING,%s training,Rèn luyện %s
+SK_FROM_GOD,a god,thần
+SK_IN_SLOT,In slot [%s],Đang ở ô [%s]
+SK_NOT_SLOTTED,Not in a slot (assign it at the campfire),Chưa gán vào ô (gán ở lửa trại)
+SK_TRAINING_READY,%s: new training skill ready (claim it at the campfire),%s: đã đủ mốc — nhận kỹ năng ở lửa trại

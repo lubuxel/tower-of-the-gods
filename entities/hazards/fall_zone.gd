@@ -45,6 +45,7 @@ func _on_body_entered(body: Node) -> void:
 	var info := DamageInfo.create(player.health.max_value * damage_ratio, self, DamageInfo.Type.TRUE)
 	info.can_be_parried = false
 	info.can_be_blocked = false
+	info.ignores_dodge = true
 	player.hurtbox.receive_hit(info)
 	player.return_to_safe_ground()
 

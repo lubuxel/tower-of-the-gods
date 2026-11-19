@@ -114,6 +114,7 @@ func _fire(player: Player) -> void:
 		var proj := projectile_scene.instantiate() as Projectile
 		var info := DamageInfo.create(damage, self)
 		info.can_be_parried = can_be_parried
+		info.ignores_dodge = true  # trap arrows: dashing through doesn't help
 		if _effect:
 			info.status_effects = [_effect]
 		proj.setup(self, info, dir.rotated(angle) * spd, gravity, 1, 8)

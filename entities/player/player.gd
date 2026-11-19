@@ -594,7 +594,10 @@ func _build_attack_damage(_target: HurtboxComponent) -> DamageInfo:
 ## Hurtbox guard: i-frames, parry and block are resolved here before damage.
 func _guard(info: DamageInfo) -> DamageInfo:
 	_guard_broken = false
-	if is_invulnerable():
+	if health.is_dead or invuln_timer > 0.0:
+		return null
+	# Dashing dodges attacks, but not traps.
+	if dash_invulnerable and not info.ignores_dodge:
 		return null
 	var state := state_machine.current_state
 	if state is PlayerParryState and state.is_parrying() and info.can_be_parried:

@@ -1607,3 +1607,50 @@ func test_level_in_game() -> void:
 	check(d.level == 3 and d.equip(cap), "level 3: can wear it")
 	d.apply_death()
 	check(d.level == 1 and d.exp == 0, "death without a Save Point: back to level 1")
+
+
+# --- Dash vs traps, floor 4 terrain -----------------------------------------------
+
+func test_dash_does_not_skip_traps() -> void:
+	var world := _make_world()
+	var p := _spawn_player(world, Vector2(0, -2))
+	await _physics_frames(3)
+	p.health.armor = 0.0
+	# An enemy-style hit is dodged while dashing...
+	p.state_machine.transition_to(&"dash")
+	var hp0 := p.health.value
+	p.hurtbox.receive_hit(DamageInfo.create(10.0, null))
+	check(near(p.health.value, hp0), "dash still dodges attacks")
+	# ...but trap damage is not.
+	var trap := DamageInfo.create(10.0, null, DamageInfo.Type.TRUE)
+	trap.ignores_dodge = true
+	p.hurtbox.receive_hit(trap)
+	check(p.health.value < hp0, "trap damage hits through the dash")
+	# Dashing right across real spikes
+	await _physics_frames(60)
+	p.invuln_timer = 0.0
+	p.state_machine.transition_to(&"idle")
+	var spikes := Spikes.new()
+	spikes.width = 48.0
+	spikes.position = Vector2(40, 0)
+	world.add_child(spikes)
+	p.global_position = Vector2(10, -2)
+	p.set_facing(1)
+	await _physics_frames(2)
+	hp0 = p.health.value
+	p.state_machine.transition_to(&"dash")
+	await _physics_frames(20)
+	check(p.global_position.x > 40.0, "dashed over the spikes")
+	check(p.health.value < hp0, "dashing through spikes still hurts")
+	# Trap arrows
+	var spawner_info := DamageInfo.create(5.0, null)
+	check(not spawner_info.ignores_dodge, "normal hits keep dodgeable")
+	world.queue_free()
+
+
+func test_floor4_flat_ground() -> void:
+	var f: BaseFloor = await _load_floor(4)
+	var steps := f.get_node("World").get_children().filter(func(n: Node) -> bool:
+		return n is TerrainBlock and not n.one_way and n.size.y < 40.0 and n.position.x > 240.0)
+	check(steps.is_empty(), "floor 4: no steps blocking the goblins (%d)" % steps.size())
+	await _unload_floor(f)

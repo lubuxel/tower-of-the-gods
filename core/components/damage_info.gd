@@ -14,6 +14,8 @@ var can_be_parried: bool = true
 var can_be_blocked: bool = true
 ## Arrows/bolts: a parry deflects them instead of punishing the shooter.
 var is_ranged: bool = false
+## Traps (spikes, pits, arrow launchers): the dash's i-frames don't avoid it.
+var ignores_dodge: bool = false
 var status_effects: Array[StatusEffectData] = []
 
 
@@ -36,5 +38,6 @@ func duplicate_info() -> DamageInfo:
 	copy.can_be_parried = can_be_parried
 	copy.can_be_blocked = can_be_blocked
 	copy.is_ranged = is_ranged
+	copy.ignores_dodge = ignores_dodge
 	copy.status_effects = status_effects.duplicate()
 	return copy
