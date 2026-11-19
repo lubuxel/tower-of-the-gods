@@ -58,6 +58,8 @@ func _exit_tree() -> void:
 
 
 func _draw() -> void:
+	if has_effect_sprite():
+		return
 	var a := clampf(1.0 - (_elapsed - _duration) / 0.25, 0.0, 1.0)
 	for i in range(1, _trail.size()):
 		draw_line(_trail[i - 1] + Vector2(0, -11), _trail[i] + Vector2(0, -11), Color(skill.color, a * 0.8), 4.0)

@@ -24,6 +24,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if has_effect_sprite():
+		return
 	var t := clampf((_time - float(p("delay", 0.0))) / SHOW, 0.0, 1.0)
 	if t <= 0.0:
 		draw_arc(Vector2.ZERO, _radius, 0, TAU, 32, Color(skill.color, 0.4), 1.0)

@@ -426,3 +426,16 @@ Damage x%.2f","Máu quái x%.2f
 Sát thương x%.2f"
 CC_WEAPON_PICK,Pick a weapon above to see its details.,Chọn một vũ khí ở trên để xem chi tiết.
 CC_DIFF_DEATH,On death (Save Point): lose %s gold and %s.,Khi chết (Save Point): mất %s tiền và %s.
+HUD_K_MOVE,Move,Đi
+HUD_K_JUMP,Jump (x2),Nhảy (x2)
+HUD_K_CROUCH,Crouch,Cúi
+HUD_K_DASH,Dash,Lướt
+HUD_K_ATTACK,Attack,Đánh
+HUD_K_PARRY,Parry,Parry
+HUD_K_BLOCK,Block,Đỡ
+HUD_K_SKILLS,Skills,Kỹ năng
+HUD_K_SWAP,Swap,Đổi vũ khí
+HUD_K_USE,Use,Dùng
+HUD_K_POTIONS,Potions,Bình
+HUD_K_BAG,Bag,Túi đồ
+HUD_K_MENU,Menu,Menu

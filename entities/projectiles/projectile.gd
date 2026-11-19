@@ -14,6 +14,10 @@ enum Style { LINE, WAVE, ORB }
 @export var align_to_velocity: bool = true
 
 var velocity: Vector2 = Vector2.ZERO
+## Artist sprite (res://art/sprites/projectiles/<scene name>/fly.png).
+var sprite: SpriteAnimator
+## Sprite set to use (default: projectiles/<scene name>).
+var sprite_set: String = ""
 var gravity_force: float = 0.0
 var pierce: int = 1
 var _info: DamageInfo
@@ -35,6 +39,14 @@ func _ready() -> void:
 	active_on_start = true
 	super._ready()
 	body_entered.connect(func(_b: Node) -> void: queue_free())
+	sprite = SpriteAnimator.create(sprite_set if sprite_set != "" else "projectiles/" + String(name).to_snake_case())
+	if sprite and not sprite.has_anim(&"fly"):
+		sprite = null
+	if sprite:
+		sprite.centered = true
+		sprite.offset = Vector2.ZERO
+		add_child(sprite)
+		sprite.play_first(["fly"])
 	hit.connect(_on_hit)
 	if align_to_velocity:
 		rotation = velocity.angle()
@@ -59,6 +71,8 @@ func _on_hit(_hurtbox: HurtboxComponent, _info_hit: DamageInfo) -> void:
 
 
 func _draw() -> void:
+	if sprite:
+		return
 	match style:
 		Style.WAVE:
 			var d := signf(velocity.x) if velocity.x != 0.0 else 1.0

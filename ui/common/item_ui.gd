@@ -9,6 +9,12 @@ const SLOT_KEYS := {
 }
 
 
+## Artist icon res://art/icons/<kind>/<id>.png, or null.
+static func art_icon(kind: String, id: StringName) -> Texture2D:
+	var path := "res://art/icons/%s/%s.png" % [kind, id]
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
 static func item_label(it: ItemInstance) -> String:
 	return "%s Lv%d" % [it.display_name(), it.level] + (" ★" if it.is_hero() else "")
 
@@ -23,6 +29,14 @@ static func item_button(parent: Node, it: ItemInstance, on_press: Callable, deta
 	b.add_theme_color_override(&"font_focus_color", it.get_color().lightened(0.3))
 	b.add_theme_color_override(&"font_hover_color", it.get_color().lightened(0.3))
 	b.clip_text = true
+	var icon := art_icon("items", it.item.id)
+	if icon == null and it.item is WeaponData:
+		icon = MenuTheme.weapon_icon(it.item)
+	if icon:
+		b.icon = icon
+		b.expand_icon = true
+		b.add_theme_constant_override(&"icon_max_width", 14)
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var show := func() -> void: show_details(details, it)
 	b.focus_entered.connect(show)
 	b.mouse_entered.connect(show)

@@ -11,13 +11,63 @@ const HEAL := Color("7ad86a")
 
 @onready var enemy: Enemy = owner
 var _dead_time := 0.0
+## Artist sprites (res://art/sprites/<stats id>/), null = placeholder shapes.
+var sprite: SpriteAnimator
+var _phase_seen := -1
+
+
+func _ready() -> void:
+	if enemy.stats:
+		sprite = SpriteAnimator.create(String(enemy.stats.id))
+		if sprite:
+			add_child(sprite)
 
 
 func _process(delta: float) -> void:
 	if enemy.health.is_dead:
 		_dead_time += delta
 		modulate.a = clampf(1.0 - _dead_time / 1.2, 0.0, 1.0)
+	if sprite:
+		_update_sprite()
 	queue_redraw()
+
+
+## Animation names (first existing one is used), see docs/ART_GUIDE.md.
+func animation_candidates() -> Array:
+	var state := enemy.state_machine.get_current_name()
+	var a := enemy.current_attack
+	match state:
+		&"attack":
+			var id := String(a.id) if a else "attack"
+			match enemy.attack_phase:
+				Enemy.AttackPhase.WINDUP:
+					return [id + "_windup", id, "attack"]
+				Enemy.AttackPhase.RECOVERY:
+					return [id + "_recovery", id, "attack"]
+			return [id, "attack"]
+		&"chase":
+			return ["walk", "idle"]
+		&"dead":
+			return ["dead"]
+		&"hurt", &"stunned":
+			return [String(state), "hurt", "idle"]
+	return ["idle"]
+
+
+func _update_sprite() -> void:
+	sprite.flip_h = enemy.facing < 0
+	var length := 0.0
+	var a := enemy.current_attack
+	if enemy.state_machine.is_in(&"attack") and a:
+		var t := {Enemy.AttackPhase.WINDUP: a.windup, Enemy.AttackPhase.ACTIVE: a.active, Enemy.AttackPhase.RECOVERY: a.recovery}
+		length = float(t.get(enemy.attack_phase, 0.0)) / maxf(enemy.speed_mult, 0.1)
+		if enemy.attack_phase != _phase_seen:
+			_phase_seen = enemy.attack_phase
+			sprite.restart()
+	else:
+		_phase_seen = -1
+	sprite.modulate = Color(1.0, 0.75, 0.7) if enemy.enraged else Color.WHITE
+	sprite.play_first(animation_candidates(), length)
 
 
 func draw_body(_f: float) -> void:
@@ -26,7 +76,8 @@ func draw_body(_f: float) -> void:
 
 func _draw() -> void:
 	var f := float(enemy.facing)
-	draw_body(f)
+	if not (sprite and sprite.visible):
+		draw_body(f)
 	var h := enemy.get_height()
 	var font := ThemeDB.fallback_font
 	var a := enemy.current_attack

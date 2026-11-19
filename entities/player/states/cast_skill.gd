@@ -3,12 +3,15 @@ extends PlayerState
 
 var _timer := 0.0
 var _keep := false
+## The skill being cast (for its animation).
+var skill: SkillData
 
 
 func enter(msg: Dictionary = {}) -> void:
 	AudioManager.play_sfx(&"magic", -2.0)
 	_timer = msg.get("duration", 0.25)
 	_keep = msg.get("keep_velocity", false)
+	skill = msg.get("skill")
 
 
 func physics_update(delta: float) -> void:

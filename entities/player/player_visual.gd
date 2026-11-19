@@ -11,16 +11,71 @@ const PARRY := Color("ffd36b")
 const HURT := Color("ff5a5a")
 const STUN := Color("b38cff")
 
+const WEAPON_NAMES := ["longsword", "sword_shield", "spear", "hammer", "bow", "staff", "great_shield", "gauntlet"]
+
 @onready var player: Player = owner
+## Artist sprites (res://art/sprites/player/), null = draw placeholder shapes.
+var sprite: SpriteAnimator
+var _combo_seen := -1
+
+
+func _ready() -> void:
+	sprite = SpriteAnimator.create("player")
+	if sprite:
+		add_child(sprite)
 
 
 func _process(_delta: float) -> void:
 	# Flicker during i-frames after a hit.
 	visible = not (player.invuln_timer > 0.0 and int(player.invuln_timer * 20.0) % 2 == 0)
+	if sprite:
+		_update_sprite()
 	queue_redraw()
 
 
+## Animation names (first existing one is used), see docs/ART_GUIDE.md.
+func animation_candidates() -> Array:
+	var sm := player.state_machine
+	var state := sm.get_current_name()
+	var w := player.current_weapon()
+	var wname: String = WEAPON_NAMES[clampi(w.weapon_type, 0, 7)] if w else "longsword"
+	match state:
+		&"attack":
+			var n := maxi(player.combo_step, 1)
+			return ["attack_%s_%d" % [wname, n], "attack_%s" % wname, "attack_%d" % n, "attack"]
+		&"castskill":
+			var cast_state = sm.current_state
+			var s: SkillData = cast_state.get("skill") if cast_state else null
+			if s == null:
+				return ["cast"]
+			return ["cast_" + String(s.id), "cast_ultimate" if s.is_ultimate else "cast", "cast"]
+		&"parrywhiff":
+			return ["parry_whiff", "parry"]
+		&"block":
+			return ["block_%s" % wname, "block"]
+		&"idle", &"run", &"jump", &"fall", &"crouch", &"dash", &"parry", &"hurt", &"stunned", &"dead":
+			return [String(state), "idle"] if state != &"dead" else ["dead"]
+	return ["idle"]
+
+
+func _update_sprite() -> void:
+	var length := 0.0
+	if player.state_machine.is_in(&"attack"):
+		length = float(player.state_machine.current_state.get("_duration"))
+		if player.combo_step != _combo_seen:
+			_combo_seen = player.combo_step
+			sprite.restart()
+	else:
+		_combo_seen = -1
+	sprite.flip_h = player.facing < 0
+	sprite.modulate = Color("9cffa0") if player.status_effects.is_poisoned() else Color.WHITE
+	sprite.play_first(animation_candidates(), length)
+
+
 func _draw() -> void:
+	if sprite and sprite.visible:
+		_draw_overlays()
+		return
 	var sm := player.state_machine
 	var f := float(player.facing)
 	var size := Player.CROUCH_SIZE if player.is_crouching else Player.STAND_SIZE
@@ -63,7 +118,14 @@ func _draw() -> void:
 	elif weapon:
 		draw_line(hand, hand + Vector2(f * 10.0, -6.0), BLADE, 2.0)
 
-	# Parry flash
+	_draw_overlays()
+
+
+## Parry flash / stun stars (also drawn over the artist sprites).
+func _draw_overlays() -> void:
+	var sm := player.state_machine
+	var f := float(player.facing)
+	var size := Player.CROUCH_SIZE if player.is_crouching else Player.STAND_SIZE
 	if sm.is_in(&"parry"):
 		var start := -PI / 2.0 if f > 0 else PI / 2.0
 		draw_arc(Vector2(f * 8.0, -size.y / 2.0), 12.0, start, start + PI, 12, PARRY, 2.0)

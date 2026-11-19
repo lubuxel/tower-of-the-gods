@@ -16,6 +16,7 @@ func _run() -> void:
 		shape.shape = rect
 		proj.add_child(shape)
 		proj.color = skill.color
+		proj.sprite_set = "skills/" + String(skill.id)  # art: .../skills/<id>/fly.png
 		proj.length = p("length", 12.0)
 		proj.thickness = p("thickness", 3.0)
 		var vel: Vector2

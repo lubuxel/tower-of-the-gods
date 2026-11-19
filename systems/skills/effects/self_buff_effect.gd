@@ -32,4 +32,6 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	if has_effect_sprite():
+		return
 	draw_arc(Vector2(0, -11), 16, 0, TAU, 24, skill.color, 2.0)

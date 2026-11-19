@@ -225,5 +225,8 @@ static func icon_rect(t: Texture2D, scale: float = 1.0) -> TextureRect:
 
 ## Weapon template -> its icon (ui/common/art/weapon_<type>.png).
 static func weapon_icon(w: WeaponData) -> Texture2D:
+	var custom := ItemUI.art_icon("items", w.id)  # artist icon wins
+	if custom:
+		return custom
 	var names := ["longsword", "sword_shield", "spear", "hammer", "bow", "staff", "great_shield", "gauntlet"]
 	return tex(UI_ART + "weapon_%s.png" % names[clampi(w.weapon_type, 0, names.size() - 1)])

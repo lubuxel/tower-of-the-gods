@@ -476,7 +476,7 @@ func try_cast_skill(slot: int) -> bool:
 	if not skills.cast(slot):
 		return false
 	var dash := s.effect_script and s.effect_script.resource_path.ends_with("dash_strike_effect.gd")
-	state_machine.transition_to(&"castskill", {"duration": s.cast_time, "keep_velocity": dash})
+	state_machine.transition_to(&"castskill", {"duration": s.cast_time, "keep_velocity": dash, "skill": s})
 	return true
 
 

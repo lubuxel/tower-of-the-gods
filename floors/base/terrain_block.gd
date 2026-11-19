@@ -8,7 +8,7 @@ extends StaticBody2D
 	set(v):
 		size = v
 		_rebuild()
-@export var color: Color = Color("4a4060"):
+@export var color: Color = Color("54406e"):
 	set(v):
 		color = v
 		queue_redraw()
@@ -45,10 +45,11 @@ func _draw() -> void:
 	if one_way:
 		_draw_planks()
 		return
-	# stone bricks
-	draw_rect(Rect2(Vector2.ZERO, size), color.darkened(0.35))
-	var bh := 8.0
-	var bw := 16.0
+	# Stone bricks drawn with 2x2 "art pixels" to match the hall background.
+	var base := color.darkened(0.35)
+	draw_rect(Rect2(Vector2.ZERO, size), base)
+	var bh := 12.0
+	var bw := 24.0
 	var r := 0
 	var y := 0.0
 	while y < size.y:
@@ -57,21 +58,32 @@ func _draw() -> void:
 		while x < size.x:
 			var x0 := maxf(x, 0.0)
 			var x1 := minf(x + bw, size.x)
-			if x1 - x0 > 1.0:
-				var v := float(hash(Vector2i(int(x + position.x), r)) % 100) / 100.0 * 0.12 - 0.06
+			if x1 - x0 > 2.0:
+				var v := float(hash(Vector2i(int(x + position.x), r)) % 100) / 100.0 * 0.14 - 0.07
 				var c := color.lightened(v) if v > 0.0 else color.darkened(-v)
-				draw_rect(Rect2(x0 + 0.5, y + 0.5, x1 - x0 - 1.0, h - 1.0), c.darkened(minf(y / 60.0, 0.4)))
+				c = c.darkened(minf(y / 50.0, 0.45))
+				draw_rect(Rect2(x0 + 1, y + 1, x1 - x0 - 2, h - 2), c)
+				if h > 6:
+					draw_rect(Rect2(x0 + 1, y + 1, x1 - x0 - 2, 2), c.lightened(0.12))
 			x += bw
 		y += bh
 		r += 1
-	# lit top edge + a little moss
-	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, 2)), color.lightened(0.3))
-	var mx := 3.0
-	while mx < size.x - 3.0:
-		if hash(Vector2i(int(mx + position.x), 7)) % 3 == 0:
-			draw_rect(Rect2(mx, 0, 4, 2), Color("5f8a4e"))
-			draw_rect(Rect2(mx + 1, -1, 2, 1), Color("7ab060"))
-		mx += 7.0
+	# lit top edge, moss and grass tufts (2px pixels)
+	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, 2)), color.lightened(0.35))
+	var mx := 0.0
+	while mx < size.x:
+		var hsh := hash(Vector2i(int(mx + position.x), 11)) % 100
+		if hsh < 55:
+			draw_rect(Rect2(mx, 0, 2, 2), Color("5c7a3a"))
+		if hsh < 22:
+			var tall := 2.0 + float(hsh % 3) * 2.0
+			draw_rect(Rect2(mx, -tall, 2, tall), Color("9cb848") if hsh % 2 else Color("7a9a3e"))
+			draw_rect(Rect2(mx + 2, -tall + 2, 2, tall - 2), Color("6a8a36"))
+		if hsh > 94 and size.y > 20:  # vine hanging over the edge
+			var vl := 6.0 + float(hsh % 4) * 3.0
+			draw_rect(Rect2(mx, 2, 2, vl), Color("4e7a3a"))
+			draw_rect(Rect2(mx + 2, vl - 2, 2, 2), Color("78a84e"))
+		mx += 2.0
 
 
 func _draw_planks() -> void:

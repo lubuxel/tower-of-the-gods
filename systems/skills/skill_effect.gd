@@ -7,13 +7,29 @@ var caster: Player
 var skill: SkillData
 ## Hurtbox layer this skill hits (16 = enemies).
 var target_mask: int = 16
+## Artist effect (res://art/sprites/skills/<skill id>/effect.png), if any.
+var effect_sprite: SpriteAnimator
 
 
 func activate(p_caster: Player, p_skill: SkillData) -> void:
 	caster = p_caster
 	skill = p_skill
 	global_position = caster.global_position
+	effect_sprite = SpriteAnimator.create("skills/" + String(skill.id))
+	if effect_sprite and effect_sprite.has_anim(&"effect"):
+		effect_sprite.flip_h = caster.facing < 0
+		effect_sprite.centered = true  # effects are drawn around their centre
+		effect_sprite.offset = Vector2.ZERO
+		add_child(effect_sprite)
+		effect_sprite.play_first(["effect"])
+	else:
+		effect_sprite = null
 	_run()
+
+
+## True when the artist's effect replaces the drawn placeholder.
+func has_effect_sprite() -> bool:
+	return effect_sprite != null and effect_sprite.visible
 
 
 func _run() -> void:

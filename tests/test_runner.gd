@@ -1654,3 +1654,42 @@ func test_floor4_flat_ground() -> void:
 		return n is TerrainBlock and not n.one_way and n.size.y < 40.0 and n.position.x > 240.0)
 	check(steps.is_empty(), "floor 4: no steps blocking the goblins (%d)" % steps.size())
 	await _unload_floor(f)
+
+
+# --- Artist sprites ----------------------------------------------------------------
+
+func _strip(path: String, frames: int, cell: int, color: Color) -> void:
+	var img := Image.create(frames * cell, cell, false, Image.FORMAT_RGBA8)
+	img.fill(color)
+	img.save_png(ProjectSettings.globalize_path(path))
+
+
+func test_sprite_sheets() -> void:
+	check(SpriteAnimator.create("does_not_exist") == null, "no folder -> placeholder")
+	var dir := "res://art/sprites/__test__/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	_strip(dir + "idle.png", 4, 32, Color.RED)
+	_strip(dir + "attack_longsword_1.png", 6, 32, Color.BLUE)
+	var a := SpriteAnimator.create("__test__")
+	check(a != null and a.has_anim(&"idle") and a.sprite_frames.get_frame_count(&"idle") == 4, "strip -> 4 frames")
+	check(a.sprite_frames.get_animation_loop(&"idle") and not a.sprite_frames.get_animation_loop(&"attack_longsword_1"), "idle loops, attack plays once")
+	check(a.offset == Vector2(-16, -32), "origin = bottom centre (feet)")
+	add_child(a)
+	check(a.play_first(["attack_spear_1", "attack_longsword_1", "attack"], 0.5) == &"attack_longsword_1", "first existing candidate")
+	check(near(a.speed_scale, (6.0 / 14.0) / 0.5), "attack stretched to the swing time")
+	check(a.play_first(["parry"]) == &"" and not a.visible, "missing anim -> hidden (placeholder drawn)")
+	a.queue_free()
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + f))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(dir))
+	# Player uses the set when present
+	var world := _make_world()
+	var p := _spawn_player(world)
+	await _physics_frames(20)  # land first
+	var v = p.get_node("Visual")
+	check(v.sprite == null, "no art yet -> placeholder shapes")
+	check(v.animation_candidates()[0] == "idle", "idle animation name")
+	p.state_machine.transition_to(&"attack")
+	var names: Array = v.animation_candidates()
+	check(String(names[0]).begins_with("attack_" + v.WEAPON_NAMES[p.current_weapon().weapon_type] + "_") and names.has("attack"), "attack name has weapon + combo step (%s)" % names[0])
+	world.queue_free()

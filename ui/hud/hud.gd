@@ -1,27 +1,46 @@
 class_name HUD
 extends CanvasLayer
-## Player HUD: HP / stamina / mana bars, current weapon, state (debug).
+## Player HUD (art from tools/gen_ingame_art.py): portrait + level, framed
+## HP / stamina / mana / EXP bars, weapon, gold, potions, status effects,
+## skill slots; floor title + objective plates (top right); boss bar; the
+## interact prompt; a key-cap controls bar at the bottom.
 ## Binds itself to whichever player emits EventBus.player_spawned.
 
-@export var show_debug_state: bool = true
+const ART := "res://ui/hud/art/"
+const GOLD := Color("f0c27a")
+const CONTROLS := [
+	["A/D", "HUD_K_MOVE"], ["W", "HUD_K_JUMP"], ["S", "HUD_K_CROUCH"], ["Space", "HUD_K_DASH"],
+	["J", "HUD_K_ATTACK"], ["K", "HUD_K_PARRY"], ["L", "HUD_K_BLOCK"], ["U/I/O/P", "HUD_K_SKILLS"],
+	["Q", "HUD_K_SWAP"], ["E", "HUD_K_USE"], ["R/F", "HUD_K_POTIONS"], ["Tab", "HUD_K_BAG"], ["Esc", "HUD_K_MENU"],
+]
+
+@export var show_debug_state: bool = false
 @export var show_controls_hint: bool = true
 
 var _player: Player
-var _hp_bar: ProgressBar
-var _st_bar: ProgressBar
-var _mp_bar: ProgressBar
-var _xp_bar: ProgressBar
+var _hp_bar: HudBar
+var _st_bar: HudBar
+var _mp_bar: HudBar
+var _xp_bar: HudBar
+var _level_label: Label
 var _weapon_label: Label
+var _weapon_icon: TextureRect
 var _state_label: Label
 var _prompt: Label
 var _floor_label: Label
+var _floor_plate: PanelContainer
 var _objective_label: Label
+var _objective_plate: PanelContainer
 var _gold_label: Label
+var _hp_potions: Label
+var _mp_potions: Label
+var _money_row: HBoxContainer
 var _skill_bar: SkillBar
 var _status_label: Label
 var _boss_box: VBoxContainer
 var _boss_name: Label
-var _boss_bar: ProgressBar
+var _boss_bar: HudBar
+var _portrait_box: Control
 
 
 func _ready() -> void:
@@ -52,28 +71,28 @@ func _process(_delta: float) -> void:
 	if show_debug_state:
 		_state_label.text = String(_player.state_machine.get_current_name())
 	var floor := get_tree().get_first_node_in_group(&"floor") as BaseFloor
-	_floor_label.visible = floor != null
-	_objective_label.visible = floor != null
+	_floor_plate.visible = floor != null
+	_objective_plate.visible = floor != null
 	if floor:
 		_floor_label.text = floor.get_floor_title()
 		var text := floor.get_objective_text()
 		if floor.phase == BaseFloor.Phase.CHALLENGE:
 			var t := floor.get_elapsed()
-			text = "%d:%02d\n" % [int(t) / 60, int(t) % 60] + text
+			text = "%d:%02d   " % [int(t) / 60, int(t) % 60] + text
 		_objective_label.text = text
 	var c := GameState.character
-	_gold_label.visible = c != null
-	_xp_bar.get_parent().visible = c != null
+	_money_row.visible = c != null
+	_xp_bar.visible = c != null
+	_level_label.get_parent().visible = c != null
 	if c:
 		var need := CharacterData.exp_to_next(c.level)
 		_xp_bar.max_value = need
 		_xp_bar.value = c.exp
-		(_xp_bar.get_parent().get_child(0) as Label).text = tr("HUD_LEVEL") % c.level
 		_xp_bar.get_node("Text").text = "%d / %d EXP" % [c.exp, need]
-		var potions := ""
-		for p: ConsumableData in DataRegistry.consumables():
-			potions += "   %s %d [%s]" % [tr(p.display_name_key + "_SHORT"), c.consumable_count(p.id), InputManager.key_label(p.action)]
-		_gold_label.text = tr("HUD_GOLD") % c.gold + potions
+		_level_label.text = tr("HUD_LEVEL") % c.level
+		_gold_label.text = tr("HUD_GOLD") % c.gold
+		_hp_potions.text = "%s %d [%s]" % [tr("ITEM_HP_POTION_SHORT"), c.consumable_count(&"hp_potion"), InputManager.key_label(&"potion_hp")]
+		_mp_potions.text = "%s %d [%s]" % [tr("ITEM_MANA_POTION_SHORT"), c.consumable_count(&"mana_potion"), InputManager.key_label(&"potion_mana")]
 	_update_boss_bar()
 	var effects := PackedStringArray()
 	for e in _player.status_effects.get_active():
@@ -98,9 +117,10 @@ func _update_boss_bar() -> void:
 		_boss_name.text = tr(boss.display_name_key) + (" — " + tr("BOSS_ENRAGED") if boss.enraged else "")
 		_boss_bar.max_value = boss.health.max_value
 		_boss_bar.value = boss.health.value
+		_boss_bar.get_node("Text").text = "%d / %d" % [ceili(boss.health.value), ceili(boss.health.max_value)]
 
 
-func _bind_bar(bar: ProgressBar, pool: PoolComponent) -> void:
+func _bind_bar(bar: HudBar, pool: PoolComponent) -> void:
 	# Bound method (not a lambda) so it disconnects when the HUD is freed.
 	var update := _on_pool_changed.bind(bar)
 	if not pool.changed.is_connected(update):
@@ -108,7 +128,7 @@ func _bind_bar(bar: ProgressBar, pool: PoolComponent) -> void:
 	update.call(pool.value, pool.max_value)
 
 
-func _on_pool_changed(value: float, max_value: float, bar: ProgressBar) -> void:
+func _on_pool_changed(value: float, max_value: float, bar: HudBar) -> void:
 	bar.max_value = max_value
 	bar.value = value
 	bar.get_node("Text").text = "%d / %d" % [mini(ceili(value), ceili(max_value)), ceili(max_value)]
@@ -116,109 +136,202 @@ func _on_pool_changed(value: float, max_value: float, bar: ProgressBar) -> void:
 
 func _on_weapon_changed(weapon: WeaponData) -> void:
 	_weapon_label.text = tr(weapon.display_name_key) if weapon else ""
+	_weapon_icon.texture = MenuTheme.weapon_icon(weapon) if weapon else null
 
+
+# --- Build ------------------------------------------------------------------------
 
 func _build() -> void:
-	var root := MarginContainer.new()
+	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "top", "right", "bottom"]:
-		root.add_theme_constant_override("margin_" + side, 8)
 	add_child(root)
 
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 2)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(box)
-	_hp_bar = _make_bar(box, "STAT_HP", Color("e04848"))
-	_st_bar = _make_bar(box, "STAT_STAMINA", Color("5ccf6a"))
-	_mp_bar = _make_bar(box, "STAT_MANA", Color("4a8cff"))
-	_xp_bar = _make_bar(box, "", Color("8fd0ff"))
-	_xp_bar.custom_minimum_size.y = 5
-	_weapon_label = _make_label(box, 9, Color("ffd36b"))
-	_state_label = _make_label(box, 8, Color(1, 1, 1, 0.5))
-	_state_label.visible = show_debug_state
-	_status_label = _make_label(box, 8, Color("7aff6a"))
-	_gold_label = _make_label(box, 8, Color("ffd36b"))
-	_skill_bar = SkillBar.new()
-	box.add_child(_skill_bar)
+	# Portrait + level plate
+	_portrait_box = Control.new()
+	_portrait_box.position = Vector2(4, 3)
+	root.add_child(_portrait_box)
+	var portrait := _tex_rect(ART + "portrait.png", _portrait_box)
+	var lv_plate := PanelContainer.new()
+	lv_plate.add_theme_stylebox_override(&"panel", _slice(ART + "plate_small.png", 5, 3, 5, 3, 6, 0))
+	lv_plate.position = Vector2(6, 40)
+	lv_plate.custom_minimum_size = Vector2(32, 11)
+	_portrait_box.add_child(lv_plate)
+	_level_label = _make_label(lv_plate, 7, GOLD)
+	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	portrait.position = Vector2.ZERO
 
+	# Bars with icons
+	var bars := VBoxContainer.new()
+	bars.add_theme_constant_override(&"separation", 2)
+	bars.position = Vector2(52, 5)
+	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bars)
+	_hp_bar = _icon_bar(bars, "icon_heart.png", "hp")
+	_st_bar = _icon_bar(bars, "icon_bolt.png", "st")
+	_mp_bar = _icon_bar(bars, "icon_gem.png", "mp")
+	_xp_bar = HudBar.new().setup("xp", Vector2(132, 11))
+	_xp_bar.position = Vector2(4, 54)
+	root.add_child(_xp_bar)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", 2)
+	col.position = Vector2(6, 68)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(col)
+	var weapon_row := _hbox(col, 3)
+	_weapon_icon = TextureRect.new()
+	_weapon_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_weapon_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_weapon_icon.custom_minimum_size = Vector2(16, 16)
+	weapon_row.add_child(_weapon_icon)
+	_weapon_label = _make_label(weapon_row, 9, Color("f2e6cf"))
+	_money_row = _hbox(col, 3)
+	_tex_rect(ART + "icon_coin.png", _money_row).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gold_label = _make_label(_money_row, 8, GOLD)
+	_spacer(_money_row, 4)
+	_tex_rect(ART + "icon_potion_hp.png", _money_row).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_hp_potions = _make_label(_money_row, 8, Color("ff9a9a"))
+	_spacer(_money_row, 4)
+	_tex_rect(ART + "icon_potion_mp.png", _money_row).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_mp_potions = _make_label(_money_row, 8, Color("9ab8ff"))
+	_status_label = _make_label(col, 8, Color("7aff6a"))
+	_state_label = _make_label(col, 8, Color(1, 1, 1, 0.5))
+	_state_label.visible = show_debug_state
+	_skill_bar = SkillBar.new()
+	col.add_child(_skill_bar)
+
+	# Floor title + objective plates (top right)
 	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_SHRINK_END
-	right.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	right.add_theme_constant_override(&"separation", 3)
+	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right.offset_right = -6
+	right.offset_left = -6
+	right.offset_top = 4
+	right.alignment = BoxContainer.ALIGNMENT_BEGIN
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(right)
-	_floor_label = _make_label(right, 10, Color("ffd36b"))
-	_floor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_objective_label = _make_label(right, 8, Color.WHITE)
-	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_floor_plate = _plate(right)
+	_floor_label = _make_label(_floor_plate, 11, GOLD)
+	_floor_label.add_theme_font_override(&"font", MenuTheme.FONT)
+	_floor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_objective_plate = _plate(right)
+	var obj_row := _hbox(_objective_plate, 4)
+	_tex_rect(ART + "icon_diamond.png", obj_row).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_objective_label = _make_label(obj_row, 8, Color("f2e6cf"))
+	_floor_plate.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_objective_plate.size_flags_horizontal = Control.SIZE_SHRINK_END
 
+	# Boss bar (top centre)
 	_boss_box = VBoxContainer.new()
-	_boss_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_boss_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_boss_box.add_theme_constant_override(&"separation", 0)
+	_boss_box.position = Vector2(200, 64)
+	_boss_box.size = Vector2(240, 24)
 	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_box.visible = false
 	root.add_child(_boss_box)
-	var top_gap := Control.new()
-	top_gap.custom_minimum_size.y = 2
-	_boss_box.add_child(top_gap)
-	_boss_name = _make_label(_boss_box, 10, Color("ff9f7a"))
+	_boss_name = _make_label(_boss_box, 10, Color("ffb08a"))
+	_boss_name.add_theme_font_override(&"font", MenuTheme.FONT)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_bar = ProgressBar.new()
-	_boss_bar.custom_minimum_size = Vector2(260, 7)
-	_boss_bar.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("c0303a")
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.6)
-	_boss_bar.add_theme_stylebox_override(&"fill", fill)
-	_boss_bar.add_theme_stylebox_override(&"background", bg)
+	_boss_bar = HudBar.new().setup("boss", Vector2(240, 12))
 	_boss_box.add_child(_boss_bar)
 
-	_prompt = _make_label(root, 10, Color("ffd36b"))
-	_prompt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_prompt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_prompt.position.y = 40
+	# Interact prompt
+	_prompt = _make_label(root, 10, GOLD)
+	_prompt.position = Vector2(0, 228)
+	_prompt.size = Vector2(640, 16)
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.visible = false
 
 	if show_controls_hint:
-		var hint := _make_label(root, 8, Color(1, 1, 1, 0.55))
-		hint.text = "HUD_CONTROLS_HINT"
-		hint.size_flags_vertical = Control.SIZE_SHRINK_END
-		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_build_controls(root)
 
 
-func _make_bar(parent: Control, label_key: String, color: Color) -> ProgressBar:
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(row)
-	var label := _make_label(row, 8, Color.WHITE)
-	label.text = label_key
-	label.custom_minimum_size.x = 44
-	var bar := ProgressBar.new()
-	bar.custom_minimum_size = Vector2(100, 9)
-	bar.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.55)
-	bar.add_theme_stylebox_override(&"fill", fill)
-	bar.add_theme_stylebox_override(&"background", bg)
+func _build_controls(root: Control) -> void:
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override(&"panel", _slice(ART + "bar_long.png", 10, 6, 10, 6, 12, 2))
+	bar.position = Vector2(4, 342)
+	bar.custom_minimum_size = Vector2(632, 16)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bar)
+	var row := _hbox(bar, 7)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var cap := _slice(ART + "keycap.png", 3, 3, 3, 3, 3, 0)
+	for entry in CONTROLS:
+		var item := _hbox(row, 2)
+		var key := PanelContainer.new()
+		key.add_theme_stylebox_override(&"panel", cap)
+		key.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		item.add_child(key)
+		var k := _make_label(key, 7, GOLD)
+		k.text = entry[0]
+		var l := _make_label(item, 7, Color("e8dcc6"))
+		l.text = entry[1]
+
+
+func _icon_bar(parent: Control, icon_file: String, kind: String) -> HudBar:
+	var row := _hbox(parent, 2)
+	_tex_rect(ART + icon_file, row).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bar := HudBar.new().setup(kind, Vector2(118, 12))
 	row.add_child(bar)
-	var text := _make_label(bar, 7, Color.WHITE)
-	text.name = "Text"
-	text.set_anchors_preset(Control.PRESET_FULL_RECT)
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return bar
 
 
-func _make_label(parent: Control, font_size: int, color: Color) -> Label:
+func _plate(parent: Control) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override(&"panel", _slice("res://ui/main_menu/art/button.png", 21, 12, 21, 12, 16, 2, 7))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	return p
+
+
+func _slice(path: String, ml: int, mt: int, mr: int, mb: int, content_h: int, content_v: int, expand: int = 0) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = load(path)
+	sb.texture_margin_left = ml
+	sb.texture_margin_top = mt
+	sb.texture_margin_right = mr
+	sb.texture_margin_bottom = mb
+	sb.content_margin_left = content_h
+	sb.content_margin_right = content_h
+	sb.content_margin_top = content_v
+	sb.content_margin_bottom = content_v
+	sb.set_expand_margin_all(expand)
+	return sb
+
+
+func _tex_rect(path: String, parent: Node) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = load(path)
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
+
+
+func _hbox(parent: Node, sep: int) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override(&"separation", sep)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(h)
+	return h
+
+
+func _spacer(parent: Node, w: float) -> void:
+	var c := Control.new()
+	c.custom_minimum_size.x = w
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(c)
+
+
+func _make_label(parent: Node, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.add_theme_font_size_override(&"font_size", font_size)
 	label.add_theme_color_override(&"font_color", color)
-	label.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	label.add_theme_constant_override(&"outline_size", 2)
+	label.add_theme_color_override(&"font_outline_color", Color(0.04, 0.02, 0.08))
+	label.add_theme_constant_override(&"outline_size", 3)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(label)
 	return label

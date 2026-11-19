@@ -65,6 +65,10 @@ LineEdit bật bộ gõ hệ điều hành (ibus/Unikey), và trên Linux sau đ
 - **Giao diện menu dùng chung**: `ui/common/menu_theme.gd` (nền tháp, tiêu đề vàng có hoa văn, khung panel, nút phát
   sáng, nút chọn, thẻ vũ khí); hình khung/icon vẽ bằng `tools/gen_ui_art.py` → `ui/common/art/`. Màn chọn nhân vật và
   tạo nhân vật dùng bộ này; màn mới chỉ cần gọi `MenuTheme.*`.
+- **Hình của bạn**: đặt sprite/icon vào `art/` là game tự dùng (`entities/common/sprite_animator.gd`), thiếu thì dùng
+  hình tạm. Danh sách đầy đủ mọi animation / kỹ năng / quái / icon kèm ảnh minh họa: `docs/ART_GUIDE.md`
+  (tạo lại bằng `tests/art_reference.tscn` + `tools/gen_art_guide.py`).
+- **HUD + nền lâu đài trong màn chơi**: `tools/gen_ingame_art.py` → `ui/hud/art/`, `floors/base/art/hall.png`.
 - **Âm thanh**: `tools/gen_audio.py` tự tổng hợp 25 hiệu ứng (`audio/sfx/`) và 4 bản nhạc 8-bit (`audio/music/`,
   menu / lửa trại / đánh thường / boss), không dùng file tải về. `autoload/audio_manager.gd` phát âm thanh, phần lớn
   qua tín hiệu EventBus; âm lượng Nhạc / Hiệu ứng chỉnh ở Cài đặt và menu tạm dừng.
