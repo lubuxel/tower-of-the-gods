@@ -1504,3 +1504,45 @@ func test_floor_gold_reward() -> void:
 	await _physics_frames(5)
 	check(f.phase == BaseFloor.Phase.RESULTS and c.gold >= g + 7 and c.gold <= g + 23, "floor reward gold (%d)" % (c.gold - g))
 	await _unload_floor(f)
+
+
+# --- Projectiles vs walls (regression) ----------------------------------------
+
+func test_projectiles_stop_at_walls() -> void:
+	var world := _make_world()
+	var wall := TerrainBlock.new()
+	wall.size = Vector2(16, 200)
+	wall.position = Vector2(200, -200)
+	world.add_child(wall)
+	await get_tree().physics_frame
+	for start_x in [0.0, 194.0]:  # far away, and fired right next to the wall
+		for name in ["arrow", "poison_arrow", "magic_bolt", "goblin_arrow", "arcane_orb", "acid_glob", "shockwave"]:
+			var p: Projectile = load("res://entities/projectiles/%s.tscn" % name).instantiate()
+			p.setup(null, DamageInfo.create(1.0, null), Vector2(360, 0), 0.0, 99, 8)
+			p.position = Vector2(start_x, 0.0 if name == "shockwave" else -12.0)
+			world.add_child(p)
+			var passed := false
+			for i in 60:
+				await get_tree().physics_frame
+				if not is_instance_valid(p):
+					break
+				if p.position.x > 216.0:
+					passed = true
+					break
+			check(not passed and not is_instance_valid(p), "%s from x=%d stops at the wall" % [name, start_x])
+			if is_instance_valid(p):
+				p.queue_free()
+	# Hitting a target behind the wall must not happen either
+	var target := _add(load("res://entities/enemies/training_dummy/training_dummy.tscn").instantiate()) as Node2D
+	target.reparent(world)
+	target.global_position = Vector2(260, 0)
+	await _physics_frames(2)
+	var hp := Components.find(target, HealthComponent) as HealthComponent
+	var hp0 := hp.value
+	var shot: Projectile = load("res://entities/projectiles/arrow.tscn").instantiate()
+	shot.setup(null, DamageInfo.create(5.0, null), Vector2(360, 0), 0.0, 1, 16)
+	shot.position = Vector2(100, -12)
+	world.add_child(shot)
+	await _physics_frames(40)
+	check(near(hp.value, hp0), "no damage through the wall")
+	world.queue_free()

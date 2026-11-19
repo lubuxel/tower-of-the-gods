@@ -22,7 +22,9 @@ var _already_hit: Array[HurtboxComponent] = []
 func _ready() -> void:
 	if source == null:
 		source = owner
-	monitorable = false
+	# Keep monitorable on: in Godot 4.7 an Area2D with monitorable = false no
+	# longer detects static bodies, so projectiles flew through walls. Hitboxes
+	# sit on layer 0, so nothing detects them anyway.
 	area_entered.connect(_on_area_entered)
 	set_active(active_on_start)
 
