@@ -20,11 +20,19 @@ func activate(p_caster: Player, p_skill: SkillData) -> void:
 		effect_sprite.flip_h = caster.facing < 0
 		effect_sprite.centered = true  # effects are drawn around their centre
 		effect_sprite.offset = Vector2.ZERO
+		var tex := effect_sprite.sprite_frames.get_frame_texture(&"effect", 0)
+		effect_sprite.position.y = _effect_anchor_y(tex.get_height() if tex else 0.0)
 		add_child(effect_sprite)
 		effect_sprite.play_first(["effect"])
 	else:
 		effect_sprite = null
 	_run()
+
+
+## Vertical place of the effect image (node origin = caster's feet unless
+## the effect moves itself). Default: centred on the body.
+func _effect_anchor_y(_height: float) -> float:
+	return -13.0
 
 
 ## True when the artist's effect replaces the drawn placeholder.

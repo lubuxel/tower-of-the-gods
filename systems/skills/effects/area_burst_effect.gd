@@ -16,8 +16,16 @@ func _run() -> void:
 	hit_circle(global_position, _radius, p("damage_mult", 1.5), p("knockback", 160.0))
 
 
+## Area images stand on the ground (this node sits 10 px above the feet).
+func _effect_anchor_y(height: float) -> float:
+	return 10.0 - height / 2.0
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	if has_effect_sprite():
+		var t := clampf((_time - float(p("delay", 0.0))) / SHOW, 0.0, 1.0)
+		effect_sprite.modulate.a = 1.0 - t * t
 	queue_redraw()
 	if _time > SHOW + float(p("delay", 0.0)):
 		queue_free()

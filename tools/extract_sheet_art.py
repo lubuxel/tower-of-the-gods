@@ -19,10 +19,15 @@ os.makedirs(PREVIEW, exist_ok=True)
 SHEET = np.asarray(Image.open(SRC).convert("RGB")).astype(int)
 
 
-def cutout(box, t_step=16, t_bg=62):
-    """RGBA crop with the dark panel background made transparent."""
+def cutout(box, t_step=16, t_bg=62, img=None, hole=None):
+    """RGBA crop with the dark panel background made transparent.
+    `hole`: a box (sheet coords) to blank first (e.g. a skill icon)."""
     x0, y0, x1, y1 = box
-    a = SHEET[y0:y1, x0:x1]
+    a = (SHEET if img is None else img)[y0:y1, x0:x1].copy()
+    if hole:
+        hx0, hy0, hx1, hy1 = hole
+        ref0 = np.median(a[[0, -1]].reshape(-1, 3), axis=0)
+        a[max(hy0 - y0, 0):max(hy1 - y0, 0), max(hx0 - x0, 0):max(hx1 - x0, 0)] = ref0
     h, w, _ = a.shape
     bg = np.zeros((h, w), bool)
     border = [(0, x) for x in range(w)] + [(h - 1, x) for x in range(w)] + [(y, 0) for y in range(h)] + [(y, w - 1) for y in range(h)]
@@ -358,4 +363,79 @@ def run():
     print("extracted", len(previews), "items")
 
 
+# ----------------------------------------------------------------------------- skills sheet
+# art/source/skills_sheet.png: 22 cells, each with an icon (top left) and an
+# effect. Mapped onto the game's skills by meaning.
+SKILLS_SRC = os.path.join(ROOT, "art/source/skills_sheet.png")
+# their name: (icon box, effect box, [game skill ids], kind, size)
+#   kind: effect_ground (area, bottom on the ground), effect_body (aura /
+#   dash, centred on the body), fly (one projectile; biggest piece used)
+SKILL_CELLS = {
+    "agi_haste": ((101, 51, 125, 75), (103, 60, 198, 100), ["agi_haste"], "effect_body", 52),
+    "dash_strike": ((211, 51, 236, 75), (213, 60, 308, 100), ["agi_slash"], "effect_body", 70),
+    "shadow_step": ((323, 51, 347, 75), (323, 60, 411, 100), ["shadow_step"], "effect_body", 56),
+    "multi_arrow": ((211, 138, 238, 163), (213, 145, 308, 185), ["wind_blades"], "fly", 20),
+    "magic_bolt": ((321, 138, 348, 163), (323, 145, 411, 185), ["int_bolt"], "fly", 22),
+    "knife_throw": ((424, 138, 451, 163), (425, 145, 516, 185), ["agi_knives"], "fly", 18),
+    "earth_quake": ((101, 222, 125, 247), (100, 225, 178, 276), ["earth_quake"], "effect_ground", 112),
+    "war_judgment": ((190, 222, 214, 247), (190, 225, 268, 276), ["war_judgment"], "effect_ground", 104),
+    "frost_ring": ((277, 222, 304, 247), (278, 225, 356, 276), ["int_frost"], "effect_ground", 112),
+    "flame_wave": ((362, 222, 389, 247), (363, 225, 441, 276), ["blood_rite"], "effect_ground", 92),
+    "shockwave": ((448, 222, 476, 247), (450, 225, 516, 276), ["str_slam"], "effect_ground", 80),
+    "chaos_rift": ((211, 312, 238, 336), (213, 315, 313, 351), ["chaos_rift"], "effect_ground", 96),
+    "warrior_rage": ((102, 386, 130, 411), (100, 387, 201, 428), ["war_cry", "str_roar"], "effect_body", 56),
+    "stone_skin": ((212, 386, 240, 411), (213, 387, 313, 428), ["earth_skin", "str_iron"], "effect_body", 48),
+    "regen": ((322, 386, 350, 411), (323, 387, 413, 428), ["int_heal"], "effect_body", 52),
+    "death_reaper": ((102, 462, 132, 486), (398, 462, 516, 508), ["death_reaper"], "effect_body", 80),
+}
+
+
+def run_skills():
+    if not os.path.exists(SKILLS_SRC):
+        return
+    img = np.asarray(Image.open(SKILLS_SRC).convert("RGB")).astype(int)
+    previews = []
+    for name, (ibox, ebox, ids, kind, size) in SKILL_CELLS.items():
+        # icon: the framed square, 20x20
+        icon = Image.fromarray(img[ibox[1]:ibox[3], ibox[0]:ibox[2]].astype(np.uint8), "RGB").resize((20, 20), Image.LANCZOS)
+        # effect: background removed, icon blanked
+        cut = cutout(ebox, t_step=26, t_bg=100, img=img)
+        # blank the icon square (it sits inside the effect box)
+        hx0, hy0 = ibox[0] - 3 - ebox[0], ibox[1] - 3 - ebox[1]
+        hx1, hy1 = ibox[2] + 3 - ebox[0], ibox[3] + 3 - ebox[1]
+        cut[max(hy0, 0):max(hy1, 0), max(hx0, 0):max(hx1, 0), 3] = 0
+        # leftover panel shadows: very dark pixels are not part of the effect
+        dark = cut[..., :3].max(axis=2) < (80 if name == "flame_wave" else 52)
+        cut[dark, 3] = 0
+        if kind == "fly":
+            parts = split_components(cut, min_px=20)
+            cut = max(parts, key=lambda a: (a[..., 3] > 0).sum()) if parts else cut
+        f = trim(cut)
+        f = scale(f, size / f.shape[1])
+        cell = (f.shape[1], f.shape[0])  # exact size, so ground effects touch the ground
+        strip_img = strip([f], cell, anchor="centre")
+        for sid in ids:
+            os.makedirs(os.path.join(ART, "icons/skills"), exist_ok=True)
+            icon.save(os.path.join(ART, "icons/skills", sid + ".png"))
+            if name == "death_reaper":
+                continue  # the first sheet's slash wave is cleaner: keep it
+            save(strip_img, f"sprites/skills/{sid}/{'fly' if kind == 'fly' else 'effect'}.png", cell, (cell[0] // 2, cell[1] // 2))
+        previews.append((name + " -> " + ",".join(ids), strip_img, icon))
+    W = 900
+    from PIL import ImageDraw
+    sheet = Image.new("RGBA", (W, 60 * len(previews) + 10), (40, 120, 60, 255))
+    d = ImageDraw.Draw(sheet)
+    for i, (label, eff, icon) in enumerate(previews):
+        y = 6 + i * 60
+        sheet.paste(icon.resize((40, 40), Image.NEAREST), (4, y))
+        e = eff.resize((eff.width * 2, eff.height * 2), Image.NEAREST)
+        if e.height > 56:
+            e = e.resize((int(e.width * 56 / e.height), 56), Image.NEAREST)
+        sheet.alpha_composite(e, (60, y))
+        d.text((320, y + 20), label, fill=(255, 255, 255, 255))
+    sheet.save(os.path.join(PREVIEW, "skills_preview.png"))
+    print("skills:", len(previews))
+
+
 run()
+run_skills()
