@@ -17,6 +17,7 @@ var _content: VBoxContainer
 var _back: Button
 var _next: Button
 var _info: Label
+var _name_edit: LineEdit
 
 
 func _ready() -> void:
@@ -45,6 +46,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show_step(step: Step) -> void:
+	_name_edit = null
+	InputManager.disable_text_input()
 	_step = step
 	UIKit.clear(_content)
 	_step_label.text = tr("CC_STEP") % [int(step) + 1, Step.size()]
@@ -61,7 +64,6 @@ func _show_step(step: Step) -> void:
 
 func _update_next() -> void:
 	match _step:
-		Step.IDENTITY: _next.disabled = _char.name.strip_edges().is_empty()
 		Step.ROLL: _next.disabled = not _char.is_rolled() or _rolling
 		Step.WEAPON: _next.disabled = _char.weapon_ids.is_empty()
 		_: _next.disabled = false
@@ -76,6 +78,8 @@ func _on_back() -> void:
 
 
 func _on_next() -> void:
+	if _step == Step.IDENTITY:
+		_commit_name()
 	if _step == Step.WEAPON:
 		GameState.start_run(_char)
 	else:
@@ -87,14 +91,18 @@ func _on_next() -> void:
 func _build_identity() -> void:
 	_title.text = "CC_IDENTITY_TITLE"
 	UIKit.label("CC_NAME", 9, UIKit.TEXT_DIM, _content)
-	var name_edit := LineEdit.new()
-	name_edit.text = _char.name
-	name_edit.max_length = 16
-	name_edit.add_theme_font_size_override(&"font_size", 10)
-	name_edit.text_changed.connect(func(t: String) -> void:
-		_char.name = t.strip_edges()
-		_update_next())
-	_content.add_child(name_edit)
+	# The name is read when pressing Next (not from text_changed), so it works
+	# with input methods like ibus/Unikey that compose text before committing.
+	_name_edit = LineEdit.new()
+	_name_edit.text = _char.name
+	_name_edit.max_length = 16
+	_name_edit.placeholder_text = tr("CC_DEFAULT_NAME")
+	_name_edit.add_theme_font_size_override(&"font_size", 10)
+	_name_edit.text_submitted.connect(func(_t: String) -> void: _on_next())
+	_name_edit.focus_exited.connect(func() -> void:
+		_commit_name()
+		DisplayServer.window_set_ime_active(false))
+	_content.add_child(_name_edit)
 
 	UIKit.label("CC_DIFFICULTY", 9, UIKit.TEXT_DIM, _content)
 	var row := UIKit.hbox(_content, 4)
@@ -110,7 +118,15 @@ func _build_identity() -> void:
 	var warn := UIKit.label("CC_DIFFICULTY_LOCKED", 8, UIKit.DANGER, _content)
 	warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_select_difficulty(_char.get_difficulty())
-	name_edit.grab_focus.call_deferred()
+	_next.grab_focus.call_deferred()
+
+
+## Takes the typed name; an empty name falls back to the default one.
+func _commit_name() -> void:
+	if _name_edit == null:
+		return
+	var typed := _name_edit.text.strip_edges()
+	_char.name = typed if not typed.is_empty() else tr("CC_DEFAULT_NAME")
 
 
 func _select_difficulty(d: DifficultyData) -> void:

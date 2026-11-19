@@ -25,6 +25,7 @@ func continue_slot(slot: int) -> void:
 	if c == null:
 		return
 	character = c
+	InputManager.disable_text_input()
 	if c.is_complete():
 		get_tree().change_scene_to_file(RUN_SCENE)
 	else:
@@ -41,6 +42,7 @@ func create_in_slot(slot: int) -> void:
 func start_run(c: CharacterData) -> void:
 	character = c
 	save()
+	InputManager.disable_text_input()
 	get_tree().change_scene_to_file(RUN_SCENE)
 
 

@@ -47,6 +47,16 @@ func register_defaults() -> void:
 			InputMap.action_add_event(action, _make_event(binding))
 
 
+## Turns off the OS input method (IME, e.g. ibus/Unikey for Vietnamese) and
+## drops UI focus. A text field turns the IME on; if it stays on, the IME
+## swallows gameplay keys. Call when leaving any screen with a text field.
+func disable_text_input() -> void:
+	DisplayServer.window_set_ime_active(false)
+	var vp := get_viewport()
+	if vp:
+		vp.gui_release_focus()
+
+
 ## 8-direction vector from the movement actions (used for dash aiming).
 func get_aim_direction() -> Vector2:
 	return Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")

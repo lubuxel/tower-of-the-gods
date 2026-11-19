@@ -497,3 +497,25 @@ func test_player_from_character() -> void:
 	check(near(p.stats.get_stat(Stat.MOVE_SPEED), 152.0), "AGI 6 -> move speed 152")
 	check(near(p.health.max_value, 110.0) and near(p.health.value, 110.0), "STR 1 -> 110 hp, full")
 	world.queue_free()
+
+
+func test_creation_name_field() -> void:
+	GameState.character = null
+	GameState.pending_slot = 0
+	var cc: Node = load("res://ui/character_creation/character_creation.tscn").instantiate()
+	add_child(cc)
+	await get_tree().process_frame
+	var next: Button = cc.get("_next")
+	var edit: LineEdit = cc.get("_name_edit")
+	edit.text = ""  # no signal, like text still in an IME composition
+	check(not next.disabled, "Next enabled even with empty name")
+	edit.text = "Trúc"  # typed without text_changed firing
+	next.pressed.emit()
+	var c: CharacterData = cc.get("_char")
+	check(c.name == "Trúc", "typed name is read when pressing Next")
+	cc.call("_show_step", 0)
+	cc.get("_name_edit").text = "   "
+	next.pressed.emit()
+	check(c.name == tr("CC_DEFAULT_NAME"), "blank name falls back to default")
+	cc.queue_free()
+	GameState.pending_slot = -1

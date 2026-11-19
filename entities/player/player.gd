@@ -79,6 +79,7 @@ var _guard_broken: bool = false
 
 func _ready() -> void:
 	add_to_group(&"player")
+	InputManager.disable_text_input()  # make sure no IME is eating keys
 	# Unique shapes so crouching / weapon swaps don't affect other instances.
 	_body_shape.shape = RectangleShape2D.new()
 	_hurt_shape.shape = RectangleShape2D.new()
