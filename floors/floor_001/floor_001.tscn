@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_archer.tscn" id="archer"]
 [ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_mage.tscn" id="mage"]
 [ext_resource type="PackedScene" path="res://entities/enemies/lizard/lizard_king.tscn" id="lizard"]
+[ext_resource type="Script" path="res://entities/interactables/chest/chest.gd" id="chest"]
 
 [node name="Floor001" instance=ExtResource("base")]
 room_size = Vector2(2600, 360)
@@ -158,6 +159,10 @@ burst_spread_deg = 14.0
 offset = Vector2(320, 0)
 direction = Vector2(-1, 0)
 heights = Array[float]([-5.0, -17.0])
+
+[node name="Chest0" type="Area2D" parent="."]
+script = ExtResource("chest")
+position = Vector2(1790, 240)
 
 [node name="ExitPortal" type="Area2D" parent="."]
 script = ExtResource("exit")

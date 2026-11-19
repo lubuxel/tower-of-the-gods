@@ -7,6 +7,7 @@ extends Node
 ##   Left stick / D-pad: move & aim dash   A: jump    B: dash    X: attack
 ##   Y: interact   LB: parry   LT: block   RB: skill 1   RT: ultimate
 ##   D-pad left/right: skill 2/3   Back: inventory   Start: pause   R3: swap weapon
+##   L3: HP potion   Share/Misc: mana potion
 
 const JOY_DEADZONE := 0.35
 
@@ -31,6 +32,8 @@ const DEFAULT_BINDINGS := {
 	&"interact":    [["key", KEY_E], ["joy_btn", JOY_BUTTON_Y]],
 	&"inventory":   [["key", KEY_TAB], ["joy_btn", JOY_BUTTON_BACK]],
 	&"pause":       [["key", KEY_ESCAPE], ["joy_btn", JOY_BUTTON_START]],
+	&"potion_hp":   [["key", KEY_R], ["joy_btn", JOY_BUTTON_LEFT_STICK]],
+	&"potion_mana": [["key", KEY_F], ["joy_btn", JOY_BUTTON_MISC1]],
 }
 
 
@@ -55,6 +58,16 @@ func disable_text_input() -> void:
 	var vp := get_viewport()
 	if vp:
 		vp.gui_release_focus()
+
+
+## Name of the first keyboard key bound to an action ("R", "Tab"...).
+func key_label(action: StringName) -> String:
+	if not InputMap.has_action(action):
+		return "?"
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey:
+			return OS.get_keycode_string((e as InputEventKey).physical_keycode)
+	return "?"
 
 
 ## 8-direction vector from the movement actions (used for dash aiming).

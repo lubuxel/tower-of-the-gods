@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RarityData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/rarity_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rare"
+order = 2
+name_key = "RARITY_ITEM_RARE"
+color = Color(0.29, 0.659, 1.0, 1)
+stat_mult = 1.35
+affix_count = 2
+weight = 18.0
+luck_factor = 0.06
+price_mult = 2.0

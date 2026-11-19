@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/item_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"lucky_charm"
+display_name_key = "ITEM_LUCKY_CHARM"
+order = 114
+slot = 5
+base_price = 60
+modifiers = Array[ExtResource("2")]([])
+min_floor = 2
+icon_color = Color(1.0, 0.827, 0.42, 1)
+attribute_bonus = Dictionary[StringName, int]({&"luck": 1})

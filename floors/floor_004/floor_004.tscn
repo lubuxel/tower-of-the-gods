@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_archer.tscn" id="archer"]
 [ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_mage.tscn" id="mage"]
 [ext_resource type="PackedScene" path="res://entities/enemies/lizard/lizard_king.tscn" id="lizard"]
+[ext_resource type="Script" path="res://entities/interactables/chest/chest.gd" id="chest"]
 
 [sub_resource type="Resource" id="w0e0"]
 script = ExtResource("waveentry")
@@ -167,6 +168,10 @@ position = Vector2(1440, -200)
 size = Vector2(16, 560)
 
 [node name="Hazards" type="Node2D" parent="."]
+
+[node name="Chest0" type="Area2D" parent="."]
+script = ExtResource("chest")
+position = Vector2(720, 220)
 
 [node name="Waves" type="Node" parent="Objectives"]
 script = ExtResource("waveobj")

@@ -51,6 +51,11 @@ LineEdit bật bộ gõ hệ điều hành (ibus/Unikey), và trên Linux sau đ
   gồm nhiều `WaveEntry` (loại quái, số lượng ở độ khó Thường, bên trái/phải/cả hai, độ khó tối thiểu);
   số lượng tự nhân theo `spawn_count_mult` của độ khó
 - `tools/gen_content.py` — sinh file thần / buff / skill (sửa bảng trong file rồi chạy lại)
+- **Đồ đạc** (giai đoạn 9): `tools/gen_items.py` sinh độ hiếm (`data/rarity/`), mũ/giáp/quần/giày/phụ kiện
+  (`data/items/`), dòng chỉ số ngẫu nhiên (`data/affixes/`), bình máu/mana (`data/consumables/`) và vũ khí
+  Anh Hùng (`data/hero_weapons/`, điều kiện dùng = `HeroCondition`). File đồ là *mẫu*; đồ người chơi sở hữu
+  là `ItemInstance` (mẫu + độ hiếm + level + dòng ngẫu nhiên). `systems/items/loot.gd` bốc đồ (LUCK + độ khó
+  tăng đồ hiếm), `shop.gd` là thương nhân, `entities/interactables/chest/` là rương.
 - `data/` — nội dung game dạng `.tres` (sửa số liệu ở đây, không cần sửa code)
 - `localization/translations.csv` — chữ hiển thị Tiếng Việt / Tiếng Anh
 

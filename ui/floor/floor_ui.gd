@@ -97,6 +97,38 @@ func banner(title: String, subtitle: String = "") -> void:
 	tween.tween_property(_banner, "modulate:a", 0.0, 0.8)
 
 
+# --- Toasts (non-blocking) -----------------------------------------------------
+
+var _toasts: VBoxContainer
+
+
+## Small message at the bottom left that fades out. `color` per line.
+func toast(text: String, color: Color = UIKit.TEXT) -> void:
+	if _toasts == null:
+		_toasts = UIKit.vbox(self, 1)
+		_toasts.position = Vector2(8, 250)
+		_toasts.custom_minimum_size.x = 260
+	var l := UIKit.label(text, 9, color, _toasts)
+	l.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	l.add_theme_constant_override(&"outline_size", 3)
+	var tween := l.create_tween()
+	tween.tween_interval(3.0)
+	tween.tween_property(l, "modulate:a", 0.0, 0.6)
+	tween.tween_callback(l.queue_free)
+
+
+## Chest contents as toasts, item names in their rarity colour.
+func show_loot(loot: Dictionary) -> void:
+	toast(tr("LOOT_GOLD") % loot.gold, UIKit.ACCENT)
+	for it: ItemInstance in loot.items:
+		var r := it.get_rarity()
+		toast("%s [%s Lv%d]" % [it.display_name(), tr(r.name_key) if r else "", it.level], it.get_color())
+	if loot.potion != &"":
+		var p := DataRegistry.consumable(loot.potion)
+		if p:
+			toast("+1 " + tr(p.display_name_key), p.icon_color)
+
+
 # --- Results --------------------------------------------------------------------
 
 func show_results(r: Dictionary) -> void:
@@ -117,6 +149,8 @@ func show_results(r: Dictionary) -> void:
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(bar)
 		UIKit.label(row[2], 8, UIKit.TEXT_DIM, h)
+	if r.has("gold"):
+		_text(box, tr("RESULT_GOLD") % r.gold, 9, UIKit.ACCENT)
 	_text(box, "RESULT_PASSED" if r.passed else "RESULT_FAILED", 9, Color("5ccf6a") if r.passed else Color("ff9f40"))
 	_center_button(box, "CC_NEXT", _close)
 	await _closed
@@ -225,7 +259,7 @@ func open_campfire(player: Player) -> void:
 func _campfire_page(player: Player, page: String) -> void:
 	var c := GameState.character
 	var box := _open(380)
-	_title(box, "CAMPFIRE_TITLE")
+	_title(box, "CAMPFIRE_SHOP" if page == "shop" else "CAMPFIRE_TITLE")
 	_cancel = _close if page == "main" else _campfire_page.bind(player, "main")
 	match page:
 		"main":
@@ -250,9 +284,14 @@ func _campfire_page(player: Player, page: String) -> void:
 				GameState.save()
 				_campfire_page(player, "saved"), grid, 170)
 			save_b.disabled = c == null
-			var shop := UIKit.button("CAMPFIRE_SHOP", Callable(), grid, 170)
-			shop.disabled = true
-			shop.tooltip_text = tr("MENU_COMING_SOON")
+			var shop := UIKit.button("CAMPFIRE_SHOP", _campfire_page.bind(player, "shop"), grid, 170)
+			shop.disabled = c == null
+			var inv := UIKit.button("CAMPFIRE_INVENTORY", func() -> void:
+				_close()
+				var panel := get_tree().get_first_node_in_group(&"character_panel") as CharacterPanel
+				if panel and not panel.is_open():
+					panel.toggle(), grid, 170)
+			inv.disabled = c == null
 			UIKit.button("CAMPFIRE_DEPART", _close, grid, 170)
 		"rested", "saved":
 			_text(box, "CAMPFIRE_RESTED" if page == "rested" else "CAMPFIRE_SAVED", 10, Color("5ccf6a"))
@@ -261,6 +300,75 @@ func _campfire_page(player: Player, page: String) -> void:
 			_stats_page(box, player, c)
 		"skills":
 			_skills_page(box, player, c)
+		"shop":
+			box.get_parent().custom_minimum_size.x = 560
+			_shop_page(box, player, c, "")
+
+
+func _shop_page(box: VBoxContainer, player: Player, c: CharacterData, msg: String, msg_ok: bool = true) -> void:
+	var gold := _text(box, tr("SHOP_GOLD") % c.gold, 10, UIKit.ACCENT)
+	gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var cols := UIKit.hbox(box, 8)
+	var details: Label
+	# Buy
+	var buy := UIKit.vbox(cols, 2)
+	buy.custom_minimum_size.x = 250
+	UIKit.label("SHOP_BUY", 9, UIKit.TEXT_DIM, buy)
+	var first: Button
+	var stock := Shop.gear_stock(c)
+	var buttons: Array[Button] = []
+	for i in stock.size():
+		var it := stock[i]
+		var sold := i in c.shop_bought
+		var b := ItemUI.item_button(buy, it, func() -> void:
+			var err := Shop.buy_gear(c, i)
+			_reopen_shop(player, c, tr(err) if err != "" else tr("SHOP_BOUGHT") % it.display_name(), err == ""),
+			null, "  " + (tr("SHOP_SOLD") if sold else tr("SHOP_PRICE") % Shop.buy_price(it)))
+		b.disabled = sold
+		buttons.append(b)
+		if first == null and not sold:
+			first = b
+	for pid in Shop.POTIONS:
+		var p := DataRegistry.consumable(pid)
+		var b := UIKit.button("%s  %s  (x%d)" % [tr(p.display_name_key), tr("SHOP_PRICE") % Shop.potion_price(p), c.consumable_count(pid)], func() -> void:
+			var err := Shop.buy_potion(c, pid)
+			_reopen_shop(player, c, tr(err) if err != "" else tr("SHOP_BOUGHT") % tr(p.display_name_key), err == ""), buy)
+		b.add_theme_font_size_override(&"font_size", 8)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_color_override(&"font_color", p.icon_color.lightened(0.3))
+	# Sell
+	var sell := UIKit.vbox(cols, 2)
+	sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UIKit.label(tr("SHOP_SELL") % [c.inventory.size(), CharacterData.BAG_SIZE], 9, UIKit.TEXT_DIM, sell)
+	var list := ItemUI.scroll_list(sell, 120)
+	if c.inventory.is_empty():
+		UIKit.label("INV_BAG_EMPTY", 8, UIKit.TEXT_DIM, list)
+	details = ItemUI.details_label(box, 58)
+	for it in c.inventory.duplicate():
+		var b := ItemUI.item_button(list, it, func() -> void:
+			var g := c.sell(it)
+			_reopen_shop(player, c, tr("SHOP_SOLD_MSG") % [it.display_name(), g], true),
+			details, "  +" + str(it.sell_price()))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Details also for the buy list (created before the label existed).
+	for i in buttons.size():
+		var it := stock[i]
+		var show := func() -> void: ItemUI.show_details(details, it)
+		buttons[i].focus_entered.connect(show)
+		buttons[i].mouse_entered.connect(show)
+	if msg != "":
+		_text(box, msg, 8, Color("5ccf6a") if msg_ok else UIKit.DANGER)
+	var back := _center_button(box, "MENU_BACK", _campfire_page.bind(player, "main"))
+	UIKit.focus_later(first if first else back)
+
+
+func _reopen_shop(player: Player, c: CharacterData, msg: String, ok: bool) -> void:
+	player.setup_from_character(c)
+	GameState.save()
+	var box := _open(560)
+	_title(box, "CAMPFIRE_SHOP")
+	_cancel = _campfire_page.bind(player, "main")
+	_shop_page(box, player, c, msg, ok)
 
 
 func _stats_page(box: VBoxContainer, player: Player, c: CharacterData) -> void:

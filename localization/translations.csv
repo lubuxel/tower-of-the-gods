@@ -308,3 +308,88 @@ FLOOR_5_DESC,"Defeat the Lizard King. Jump its low tail sweep, block acid, parry
 ENEMY_LIZARD_KING,Lizard King,Vua Thằn Lằn
 ENEMY_LIZARD_HATCHLING,Lizard Hatchling,Thằn Lằn Con
 EFFECT_VENOM,Venom,Nọc độc
+RARITY_ITEM_JUNK,Junk,Rác
+RARITY_ITEM_COMMON,Common,Thường
+RARITY_ITEM_RARE,Rare,Hiếm
+RARITY_ITEM_UNIQUE,Unique,Độc nhất
+RARITY_ITEM_DIVINE,Divine,Thần thánh
+ITEM_HERO,Hero,Anh Hùng
+ITEM_DAMAGE,Damage x%.2f,Sát thương x%.2f
+ITEM_REQUIRES,Requires %s %d,Cần %s %d
+ITEM_HERO_ONLY,Only usable: %s,Chỉ dùng được: %s
+ITEM_NOT_EQUIPPABLE,Can't be equipped,Không trang bị được
+ITEM_WRONG_SLOT,Wrong slot,Sai ô trang bị
+ITEM_REQ_NOT_MET,Attribute requirement not met,Chưa đủ yêu cầu thuộc tính
+HERO_COND_BOSS,during a boss fight,khi đang đánh boss
+HERO_COND_HP,when HP is below %d%%,khi máu dưới %d%%
+HERO_COND_PRIMARY,when your primary attribute is %s,khi thuộc tính chính là %s
+HERO_COND_GOD,with %d blessings of %s,khi có %d buff của %s
+HERO_LOCKED,Hero weapon locked: %s,Vũ khí Anh Hùng chưa dùng được: %s
+HERO_FADED,The Hero weapon's power fades.,Sức mạnh vũ khí Anh Hùng đã tắt.
+HERO_THUNDER_MAUL,Thunder Maul,Búa Sấm Truyền
+HERO_THUNDER_MAUL_DESC,The War god's hammer. Wakes only against a boss.,Búa của Thần Chiến Tranh. Chỉ thức tỉnh khi đối đầu boss.
+HERO_BLOOD_REAPER,Blood Reaper,Lưỡi Hái Máu
+HERO_BLOOD_REAPER_DESC,Drinks blood. Answers only when you are close to death.,Uống máu. Chỉ đáp lời khi bạn cận kề cái chết.
+HERO_GALE_BOW,Gale Bow,Cung Cuồng Phong
+HERO_GALE_BOW_DESC,The Wind god's bow obeys only the agile.,Cung của Thần Gió chỉ nghe lời kẻ nhanh nhẹn.
+HERO_FATE_STAFF,Staff of Fate,Gậy Thiên Mệnh
+HERO_FATE_STAFF_DESC,Fate's favourite toy. Needs 2 of her blessings.,Món đồ chơi của Thần Vận Mệnh. Cần 2 buff của bà.
+BUFF_WAR_HERO_GIFT,Thunder Maul,Búa Sấm Truyền
+BUFF_WAR_HERO_GIFT_DESC,Gives the Hero weapon Thunder Maul (usable in boss fights).,Ban vũ khí Anh Hùng Búa Sấm Truyền (dùng khi đánh boss).
+BUFF_BLOOD_HERO_GIFT,Blood Reaper,Lưỡi Hái Máu
+BUFF_BLOOD_HERO_GIFT_DESC,Gives the Hero weapon Blood Reaper (usable below 35% HP).,Ban vũ khí Anh Hùng Lưỡi Hái Máu (dùng khi máu dưới 35%).
+BUFF_WIND_HERO_GIFT,Gale Bow,Cung Cuồng Phong
+BUFF_WIND_HERO_GIFT_DESC,Gives the Hero weapon Gale Bow (usable if AGI is your primary).,Ban vũ khí Anh Hùng Cung Cuồng Phong (dùng khi thuộc tính chính là AGI).
+BUFF_FATE_HERO_GIFT,Staff of Fate,Gậy Thiên Mệnh
+BUFF_FATE_HERO_GIFT_DESC,Gives the Hero weapon Staff of Fate (needs 2 Fate blessings).,Ban vũ khí Anh Hùng Gậy Thiên Mệnh (cần 2 buff Thần Vận Mệnh).
+ITEM_LEATHER_CAP,Leather Cap,Mũ Da
+ITEM_MAGE_HOOD,Mage Hood,Mũ Trùm Pháp Sư
+ITEM_IRON_HELM,Iron Helm,Mũ Sắt
+ITEM_CLOTH_TUNIC,Cloth Tunic,Áo Vải
+ITEM_RANGER_VEST,Ranger Vest,Áo Thợ Săn
+ITEM_CHAINMAIL,Chainmail,Giáp Xích
+ITEM_LEATHER_PANTS,Leather Pants,Quần Da
+ITEM_PLATED_GREAVES,Plated Greaves,Quần Giáp
+ITEM_WORN_BOOTS,Worn Boots,Giày Cũ
+ITEM_SWIFT_BOOTS,Swift Boots,Giày Gió
+ITEM_COPPER_RING,Copper Ring,Nhẫn Đồng
+ITEM_POWER_BAND,Power Band,Vòng Sức Mạnh
+ITEM_VIGOR_AMULET,Vigor Amulet,Bùa Sinh Lực
+ITEM_FOCUS_PENDANT,Focus Pendant,Mặt Dây Tập Trung
+ITEM_LUCKY_CHARM,Lucky Charm,Bùa May Mắn
+ITEM_HP_POTION,Health Potion,Bình Máu
+ITEM_HP_POTION_DESC,Restores 40% HP.,Hồi 40% máu.
+ITEM_HP_POTION_SHORT,HP,Máu
+ITEM_MANA_POTION,Mana Potion,Bình Mana
+ITEM_MANA_POTION_DESC,Restores 50% mana.,Hồi 50% mana.
+ITEM_MANA_POTION_SHORT,MP,Mana
+SLOT_WEAPON_1,Weapon 1,Vũ khí 1
+SLOT_WEAPON_2,Weapon 2,Vũ khí 2
+SLOT_HELMET,Helmet,Mũ
+SLOT_ARMOR,Armor,Giáp
+SLOT_PANTS,Pants,Quần
+SLOT_SHOES,Shoes,Giày
+SLOT_ACC,Accessory,Phụ kiện
+INV_HINT,Click an item in the bag to equip it; click an equipped item to take it off. Tab / Esc to close.,Nhấn đồ trong túi để mặc; nhấn đồ đang mặc để tháo ra. Tab / Esc để đóng.
+INV_EQUIPPED,Equipped,Đang trang bị
+INV_EMPTY,—,—
+INV_BAG,Bag %d/%d,Túi đồ %d/%d
+INV_BAG_EMPTY,(empty),(trống)
+INV_EQUIPPED_MSG,Equipped %s,Đã mặc %s
+INV_UNEQUIPPED_MSG,Took off %s,Đã tháo %s
+INV_LAST_WEAPON,You need at least one weapon.,Phải giữ ít nhất 1 vũ khí.
+BAG_FULL,Bag is full!,Túi đồ đã đầy!
+PROMPT_CHEST,Open chest,Mở rương
+PROMPT_CHEST_OPENED,Empty chest,Rương trống
+LOOT_GOLD,+%d gold,+%d vàng
+RESULT_GOLD,Floor reward: +%d gold,Thưởng qua tầng: +%d vàng
+CAMPFIRE_INVENTORY,Equipment & bag,Túi đồ & trang bị
+SHOP_GOLD,Your gold: %d,Vàng của bạn: %d
+SHOP_BUY,Merchant,Thương nhân bán
+SHOP_SELL,Sell (bag %d/%d),Bán (túi %d/%d)
+SHOP_PRICE,%d gold,%d vàng
+SHOP_SOLD,sold,đã bán
+SHOP_SOLD_OUT,Sold out,Hết hàng
+SHOP_NO_GOLD,Not enough gold,Không đủ vàng
+SHOP_BOUGHT,Bought %s,Đã mua %s
+SHOP_SOLD_MSG,Sold %s for %d gold,Đã bán %s được %d vàng

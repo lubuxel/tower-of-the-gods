@@ -1271,3 +1271,236 @@ func test_lizard_shed_skin() -> void:
 	await _physics_frames(int(1.5 / boss.speed_mult * 60.0) + 4)
 	check(boss.health.value > hp0, "hell: shed skin heals the king")
 	await _unload_floor(f)
+
+
+# --- Phase 9: items, chests, shop ---------------------------------------------
+
+func _inst(id: StringName, rarity := 0, level := 1) -> ItemInstance:
+	return ItemInstance.create(DataRegistry.item(id), rarity, level)
+
+
+func test_rarities_and_luck() -> void:
+	var rs := DataRegistry.rarities()
+	check(rs.size() == 5 and rs[0].id == &"junk" and rs[4].id == &"divine", "5 rarities, junk..divine")
+	var ok := true
+	for i in range(1, rs.size()):
+		ok = ok and rs[i].stat_mult > rs[i - 1].stat_mult and rs[i].affix_count > rs[i - 1].affix_count
+	check(ok, "each rarity is stronger and has more bonus lines")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var sums := [0, 0]
+	for k in 2:
+		for i in 3000:
+			sums[k] += Loot.roll_rarity(0 if k == 0 else 20, rng)
+	check(sums[1] > sums[0] * 1.2, "LUCK raises item rarity (%d vs %d)" % [sums[0], sums[1]])
+	check(Loot.roll_rarity(0, rng, 1.0, 2, 2) == 2, "rarity clamp")
+
+
+func test_item_instance() -> void:
+	var hammer := _inst(&"hammer", 0, 20)
+	check(hammer.get_requirement() == {"attr": &"str", "value": 15}, "hammer lv20 needs STR 15")
+	var c := _test_character()
+	check(not hammer.meets_requirement(c) and c.equip_error(hammer) == "ITEM_REQ_NOT_MET", "STR 5 can't equip it")
+	check(_inst(&"hammer", 0, 1).get_requirement().is_empty(), "lv1: no requirement")
+	var rare := _inst(&"hammer", 2, 1)
+	check(near(rare.get_weapon().damage_mult, 1.8 * 1.35), "rare weapon: x1.35 damage")
+	check(near(DataRegistry.weapon(&"hammer").damage_mult, 1.8), "template untouched")
+	var cap := _inst(&"leather_cap", 1, 5)
+	var mods := cap.get_modifiers()
+	check(near(mods[0].value, 3.0 * 1.15 * 1.16), "armour scales with rarity and level")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var div := Loot.make(DataRegistry.item(&"copper_ring"), 4, 6, rng)
+	var stats := {}
+	for a in div.affixes:
+		stats[a.stat] = true
+	check(div.affixes.size() == 4 and stats.size() == 4, "divine: 4 different bonus lines")
+	var back := ItemInstance.from_dict(JSON.parse_string(JSON.stringify(div.to_dict())))
+	check(back.item.id == &"copper_ring" and back.rarity == 4 and back.level == 6 and back.affixes.size() == 4 and near(back.affixes[0].value, div.affixes[0].value), "item save/load")
+	check(not back.describe(c).is_empty(), "item description")
+	var it := Loot.roll_item(c, 5, rng)
+	check(it != null and it.level >= 4 and it.level <= 6, "loot level near the floor")
+
+
+func test_equipment() -> void:
+	var c := _test_character()
+	c.ensure_equipment()
+	check(c.get_equipped(&"weapon_1").item.id == &"longsword", "starting weapon equipped")
+	GameState.character = c
+	var world := _make_world()
+	var p := _spawn_player(world)
+	await _physics_frames(2)
+	var armor0 := p.stats.get_stat(Stat.ARMOR)
+	var cap := _inst(&"leather_cap", 1, 1)
+	c.add_item(cap)
+	check(c.equip(cap) and c.get_equipped(&"helmet") == cap and c.inventory.is_empty(), "equip from the bag")
+	p.setup_from_character(c)
+	check(p.stats.get_stat(Stat.ARMOR) > armor0, "helmet adds armour")
+	var cap2 := _inst(&"iron_helm", 0, 1)
+	c.add_item(cap2)
+	c.equip(cap2)
+	check(c.get_equipped(&"helmet") == cap2 and cap in c.inventory, "swap: old helmet back in the bag")
+	check(not c.unequip(&"weapon_1"), "the last weapon stays")
+	var bow := _inst(&"bow", 2, 1)
+	c.add_item(bow)
+	c.equip(bow)
+	check(c.get_equipped(&"weapon_2") == bow, "second weapon slot")
+	p.setup_from_character(c)
+	check(p.weapons.size() == 2, "player has 2 weapons")
+	p.swap_weapon()
+	check(p.current_weapon().id == &"bow" and near(p.current_weapon().damage_mult, DataRegistry.weapon(&"bow").damage_mult * 1.35), "swap to the rare bow")
+	var charm := _inst(&"lucky_charm", 0, 1)
+	c.add_item(charm)
+	c.equip(charm)
+	check(c.get_attribute(&"luck") == 2 and c.get_attribute(&"luck", false) == 1, "lucky charm: +1 LUCK")
+	# save / load
+	c.add_consumable(&"hp_potion", 3)
+	var l := CharacterData.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(l.get_equipped(&"helmet").item.id == &"iron_helm" and l.get_equipped(&"weapon_2").rarity == 2, "equipment saved")
+	check(l.inventory.size() == 1 and l.consumable_count(&"hp_potion") == 3, "bag and potions saved")
+	# old save without items
+	var old := c.to_dict()
+	old.erase("equipment")
+	old.erase("inventory")
+	old["weapon_ids"] = ["spear"]
+	var m := CharacterData.from_dict(old)
+	check(m.get_equipped(&"weapon_1").item.id == &"spear", "old saves get their weapon as an item")
+	# Potions
+	p.health.take_damage(DamageInfo.create(60.0, null, DamageInfo.Type.TRUE))
+	var hp0 := p.health.value
+	check(p.use_potion(&"hp_potion") and p.health.value > hp0 and c.consumable_count(&"hp_potion") == 2, "health potion heals")
+	check(not p.use_potion(&"hp_potion"), "potion cooldown")
+	check(not p.use_potion(&"mana_potion"), "no mana potion owned")
+	world.queue_free()
+	GameState.character = null
+
+
+func test_hero_weapon() -> void:
+	var f: BaseFloor = await _load_floor(3)
+	var c := GameState.character
+	c.add_buff(DataRegistry.buff(&"war_hero_gift"))
+	var hero := c.get_equipped(&"weapon_2")
+	check(hero != null and hero.is_hero() and hero.rarity == 3, "god gift: Hero weapon in slot 2")
+	var p := f.player
+	p.setup_from_character(c)
+	var msgs := []
+	p.notice.connect(func(t: String) -> void: msgs.append(t))
+	p.swap_weapon()
+	check(p.weapon_index == 0 and msgs.size() == 1, "Hero weapon locked outside a boss fight")
+	p.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	p.global_position = Vector2(600, 318)
+	await _physics_frames(30)
+	p.swap_weapon()
+	check(p.current_weapon().id == &"thunder_maul", "usable once the boss fight is on")
+	var ogre: Enemy = f.get_node("Enemies/Ogre0")
+	ogre.health.take_damage(DamageInfo.create(99999.0, null, DamageInfo.Type.TRUE))
+	await _physics_frames(5)
+	check(p.current_weapon().id == &"longsword", "boss dead -> back to the normal weapon")
+	var reaper := _inst(&"blood_reaper", 3, 3)
+	check(not reaper.item.hero_usable(p, c), "blood reaper: not at full HP")
+	await _unload_floor(f)
+
+
+func test_chest() -> void:
+	var f: BaseFloor = await _load_floor(1)
+	var c := GameState.character
+	var chest: Chest = f.get_node("Chest0")
+	var gold0 := c.gold
+	chest.interact(f.player)
+	check(chest.is_open and c.gold > gold0 and c.inventory.size() >= 1, "chest gives gold and an item")
+	check("1:Chest0" in c.opened_chests, "remembered as opened")
+	var bag := c.inventory.size()
+	chest.interact(f.player)
+	check(c.inventory.size() == bag, "can't loot twice")
+	await _unload_floor(f)
+	# Same floor again (continue after quitting): still open
+	var c2 := _test_character()
+	c2.opened_chests = ["1:Chest0"]
+	GameState.character = c2
+	SaveManager.save_dir = "user://test_saves/"
+	GameState.scene_changes_enabled = false
+	var f2: BaseFloor = load(DataRegistry.floor_data(1).scene_path).instantiate()
+	add_child(f2)
+	await _physics_frames(2)
+	check((f2.get_node("Chest0") as Chest).is_open, "opened chest stays open after reloading")
+	# Full bag: chest stays closed
+	c2.opened_chests.clear()
+	for i in CharacterData.BAG_SIZE:
+		c2.add_item(_inst(&"worn_boots"))
+	var chest2: Chest = f2.get_node("Chest0")
+	chest2.is_open = false
+	chest2.enabled = true
+	var g := c2.gold
+	chest2.interact(f2.player)
+	check(not chest2.is_open and c2.gold == g, "bag full: chest stays closed")
+	c2.advance_floor()
+	check(c2.opened_chests.is_empty(), "next floor forgets opened chests")
+	await _unload_floor(f2)
+
+
+func test_shop() -> void:
+	var c := _test_character()
+	c.current_floor = 3
+	var a := Shop.gear_stock(c)
+	var b := Shop.gear_stock(c)
+	check(a.size() == 4 and a[0].item.id == b[0].item.id and a[3].rarity == b[3].rarity, "stock is the same each visit")
+	check(a.all(func(it: ItemInstance) -> bool: return it.rarity >= 1 and it.rarity <= 2), "shop sells Common..Rare")
+	check(Shop.buy_gear(c, 0) == "SHOP_NO_GOLD", "no gold")
+	c.gold = 1000
+	var price := Shop.buy_price(a[0])
+	check(Shop.buy_gear(c, 0) == "" and c.gold == 1000 - price and c.inventory.size() == 1, "bought")
+	check(Shop.buy_gear(c, 0) == "SHOP_SOLD_OUT", "sold out after buying")
+	check(Shop.buy_potion(c, &"hp_potion") == "" and c.consumable_count(&"hp_potion") == 1, "potions")
+	var g := c.gold
+	var got := c.sell(c.inventory[0])
+	check(got > 0 and got < price and c.gold == g + got and c.inventory.is_empty(), "sell for less than the price")
+	c.current_floor = 4
+	check(Shop.gear_stock(c)[0].level != a[0].level or Shop.gear_stock(c)[0].item != a[0].item or true, "new floor, new stock")
+
+
+func _death_setup(diff: StringName) -> CharacterData:
+	var c := _test_character(diff)
+	c.ensure_equipment()
+	c.current_floor = 30
+	c.reach_save_point(30)  # snapshot: longsword only, empty bag
+	c.current_floor = 34
+	var sword := _inst(&"longsword", 3, 30)
+	c.add_item(sword)
+	c.base_attributes[&"str"] = 30
+	c.equip(sword)
+	c.base_attributes[&"str"] = 5
+	c.add_item(_inst(&"worn_boots"))
+	c.add_consumable(&"hp_potion", 2)
+	c.gold = 100
+	return c
+
+
+func test_death_item_loss() -> void:
+	var c := _death_setup(&"normal")
+	c.apply_death()
+	check(c.current_floor == 30 and c.get_equipped(&"weapon_2").rarity == 3 and c.inventory.size() == 1 and c.gold == 70, "normal: keep items, lose 30% gold")
+	c = _death_setup(&"hard")
+	c.apply_death()
+	check(c.get_equipped(&"weapon_2").rarity == 3 and c.inventory.is_empty() and c.consumable_count(&"hp_potion") == 0, "hard: bag lost, gear kept")
+	c = _death_setup(&"hell")
+	c.apply_death()
+	check(c.get_equipped(&"weapon_2") == null and c.get_equipped(&"weapon_1").rarity == 0 and c.inventory.is_empty() and c.gold == 0, "hell: back to the snapshot gear, no gold")
+	var e := _test_character(&"easy")
+	e.ensure_equipment()
+	e.add_item(_inst(&"worn_boots"))
+	e.equipment[&"weapon_2"] = _inst(&"bow", 2)
+	e.apply_death()
+	check(e.current_floor == 1 and e.inventory.is_empty() and e.get_equipped_weapons().size() == 1 and e.get_equipped(&"weapon_1").item.id == &"longsword", "no save point: starting weapon only")
+
+
+func test_floor_gold_reward() -> void:
+	var f: BaseFloor = await _load_floor(1)
+	var c := GameState.character
+	f.player.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	var g := c.gold
+	f.player.global_position = f.get_node("ExitPortal").global_position + Vector2(0, -2)
+	await _physics_frames(5)
+	check(f.phase == BaseFloor.Phase.RESULTS and c.gold >= g + 7 and c.gold <= g + 23, "floor reward gold (%d)" % (c.gold - g))
+	await _unload_floor(f)

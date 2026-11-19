@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/magic_bolt.tscn" id="4"]
+[ext_resource type="Script" path="res://core/resources/hero_condition.gd" id="hc"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="sm"]
+
+[sub_resource type="Resource" id="cond"]
+script = ExtResource("hc")
+kind = 3
+value = 2.0
+id = &"fate"
+
+[sub_resource type="Resource" id="hm0"]
+script = ExtResource("sm")
+stat = &"crit_chance"
+value = 0.08
+
+[resource]
+script = ExtResource("1")
+id = &"fate_staff"
+display_name_key = "HERO_FATE_STAFF"
+description_key = "HERO_FATE_STAFF_DESC"
+order = 303
+weapon_type = 5
+affinity = &"int"
+attack_kind = 1
+damage_type = 1
+damage_mult = 1.5
+combo_damage = Array[float]([1.0])
+attack_duration = 0.45
+lunge_speed = 0.0
+stamina_weight = 0.4
+mana_cost = 6.0
+projectile_speed = 260.0
+projectile_gravity = 0.0
+fire_at = 0.45
+projectile_scene = ExtResource("4")
+droppable = false
+base_price = 200
+is_hero = true
+hero_rarity = 3
+hero_conditions = Array[ExtResource("hc")]([SubResource("cond")])
+modifiers = Array[ExtResource("sm")]([SubResource("hm0")])

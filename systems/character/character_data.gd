@@ -2,10 +2,19 @@ class_name CharacterData
 extends RefCounted
 ## Everything saved about one character (one save slot). Plain data + JSON.
 
-const FORMAT_VERSION := 2
+const FORMAT_VERSION := 3
 const ATTRIBUTE_IDS: Array[StringName] = [&"str", &"agi", &"int", &"luck"]
 const SPENDABLE: Array[StringName] = [&"str", &"agi", &"int"]
 const SKILL_SLOTS := 4
+const BAG_SIZE := 24
+## Equipment slot -> item slot type. 2 weapons (swap with Q), 4 accessories.
+const EQUIP_SLOTS := {
+	&"weapon_1": ItemData.Slot.WEAPON, &"weapon_2": ItemData.Slot.WEAPON,
+	&"helmet": ItemData.Slot.HELMET, &"armor": ItemData.Slot.ARMOR,
+	&"pants": ItemData.Slot.PANTS, &"shoes": ItemData.Slot.SHOES,
+	&"acc_1": ItemData.Slot.ACCESSORY, &"acc_2": ItemData.Slot.ACCESSORY,
+	&"acc_3": ItemData.Slot.ACCESSORY, &"acc_4": ItemData.Slot.ACCESSORY,
+}
 
 var slot: int = -1
 var name: String = "Hero"
@@ -18,7 +27,18 @@ var base_attributes: Dictionary = {&"str": 0, &"agi": 0, &"int": 0, &"luck": 0}
 var allocated: Dictionary = {&"str": 0, &"agi": 0, &"int": 0, &"luck": 0}
 var unspent_points: int = 0
 var starting_weapon_ids: Array[StringName] = []
+## Weapon chosen at creation; turned into equipped items by ensure_equipment().
 var weapon_ids: Array[StringName] = []
+## Equipment slot -> ItemInstance (missing = empty).
+var equipment: Dictionary = {}
+## The bag (max BAG_SIZE).
+var inventory: Array[ItemInstance] = []
+## Potions: consumable id -> count.
+var consumables: Dictionary = {}
+## Chests opened on the current floor (cleared when the floor changes).
+var opened_chests: Array[String] = []
+## Merchant stock indices bought on the current floor.
+var shop_bought: Array[int] = []
 var current_floor: int = 1
 var highest_floor: int = 1
 var gold: int = 0
@@ -43,15 +63,20 @@ func is_rolled() -> bool:
 
 ## Creation finished (rolled + weapon picked).
 func is_complete() -> bool:
-	return is_rolled() and not weapon_ids.is_empty()
+	return is_rolled() and (not weapon_ids.is_empty() or not get_equipped_weapons().is_empty())
 
 
-func get_attribute(id: StringName) -> int:
+## Attribute total. Equipment bonuses count unless `with_equipment` is false
+## (weapon requirements ignore gear, so an item can't unlock itself).
+func get_attribute(id: StringName, with_equipment: bool = true) -> int:
 	var total := int(base_attributes.get(id, 0)) + int(allocated.get(id, 0))
 	for buff_id in buffs:
 		var b := DataRegistry.buff(buff_id)
 		if b:
 			total += int(b.attribute_bonus.get(id, 0)) * int(buffs[buff_id])
+	if with_equipment:
+		for it: ItemInstance in equipment.values():
+			total += int(it.get_attribute_bonus().get(id, 0))
 	return total
 
 
@@ -115,9 +140,17 @@ func can_take_buff(b: BuffData) -> bool:
 
 
 func add_buff(b: BuffData) -> void:
+	var first_time := not buffs.has(b.id)
 	buffs[b.id] = mini(get_buff_level(b.id) + 1, b.max_level)
 	if b.grants_skill:
 		add_skill(b.grants_skill)
+	if b.grants_weapon and first_time:
+		# A god's gift is never lost to a full bag: second weapon slot, else bag.
+		var it := ItemInstance.create(b.grants_weapon, b.grants_weapon.hero_rarity, current_floor)
+		if not equipment.has(&"weapon_2"):
+			equipment[&"weapon_2"] = it
+		else:
+			inventory.append(it)
 
 
 ## Owns the skill and puts it in the first fitting empty slot.
@@ -138,11 +171,129 @@ func set_skill_slot(i: int, id: StringName) -> void:
 	skill_slots[i] = id
 
 
+# --- Items -------------------------------------------------------------------
+
+## Old saves / new characters: equip the chosen starting weapon(s).
+func ensure_equipment() -> void:
+	if not get_equipped_weapons().is_empty():
+		return
+	var slots := [&"weapon_1", &"weapon_2"]
+	for i in mini(weapon_ids.size(), 2):
+		var w := DataRegistry.item(weapon_ids[i])
+		if w:
+			equipment[slots[i]] = ItemInstance.create(w, 0, 1)
+
+
+func get_equipped_weapons() -> Array[ItemInstance]:
+	var out: Array[ItemInstance] = []
+	for s in [&"weapon_1", &"weapon_2"]:
+		if equipment.has(s):
+			out.append(equipment[s])
+	return out
+
+
+func get_equipped(slot: StringName) -> ItemInstance:
+	return equipment.get(slot)
+
+
+func is_bag_full() -> bool:
+	return inventory.size() >= BAG_SIZE
+
+
+func add_item(it: ItemInstance) -> bool:
+	if it == null or is_bag_full():
+		return false
+	inventory.append(it)
+	return true
+
+
+func remove_item(it: ItemInstance) -> void:
+	inventory.erase(it)
+
+
+## Empty slot of the right type first, else the first one of that type.
+func pick_slot(it: ItemInstance) -> StringName:
+	var first := &""
+	for s: StringName in EQUIP_SLOTS:
+		if EQUIP_SLOTS[s] == it.item.slot:
+			if first == &"":
+				first = s
+			if not equipment.has(s):
+				return s
+	return first
+
+
+## "" if it can be equipped, else a translation key saying why.
+func equip_error(it: ItemInstance, slot: StringName = &"") -> String:
+	if not it.item.is_equipment():
+		return "ITEM_NOT_EQUIPPABLE"
+	if slot != &"" and EQUIP_SLOTS.get(slot, -1) != it.item.slot:
+		return "ITEM_WRONG_SLOT"
+	if not it.meets_requirement(self):
+		return "ITEM_REQ_NOT_MET"
+	return ""
+
+
+## Moves a bag item into a slot (the old one goes back to the bag).
+func equip(it: ItemInstance, slot: StringName = &"") -> bool:
+	if slot == &"":
+		slot = pick_slot(it)
+	if slot == &"" or equip_error(it, slot) != "":
+		return false
+	inventory.erase(it)
+	var old: ItemInstance = equipment.get(slot)
+	equipment[slot] = it
+	if old:
+		inventory.append(old)
+	return true
+
+
+## Moves an equipped item to the bag. The last weapon can't be removed.
+func unequip(slot: StringName) -> bool:
+	var it: ItemInstance = equipment.get(slot)
+	if it == null or is_bag_full():
+		return false
+	if EQUIP_SLOTS[slot] == ItemData.Slot.WEAPON and get_equipped_weapons().size() <= 1:
+		return false
+	equipment.erase(slot)
+	inventory.append(it)
+	return true
+
+
+func add_consumable(id: StringName, count: int = 1) -> void:
+	consumables[id] = int(consumables.get(id, 0)) + count
+
+
+func consumable_count(id: StringName) -> int:
+	return int(consumables.get(id, 0))
+
+
+func take_consumable(id: StringName) -> bool:
+	if consumable_count(id) <= 0:
+		return false
+	consumables[id] = consumable_count(id) - 1
+	if consumables[id] <= 0:
+		consumables.erase(id)
+	return true
+
+
+## Sells a bag item; returns the gold received.
+func sell(it: ItemInstance) -> int:
+	if it not in inventory:
+		return 0
+	inventory.erase(it)
+	var g := it.sell_price()
+	gold += g
+	return g
+
+
 # --- Floors, death, save points ----------------------------------------------
 
 func advance_floor() -> void:
 	current_floor += 1
 	highest_floor = maxi(highest_floor, current_floor)
+	opened_chests.clear()
+	shop_bought.clear()
 
 
 func reach_save_point(floor_number: int) -> void:
@@ -168,11 +319,23 @@ func apply_death() -> void:
 	var loss := diff.death_gold_loss if diff else 0.3
 	var kept_gold := int(gold * (1.0 - loss))
 	var sp := get_latest_save_point()
+	opened_chests.clear()
+	shop_bought.clear()
 	if sp > 0:
-		var snap: Dictionary = save_points[str(sp)]
-		_restore_progress(CharacterData.from_dict(snap))
+		var snap := CharacterData.from_dict(save_points[str(sp)])
+		_restore_progress(snap)
 		gold = kept_gold
 		current_floor = sp
+		# Items: Easy/Normal keep everything, Hard loses the bag,
+		# Hell goes back to the snapshot's gear too.
+		match diff.death_item_loss if diff else DifficultyData.ItemLoss.NONE:
+			DifficultyData.ItemLoss.BAG:
+				inventory.clear()
+				consumables.clear()
+			DifficultyData.ItemLoss.BAG_AND_EQUIPPED:
+				inventory = snap.inventory
+				consumables = snap.consumables
+				equipment = snap.equipment
 	else:
 		allocated = {&"str": 0, &"agi": 0, &"int": 0, &"luck": 0}
 		unspent_points = 0
@@ -181,6 +344,10 @@ func apply_death() -> void:
 		skill_slots = [&"", &"", &"", &""]
 		training_claimed = {&"str": 0, &"agi": 0, &"int": 0}
 		weapon_ids = starting_weapon_ids.duplicate() if not starting_weapon_ids.is_empty() else weapon_ids
+		equipment = {}
+		inventory.clear()
+		consumables = {}
+		ensure_equipment()
 		gold = 0
 		current_floor = 1
 
@@ -192,7 +359,6 @@ func _restore_progress(from: CharacterData) -> void:
 	skill_ids = from.skill_ids
 	skill_slots = from.skill_slots
 	training_claimed = from.training_claimed
-	weapon_ids = from.weapon_ids
 
 
 # --- JSON --------------------------------------------------------------------
@@ -213,6 +379,11 @@ func to_dict() -> Dictionary:
 		"current_floor": current_floor,
 		"highest_floor": highest_floor,
 		"gold": gold,
+		"equipment": _equipment_out(),
+		"inventory": inventory.map(func(it: ItemInstance) -> Dictionary: return it.to_dict()),
+		"consumables": _str_keys(consumables),
+		"opened_chests": opened_chests.duplicate(),
+		"shop_bought": shop_bought.duplicate(),
 		"buffs": _str_keys(buffs),
 		"skill_ids": _ids_out(skill_ids),
 		"skill_slots": _ids_out(skill_slots),
@@ -240,6 +411,21 @@ static func from_dict(d: Dictionary) -> CharacterData:
 	c.current_floor = int(d.get("current_floor", 1))
 	c.highest_floor = int(d.get("highest_floor", 1))
 	c.gold = int(d.get("gold", 0))
+	var eq: Dictionary = d.get("equipment", {})
+	for k in eq:
+		var it := ItemInstance.from_dict(eq[k])
+		if it and CharacterData.EQUIP_SLOTS.has(StringName(k)):
+			c.equipment[StringName(k)] = it
+	for entry in d.get("inventory", []):
+		var it := ItemInstance.from_dict(entry)
+		if it:
+			c.inventory.append(it)
+	c.consumables = _name_keys(d.get("consumables", {}), [])
+	for s in d.get("opened_chests", []):
+		c.opened_chests.append(str(s))
+	for i in d.get("shop_bought", []):
+		c.shop_bought.append(int(i))
+	c.ensure_equipment()  # saves from before items existed
 	c.buffs = _name_keys(d.get("buffs", {}), [])
 	c.skill_ids = _ids_in(d.get("skill_ids", []))
 	var slots := _ids_in(d.get("skill_slots", []))
@@ -252,6 +438,13 @@ static func from_dict(d: Dictionary) -> CharacterData:
 	c.updated_at = float(d.get("updated_at", 0.0))
 	c.play_time = float(d.get("play_time", 0.0))
 	return c
+
+
+func _equipment_out() -> Dictionary:
+	var out := {}
+	for k in equipment:
+		out[String(k)] = (equipment[k] as ItemInstance).to_dict()
+	return out
 
 
 static func _str_keys(d: Dictionary) -> Dictionary:

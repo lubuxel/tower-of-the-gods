@@ -13,6 +13,8 @@ extends Resource
 @export var has_campfire: bool = true
 ## Reaching this floor stores a Save Point snapshot (floors 30, 60, 90).
 @export var is_save_point: bool = false
+## Gold for clearing the floor (x0.5 at 0% rating .. x1.5 at 100%).
+@export var gold_reward: int = 20
 
 
 func get_rules() -> RatingRules:

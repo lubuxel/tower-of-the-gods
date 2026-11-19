@@ -1,19 +1,13 @@
 class_name WeaponData
-extends Resource
-## One weapon. Files live in res://data/weapons/.
-## Phase 9 adds rarity, level, requirements and the Hero label on top of this.
+extends ItemData
+## One weapon template. Starting weapons: res://data/weapons/; Hero weapons
+## (given by gods): res://data/hero_weapons/. Rarity and level live on the
+## ItemInstance; ItemInstance.get_weapon() returns a scaled copy of this.
 
 enum WeaponType { LONGSWORD, SWORD_SHIELD, SPEAR, HAMMER, BOW, STAFF, GREAT_SHIELD, GAUNTLET }
 enum AttackKind { MELEE, PROJECTILE }
 
-@export var id: StringName
-@export var display_name_key: String
-@export var description_key: String
-@export var order: int = 0
 @export var weapon_type: WeaponType = WeaponType.LONGSWORD
-## 0 = Junk. Full rarity system comes in phase 9.
-@export var rarity: int = 0
-@export var level: int = 1
 ## Attribute this weapon suits: +AFFINITY_BONUS damage when it is the primary.
 @export var affinity: StringName = &"str"
 
@@ -59,6 +53,32 @@ enum AttackKind { MELEE, PROJECTILE }
 @export var block_stamina_ratio: float = 1.0
 ## Movement speed multiplier while blocking.
 @export var block_move_mult: float = 0.0
+
+
+@export_group("Hero")
+## "Hero" label: given by a god, usable only while every condition holds.
+@export var is_hero: bool = false
+@export var hero_conditions: Array[HeroCondition] = []
+## Rarity a Hero weapon is granted at.
+@export var hero_rarity: int = 3
+
+
+func _init() -> void:
+	slot = Slot.WEAPON
+
+
+## Attribute needed to equip a weapon of this level (lv20 -> 15).
+static func required_attribute(level: int) -> int:
+	return floori(level * 0.75)
+
+
+func hero_usable(player: Player, c: CharacterData) -> bool:
+	if not is_hero:
+		return true
+	for cond in hero_conditions:
+		if not cond.is_met(player, c):
+			return false
+	return true
 
 
 func is_ranged() -> bool:

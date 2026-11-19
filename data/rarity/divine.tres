@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RarityData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/rarity_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"divine"
+order = 4
+name_key = "RARITY_ITEM_DIVINE"
+color = Color(1.0, 0.706, 0.227, 1)
+stat_mult = 2.0
+affix_count = 4
+weight = 0.8
+luck_factor = 0.14
+price_mult = 8.0

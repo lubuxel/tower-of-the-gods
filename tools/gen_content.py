@@ -182,13 +182,22 @@ B = [ # id, god, rarity, max_lvl, benefits, costs, attr_bonus, skill, effect, ha
  ("shadow_seal","shadow",E,1,[("attack_speed",0.4,PCT),("damage_mult",0.25,PCT)],[("sealed_skill_slots",1.0,FLAT)],{},None,None,True),
  ("shadow_step_gift","shadow",R,1,[],[("max_mana",-0.2,PCT)],{},"shadow_step",None,False),
  ("shadow_veil","shadow",R,3,[("dash_stamina_cost",-0.3,PCT)],[("max_hp",-0.1,PCT)],{},None,None,False),
+ # Hero weapon gifts (see HERO_GRANTS / tools/gen_items.py)
+ ("war_hero_gift","war",L,1,[],[],{},None,None,True),
+ ("blood_hero_gift","blood",E,1,[],[("max_hp",-0.05,PCT)],{},None,None,True),
+ ("wind_hero_gift","wind",E,1,[],[],{},None,None,True),
+ ("fate_hero_gift","fate",E,1,[],[],{},None,None,True),
 ]
+# buff id -> Hero weapon (data/hero_weapons/) given when the buff is taken
+HERO_GRANTS = {"war_hero_gift": "thunder_maul", "blood_hero_gift": "blood_reaper",
+               "wind_hero_gift": "gale_bow", "fate_hero_gift": "fate_staff"}
 for (bid,god,rar,maxl,ben,cost,attr,skill,effect,has_desc) in B:
     ext=['[ext_resource type="Script" path="res://core/resources/buff_data.gd" id="1"]',
          '[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]',
          f'[ext_resource type="Resource" path="res://data/gods/{god}.tres" id="3"]']
     if skill: ext.append(f'[ext_resource type="Resource" path="res://data/skills/{skill}.tres" id="4"]')
     if effect: ext.append(f'[ext_resource type="Script" path="res://systems/buffs/effects/{effect}.gd" id="5"]')
+    if bid in HERO_GRANTS: ext.append(f'[ext_resource type="Resource" path="res://data/hero_weapons/{HERO_GRANTS[bid]}.tres" id="6"]')
     subs=""; br=[]; cr=[]
     for i,(st,v,t) in enumerate(ben+cost):
         subs+=f'[sub_resource type="Resource" id="m{i}"]\nscript = ExtResource("2")\nstat = &"{st}"\ntype = {t}\nvalue = {v}\n\n'
@@ -199,5 +208,6 @@ for (bid,god,rar,maxl,ben,cost,attr,skill,effect,has_desc) in B:
     if attr: lines.append('attribute_bonus = Dictionary[StringName, int]({'+", ".join(f'&"{k}": {v}' for k,v in attr.items())+'})')
     if skill: lines.append('grants_skill = ExtResource("4")')
     if effect: lines.append('effect_script = ExtResource("5")')
+    if bid in HERO_GRANTS: lines.append('grants_weapon = ExtResource("6")')
     w(f"data/buffs/{bid}.tres", f'[gd_resource type="Resource" script_class="BuffData" format=3]\n\n'+"\n".join(ext)+"\n\n"+subs+"\n".join(lines)+"\n")
 print("skills", len(SK), "buffs", len(B), "gods", len(GODS))

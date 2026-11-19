@@ -10,6 +10,11 @@ const BUFFS_DIR := "res://data/buffs/"
 const SKILLS_DIR := "res://data/skills/"
 const TRAINING_DIR := "res://data/training/"
 const FLOORS_DIR := "res://data/floors/"
+const HERO_WEAPONS_DIR := "res://data/hero_weapons/"
+const ITEMS_DIR := "res://data/items/"
+const CONSUMABLES_DIR := "res://data/consumables/"
+const AFFIXES_DIR := "res://data/affixes/"
+const RARITY_DIR := "res://data/rarity/"
 
 static var _cache: Dictionary = {}
 
@@ -102,4 +107,47 @@ static func floor_data(number: int) -> FloorData:
 	for f: FloorData in floors():
 		if f.floor_number == number:
 			return f
+	return null
+
+
+# --- Items ---------------------------------------------------------------------
+
+static func rarities() -> Array:
+	return load_all(RARITY_DIR)
+
+
+static func rarity(order: int) -> RarityData:
+	for r: RarityData in rarities():
+		if r.order == order:
+			return r
+	return null
+
+
+static func affixes() -> Array:
+	return load_all(AFFIXES_DIR)
+
+
+static func hero_weapons() -> Array:
+	return load_all(HERO_WEAPONS_DIR)
+
+
+static func consumables() -> Array:
+	return load_all(CONSUMABLES_DIR)
+
+
+static func consumable(id: StringName) -> ConsumableData:
+	return find(CONSUMABLES_DIR, id) as ConsumableData
+
+
+## Armour / accessories / weapons that can be rolled as loot.
+static func equipment_templates() -> Array:
+	return weapons() + load_all(ITEMS_DIR)
+
+
+## Any item template by id (weapons, hero weapons, gear, potions).
+static func item(id: StringName) -> ItemData:
+	for dir in [WEAPONS_DIR, HERO_WEAPONS_DIR, ITEMS_DIR, CONSUMABLES_DIR]:
+		var r := find(dir, id)
+		if r:
+			return r as ItemData
 	return null

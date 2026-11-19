@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/item_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"move_speed"
+type = 0
+value = 6.0
+
+[resource]
+script = ExtResource("1")
+id = &"worn_boots"
+display_name_key = "ITEM_WORN_BOOTS"
+order = 108
+slot = 4
+base_price = 15
+modifiers = Array[ExtResource("2")]([SubResource("m0")])
+min_floor = 1
+icon_color = Color(0.42, 0.29, 0.173, 1)

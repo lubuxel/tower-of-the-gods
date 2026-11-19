@@ -63,7 +63,10 @@ func _process(_delta: float) -> void:
 	var c := GameState.character
 	_gold_label.visible = c != null
 	if c:
-		_gold_label.text = tr("HUD_GOLD") % c.gold
+		var potions := ""
+		for p: ConsumableData in DataRegistry.consumables():
+			potions += "   %s %d [%s]" % [tr(p.display_name_key + "_SHORT"), c.consumable_count(p.id), InputManager.key_label(p.action)]
+		_gold_label.text = tr("HUD_GOLD") % c.gold + potions
 	_update_boss_bar()
 	var effects := PackedStringArray()
 	for e in _player.status_effects.get_active():
@@ -101,7 +104,7 @@ func _bind_bar(bar: ProgressBar, pool: PoolComponent) -> void:
 func _on_pool_changed(value: float, max_value: float, bar: ProgressBar) -> void:
 	bar.max_value = max_value
 	bar.value = value
-	bar.get_node("Text").text = "%d / %d" % [ceili(value), roundi(max_value)]
+	bar.get_node("Text").text = "%d / %d" % [mini(ceili(value), ceili(max_value)), ceili(max_value)]
 
 
 func _on_weapon_changed(weapon: WeaponData) -> void:

@@ -45,6 +45,9 @@ func start_run(c: CharacterData) -> void:
 	character = c
 	if c.starting_weapon_ids.is_empty():
 		c.starting_weapon_ids = c.weapon_ids.duplicate()
+	if c.get_equipped_weapons().is_empty():
+		c.ensure_equipment()
+		c.add_consumable(&"hp_potion", 2)  # starting kit
 	save()
 	InputManager.disable_text_input()
 	enter_current_floor()

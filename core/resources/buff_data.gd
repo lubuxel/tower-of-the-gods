@@ -24,6 +24,8 @@ const RARITY_WEIGHTS := [60.0, 28.0, 10.0, 2.0]
 @export var attribute_bonus: Dictionary[StringName, int] = {}
 ## Active skill granted (once).
 @export var grants_skill: SkillData
+## Hero weapon put in the bag when taken (once).
+@export var grants_weapon: WeaponData
 ## Special behaviour (script extending BuffEffect).
 @export var effect_script: Script
 

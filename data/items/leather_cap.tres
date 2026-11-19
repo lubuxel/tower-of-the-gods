@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/item_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"armor"
+type = 0
+value = 3.0
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("2")
+stat = &"max_hp"
+type = 0
+value = 8.0
+
+[resource]
+script = ExtResource("1")
+id = &"leather_cap"
+display_name_key = "ITEM_LEATHER_CAP"
+order = 100
+slot = 1
+base_price = 18
+modifiers = Array[ExtResource("2")]([SubResource("m0"), SubResource("m1")])
+min_floor = 1
+icon_color = Color(0.541, 0.416, 0.267, 1)

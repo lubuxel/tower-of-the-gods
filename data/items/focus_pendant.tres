@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/item_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"cooldown_reduction"
+type = 0
+value = 0.03
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("2")
+stat = &"max_mana"
+type = 0
+value = 6.0
+
+[resource]
+script = ExtResource("1")
+id = &"focus_pendant"
+display_name_key = "ITEM_FOCUS_PENDANT"
+order = 113
+slot = 5
+base_price = 36
+modifiers = Array[ExtResource("2")]([SubResource("m0"), SubResource("m1")])
+min_floor = 2
+icon_color = Color(0.416, 0.659, 1.0, 1)

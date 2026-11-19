@@ -49,6 +49,9 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	for o in get_objectives():
 		o.completed.connect(func(_o: FloorObjective) -> void: _check_objectives())
+	for chest in find_children("*", "Chest", true, false):
+		(chest as Chest).opened.connect(ui.show_loot)
+	player.notice.connect(ui.toast)
 
 	if c:
 		GameState.save()
@@ -142,6 +145,10 @@ func _finish() -> void:
 	tracker.stop()
 	var rules := floor_data.get_rules() if floor_data else RatingRules.new()
 	var result := tracker.compute(rules, player.health.max_value)
+	var c0 := GameState.character
+	if c0 and floor_data:
+		result["gold"] = roundi(floor_data.gold_reward * (0.5 + result.total) * player.stats.get_stat(Stat.GOLD_MULT, 1.0))
+		c0.gold += result.gold
 	EventBus.floor_completed.emit(get_floor_number(), result.total)
 	await get_tree().create_timer(0.6).timeout
 	await ui.show_results(result)

@@ -58,6 +58,36 @@ func _demo_character() -> void:
 
 func _demo_floor(f: BaseFloor, demo: String) -> void:
 	match demo:
+		"inventory", "shop", "chest":
+			var c := GameState.character
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 11
+			c.ensure_equipment()
+			c.base_attributes[&"str"] = 12
+			for id in [&"leather_cap", &"ranger_vest", &"worn_boots", &"copper_ring"]:
+				var it := Loot.make(DataRegistry.item(id), rng.randi_range(1, 3), 3, rng)
+				c.add_item(it)
+				c.equip(it)
+			for i in 6:
+				c.add_item(Loot.roll_item(c, 3, rng))
+			c.add_consumable(&"hp_potion", 3)
+			c.add_consumable(&"mana_potion", 1)
+			c.add_buff(DataRegistry.buff(&"war_hero_gift"))
+			f.player.setup_from_character(c)
+			c.current_floor = 3
+			if demo == "inventory":
+				f.get_node("CharacterPanel").toggle()
+				await get_tree().process_frame
+				f.get_node("CharacterPanel")._equip(f.player, c, c.inventory[1])
+			elif demo == "shop":
+				f.open_campfire()
+				await get_tree().process_frame
+				f.ui._campfire_page(f.player, "shop")
+			else:
+				var chest: Chest = f.get_node("Chest0")
+				f.player.global_position = chest.global_position + Vector2(-20, -2)
+				await get_tree().create_timer(0.3).timeout
+				chest.interact(f.player)
 		"campfire":
 			f.open_campfire()
 		"stats":

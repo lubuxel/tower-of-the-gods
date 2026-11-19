@@ -19,4 +19,5 @@ display_name_key = "FLOOR_1_NAME"
 description_key = "FLOOR_1_DESC"
 scene_path = "res://floors/floor_001/floor_001.tscn"
 rating_rules = SubResource("rules")
+gold_reward = 15
 buff_pool = Array[ExtResource("3")]([])

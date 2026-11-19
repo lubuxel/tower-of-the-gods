@@ -6,6 +6,10 @@ extends CharacterBody2D
 signal weapon_changed(weapon: WeaponData)
 signal parried(result: CombatFormulas.ParryResult)
 signal blocked(amount: float)
+## Short message for the HUD (e.g. a Hero weapon that can't be used now).
+signal notice(text: String)
+
+const POTION_COOLDOWN := 0.6
 
 const STAND_SIZE := Vector2(10, 22)
 ## Damage bonus when the weapon's affinity matches the primary attribute.
@@ -65,6 +69,9 @@ const CROUCH_SIZE := Vector2(12, 13)
 
 var facing: int = 1
 var weapon_index: int = 0
+## Owned item behind each entry of `weapons` (null for rack/test weapons).
+var weapon_items: Array[ItemInstance] = []
+var _potion_cooldown: float = 0.0
 var jumps_left: int = 0
 var air_dashes_left: int = 0
 var coyote_timer: float = 0.0
@@ -127,6 +134,19 @@ func _physics_process(delta: float) -> void:
 	dash_cooldown_timer = maxf(dash_cooldown_timer - delta, 0.0)
 	invuln_timer = maxf(invuln_timer - delta, 0.0)
 	combo_timer = maxf(combo_timer - delta, 0.0)
+	_potion_cooldown = maxf(_potion_cooldown - delta, 0.0)
+	if not health.is_dead:
+		for p: ConsumableData in DataRegistry.consumables():
+			if p.action != &"" and Input.is_action_just_pressed(p.action):
+				use_potion(p.id)
+	# A Hero weapon whose condition ended goes back to a normal one.
+	if not weapons.is_empty() and not can_use_weapon(weapon_index) and not state_machine.is_in(&"attack"):
+		var other := _first_usable_weapon()
+		if other != weapon_index and can_use_weapon(other):
+			weapon_index = other
+			combo_step = 0
+			_apply_weapon()
+			notice.emit(tr("HERO_FADED"))
 	if combo_timer <= 0.0 and not state_machine.is_in(&"attack"):
 		combo_step = 0
 
@@ -173,14 +193,25 @@ func setup_from_character(c: CharacterData) -> void:
 		var sid: StringName = c.skill_slots[i] if i < c.skill_slots.size() else &""
 		skills.set_slot(i, DataRegistry.skill(sid) if sid != &"" else null)
 
+	# Equipment: armour/accessories always, weapon bonuses only while held.
+	c.ensure_equipment()
+	var gear_mods: Array[StatModifier] = []
+	for slot: StringName in c.equipment:
+		if CharacterData.EQUIP_SLOTS[slot] != ItemData.Slot.WEAPON:
+			gear_mods.append_array((c.equipment[slot] as ItemInstance).get_modifiers())
+	stats.set_modifiers(&"equipment", gear_mods)
 	var list: Array[WeaponData] = []
-	for id in c.weapon_ids:
-		var w := DataRegistry.weapon(id)
-		if w:
-			list.append(w)
+	var items: Array[ItemInstance] = []
+	for it in c.get_equipped_weapons():
+		list.append(it.get_weapon())
+		items.append(it)
 	if not list.is_empty():
+		var held := weapon_items[weapon_index] if weapon_index < weapon_items.size() else null
 		weapons = list
-		weapon_index = 0
+		weapon_items = items
+		weapon_index = maxi(items.find(held), 0)
+		if not can_use_weapon(weapon_index):
+			weapon_index = _first_usable_weapon()
 		if is_node_ready():
 			_apply_weapon()
 
@@ -194,9 +225,54 @@ func current_weapon() -> WeaponData:
 func swap_weapon() -> void:
 	if weapons.size() < 2:
 		return
-	weapon_index = (weapon_index + 1) % weapons.size()
+	var next := (weapon_index + 1) % weapons.size()
+	if not can_use_weapon(next):
+		notice.emit(tr("HERO_LOCKED") % _hero_condition_text(next))
+		return
+	weapon_index = next
 	combo_step = 0
 	_apply_weapon()
+
+
+func current_weapon_item() -> ItemInstance:
+	return weapon_items[weapon_index] if weapon_index < weapon_items.size() else null
+
+
+## Hero weapons only work while their conditions hold.
+func can_use_weapon(i: int) -> bool:
+	if i >= weapons.size():
+		return false
+	var w := weapons[i]
+	return w == null or w.hero_usable(self, GameState.character)
+
+
+func _first_usable_weapon() -> int:
+	for i in weapons.size():
+		if can_use_weapon(i):
+			return i
+	return 0
+
+
+func _hero_condition_text(i: int) -> String:
+	var parts := PackedStringArray()
+	for cond in weapons[i].hero_conditions:
+		parts.append(cond.describe())
+	return ", ".join(parts)
+
+
+## Drinks a potion (consumable id). False if none left / on cooldown.
+func use_potion(id: StringName) -> bool:
+	var c := GameState.character
+	var p := DataRegistry.consumable(id)
+	if c == null or p == null or _potion_cooldown > 0.0 or health.is_dead or not c.take_consumable(id):
+		return false
+	_potion_cooldown = POTION_COOLDOWN
+	if p.heal_ratio > 0.0:
+		health.heal(health.max_value * p.heal_ratio)
+	if p.mana_ratio > 0.0:
+		mana.restore(mana.max_value * p.mana_ratio)
+	notice.emit("%s (%d)" % [tr(p.display_name_key), c.consumable_count(id)])
+	return true
 
 
 ## Puts `w` in a slot (current one by default), e.g. from a weapon rack.
@@ -206,6 +282,9 @@ func equip_weapon(w: WeaponData, slot: int = -1) -> void:
 	while weapons.size() <= slot:
 		weapons.append(w)
 	weapons[slot] = w
+	while weapon_items.size() <= slot:
+		weapon_items.append(null)
+	weapon_items[slot] = null
 	weapon_index = slot
 	combo_step = 0
 	_apply_weapon()
@@ -232,6 +311,11 @@ func _apply_weapon() -> void:
 	var w := current_weapon()
 	if w == null:
 		return
+	var it := current_weapon_item()
+	var wmods: Array[StatModifier] = []
+	if it:
+		wmods = it.get_modifiers()
+	stats.set_modifiers(&"weapon", wmods)
 	(_hit_shape.shape as RectangleShape2D).size = w.hitbox_size
 	_hit_shape.position = w.hitbox_offset
 	hitbox.knockback_force = w.knockback

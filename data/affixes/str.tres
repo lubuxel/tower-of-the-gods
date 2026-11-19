@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/affix_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"str"
+stat = &"str"
+type = 0
+min_value = 1.0
+max_value = 2.0
+whole = true
+slots = Array[int]([])
+weight = 1.2

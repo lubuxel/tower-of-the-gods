@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/hero_condition.gd" id="hc"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="sm"]
+
+[sub_resource type="Resource" id="cond"]
+script = ExtResource("hc")
+kind = 1
+value = 0.35
+id = &""
+
+[sub_resource type="Resource" id="hm0"]
+script = ExtResource("sm")
+stat = &"lifesteal"
+value = 0.1
+
+[resource]
+script = ExtResource("1")
+id = &"blood_reaper"
+display_name_key = "HERO_BLOOD_REAPER"
+description_key = "HERO_BLOOD_REAPER_DESC"
+order = 301
+weapon_type = 0
+affinity = &"str"
+damage_mult = 1.7
+combo_damage = Array[float]([1.0, 1.1, 1.5])
+attack_duration = 0.36
+stamina_weight = 1.0
+hitbox_size = Vector2(30, 20)
+hitbox_offset = Vector2(20, -12)
+droppable = false
+base_price = 200
+is_hero = true
+hero_rarity = 3
+hero_conditions = Array[ExtResource("hc")]([SubResource("cond")])
+modifiers = Array[ExtResource("sm")]([SubResource("hm0")])

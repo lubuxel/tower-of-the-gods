@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/arrow.tscn" id="4"]
+[ext_resource type="Script" path="res://core/resources/hero_condition.gd" id="hc"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="sm"]
+
+[sub_resource type="Resource" id="cond"]
+script = ExtResource("hc")
+kind = 2
+value = 0.0
+id = &"agi"
+
+[sub_resource type="Resource" id="hm0"]
+script = ExtResource("sm")
+stat = &"attack_speed"
+value = 0.1
+
+[resource]
+script = ExtResource("1")
+id = &"gale_bow"
+display_name_key = "HERO_GALE_BOW"
+description_key = "HERO_GALE_BOW_DESC"
+order = 302
+weapon_type = 4
+affinity = &"agi"
+attack_kind = 1
+damage_mult = 1.4
+combo_damage = Array[float]([1.0])
+attack_duration = 0.42
+lunge_speed = 0.0
+stamina_weight = 0.6
+projectile_speed = 380.0
+projectile_gravity = 200.0
+fire_at = 0.5
+projectile_scene = ExtResource("4")
+droppable = false
+base_price = 200
+is_hero = true
+hero_rarity = 3
+hero_conditions = Array[ExtResource("hc")]([SubResource("cond")])
+modifiers = Array[ExtResource("sm")]([SubResource("hm0")])

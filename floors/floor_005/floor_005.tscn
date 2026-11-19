@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_archer.tscn" id="archer"]
 [ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_mage.tscn" id="mage"]
 [ext_resource type="PackedScene" path="res://entities/enemies/lizard/lizard_king.tscn" id="lizard"]
+[ext_resource type="Script" path="res://entities/interactables/chest/chest.gd" id="chest"]
 
 [node name="Floor005" instance=ExtResource("base")]
 room_size = Vector2(1360, 360)
@@ -76,3 +77,7 @@ position = Vector2(1050, 318)
 
 [node name="KillTargets" type="Node" parent="Objectives"]
 script = ExtResource("kill")
+
+[node name="Chest0" type="Area2D" parent="."]
+script = ExtResource("chest")
+position = Vector2(645, 214)

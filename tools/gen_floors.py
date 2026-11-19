@@ -24,11 +24,12 @@ EXT = {
  "archer": ('PackedScene', "res://entities/enemies/goblin/goblin_archer.tscn"),
  "mage": ('PackedScene', "res://entities/enemies/goblin/goblin_mage.tscn"),
  "lizard": ('PackedScene', "res://entities/enemies/lizard/lizard_king.tscn"),
+ "chest": ('Script', "res://entities/interactables/chest/chest.gd"),
 }
 SIDES = {"L": 0, "R": 1, "B": 2}
 PLAT = "Color(0.42, 0.35, 0.56, 1)"
 
-def scene(name, room, blocks, spikes, falls, movers, spawners, exit_x=None, exit_y=320, plats=(), enemies=(), waves=None):
+def scene(name, room, blocks, spikes, falls, movers, spawners, exit_x=None, exit_y=320, plats=(), enemies=(), waves=None, chests=()):
     """waves: dict(left=(x, y), right=(x, y), list=[(delay, min_diff, [(kind, count, side, min_diff), ...]), ...])"""
     out = ['[gd_scene format=3]', '']
     for k, (t, p) in EXT.items():
@@ -79,6 +80,8 @@ def scene(name, room, blocks, spikes, falls, movers, spawners, exit_x=None, exit
         out += [f'[node name="{kind.capitalize()}{i}" parent="Enemies" groups=["floor_target"] instance=ExtResource("{kind}")]', f'position = Vector2({x}, {y})', '']
     if enemies:
         out += ['[node name="KillTargets" type="Node" parent="Objectives"]', 'script = ExtResource("kill")', '']
+    for i, (x, y) in enumerate(chests):
+        node(f"Chest{i}", "Area2D", ".", "chest", [f'position = Vector2({x}, {y})'])
     if waves:
         out += ['[node name="Waves" type="Node" parent="Objectives"]', 'script = ExtResource("waveobj")',
                 'waves = Array[ExtResource("wavedata")]([%s])' % ", ".join(f'SubResource("{w}")' for w in wave_ids),
@@ -105,7 +108,7 @@ f1 = scene("Floor001", 2600,
         dict(name="ArrowDiagRight", offset=(250, -190), aim=1, speed=170, interval=3.6, start_delay=5.0, min_difficulty=2),
         dict(name="VolleyRight", offset=(320, 0), heights=[LOW, HIGH], dir=(-1, 0), speed=190, interval=4.2, burst=3, burst_spread_deg=14, start_delay=6.0, min_difficulty=3),
     ],
-    exit_x=2540)
+    exit_x=2540, chests=[(1790, 240)])
 # ---------------------------------------------------------------- Floor 2
 f2 = scene("Floor002", 2800,
     blocks=[(240, 320, 380, 40), (700, 320, 260, 40), (860, 290, 100, 30), (1240, 320, 340, 40),
@@ -121,20 +124,20 @@ f2 = scene("Floor002", 2800,
         dict(name="PoisonDiag", proj="parrow", poison=True, offset=(-240, -190), aim=1, speed=160, interval=4.2, damage=6, start_delay=5.0, min_difficulty=2),
         dict(name="PoisonVolley", proj="parrow", poison=True, offset=(320, 0), heights=[LOW, HIGH], dir=(-1, 0), speed=180, interval=5.0, burst=3, burst_spread_deg=12, damage=6, start_delay=6.0, min_difficulty=3),
     ],
-    exit_x=2740)
+    exit_x=2740, chests=[(1530, 262)])
 # ---------------------------------------------------------------- Floor 3
 f3 = scene("Floor003", 1200,
     blocks=[(240, 320, 960, 40)],
     plats=[(420, 250, 70), (690, 222, 90), (960, 250, 70)],
     spikes=[], falls=[], movers=[], spawners=[],
-    enemies=[("ogre", 860, 318)])
+    enemies=[("ogre", 860, 318)], chests=[(735, 222)])
 # ---------------------------------------------------------------- Floor 4
 # Goblin warband: waves of warriors / archers / mages. Counts are for Normal
 # and scale with the difficulty (spawn_count_mult); wave 4 is Hard+ only.
 f4 = scene("Floor004", 1440,
     blocks=[(240, 320, 1200, 40), (560, 296, 24, 24), (1100, 296, 24, 24)],
     plats=[(380, 250, 80), (660, 220, 120), (980, 250, 80), (1250, 230, 90)],
-    spikes=[], falls=[], movers=[], spawners=[],
+    spikes=[], falls=[], movers=[], spawners=[], chests=[(720, 220)],
     waves=dict(left=(330, 280), right=(1380, 280), list=[
         (1.0, 0, [("warrior", 2, "R", 0)]),
         (2.0, 0, [("warrior", 2, "R", 0), ("archer", 2, "L", 0)]),
@@ -149,7 +152,7 @@ f5 = scene("Floor005", 1360,
     blocks=[(240, 320, 1120, 40)],
     plats=[(400, 252, 80), (600, 214, 90), (820, 252, 80), (1040, 214, 90), (1220, 252, 80)],
     spikes=[], falls=[], movers=[], spawners=[],
-    enemies=[("lizard", 1050, 318)])
+    enemies=[("lizard", 1050, 318)], chests=[(645, 214)])
 os.makedirs(os.path.join(ROOT, "floors/floor_005"), exist_ok=True)
 open(os.path.join(ROOT, "floors/floor_005/floor_005.tscn"), "w").write(f5)
 open(os.path.join(ROOT, "floors/floor_003/floor_003.tscn"), "w").write(f3)
