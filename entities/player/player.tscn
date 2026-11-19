@@ -1,0 +1,145 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://entities/player/player.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/weapon_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/weapons/sword_shield.tres" id="3"]
+[ext_resource type="Resource" path="res://data/weapons/longsword.tres" id="4"]
+[ext_resource type="Script" path="res://entities/player/player_visual.gd" id="5"]
+[ext_resource type="Script" path="res://core/components/stats_component.gd" id="6"]
+[ext_resource type="Script" path="res://core/components/health_component.gd" id="7"]
+[ext_resource type="Script" path="res://core/components/stamina_component.gd" id="8"]
+[ext_resource type="Script" path="res://core/components/mana_component.gd" id="9"]
+[ext_resource type="Script" path="res://core/components/status_effect_component.gd" id="10"]
+[ext_resource type="Script" path="res://core/components/hurtbox_component.gd" id="11"]
+[ext_resource type="Script" path="res://core/components/hitbox_component.gd" id="12"]
+[ext_resource type="Script" path="res://core/state_machine/state_machine.gd" id="13"]
+[ext_resource type="Script" path="res://entities/player/states/idle.gd" id="14"]
+[ext_resource type="Script" path="res://entities/player/states/run.gd" id="15"]
+[ext_resource type="Script" path="res://entities/player/states/jump.gd" id="16"]
+[ext_resource type="Script" path="res://entities/player/states/fall.gd" id="17"]
+[ext_resource type="Script" path="res://entities/player/states/crouch.gd" id="18"]
+[ext_resource type="Script" path="res://entities/player/states/dash.gd" id="19"]
+[ext_resource type="Script" path="res://entities/player/states/attack.gd" id="20"]
+[ext_resource type="Script" path="res://entities/player/states/parry.gd" id="21"]
+[ext_resource type="Script" path="res://entities/player/states/parry_whiff.gd" id="22"]
+[ext_resource type="Script" path="res://entities/player/states/block.gd" id="23"]
+[ext_resource type="Script" path="res://entities/player/states/hurt.gd" id="24"]
+[ext_resource type="Script" path="res://entities/player/states/stunned.gd" id="25"]
+[ext_resource type="Script" path="res://entities/player/states/dead.gd" id="26"]
+
+[node name="Player" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 1
+floor_snap_length = 4.0
+script = ExtResource("1")
+weapons = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
+
+[node name="BodyShape" type="CollisionShape2D" parent="."]
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("5")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -30)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+
+[node name="StatsComponent" type="Node" parent="."]
+script = ExtResource("6")
+base_stats = Dictionary[StringName, float]({
+&"agi": 5.0,
+&"armor": 0.0,
+&"attack_speed": 1.0,
+&"base_damage": 10.0,
+&"crit_chance": 0.05,
+&"crit_damage": 1.5,
+&"damage_mult": 1.0,
+&"dash_stamina_cost": 20.0,
+&"hp_regen": 0.5,
+&"int": 5.0,
+&"luck": 1.0,
+&"mana_regen": 1.0,
+&"max_hp": 100.0,
+&"max_mana": 50.0,
+&"max_stamina": 100.0,
+&"move_speed": 140.0,
+&"stamina_regen": 30.0,
+&"str": 5.0
+})
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("7")
+regen_delay = 3.0
+
+[node name="StaminaComponent" type="Node" parent="."]
+script = ExtResource("8")
+regen_delay = 0.6
+
+[node name="ManaComponent" type="Node" parent="."]
+script = ExtResource("9")
+
+[node name="StatusEffectComponent" type="Node" parent="." node_paths=PackedStringArray("health", "stats")]
+script = ExtResource("10")
+health = NodePath("../HealthComponent")
+stats = NodePath("../StatsComponent")
+
+[node name="HurtboxComponent" type="Area2D" parent="." node_paths=PackedStringArray("health", "status_effects")]
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("11")
+health = NodePath("../HealthComponent")
+status_effects = NodePath("../StatusEffectComponent")
+
+[node name="Shape" type="CollisionShape2D" parent="HurtboxComponent"]
+
+[node name="AttackPivot" type="Node2D" parent="."]
+
+[node name="HitboxComponent" type="Area2D" parent="AttackPivot"]
+collision_layer = 0
+collision_mask = 16
+script = ExtResource("12")
+
+[node name="Shape" type="CollisionShape2D" parent="AttackPivot/HitboxComponent"]
+
+[node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+script = ExtResource("13")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("14")
+
+[node name="Run" type="Node" parent="StateMachine"]
+script = ExtResource("15")
+
+[node name="Jump" type="Node" parent="StateMachine"]
+script = ExtResource("16")
+
+[node name="Fall" type="Node" parent="StateMachine"]
+script = ExtResource("17")
+
+[node name="Crouch" type="Node" parent="StateMachine"]
+script = ExtResource("18")
+
+[node name="Dash" type="Node" parent="StateMachine"]
+script = ExtResource("19")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("20")
+
+[node name="Parry" type="Node" parent="StateMachine"]
+script = ExtResource("21")
+
+[node name="ParryWhiff" type="Node" parent="StateMachine"]
+script = ExtResource("22")
+
+[node name="Block" type="Node" parent="StateMachine"]
+script = ExtResource("23")
+
+[node name="Hurt" type="Node" parent="StateMachine"]
+script = ExtResource("24")
+
+[node name="Stunned" type="Node" parent="StateMachine"]
+script = ExtResource("25")
+
+[node name="Dead" type="Node" parent="StateMachine"]
+script = ExtResource("26")

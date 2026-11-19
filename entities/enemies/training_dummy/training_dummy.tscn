@@ -1,0 +1,60 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/training_dummy/training_dummy.gd" id="1"]
+[ext_resource type="Script" path="res://entities/enemies/training_dummy/training_dummy_visual.gd" id="2"]
+[ext_resource type="Script" path="res://core/components/health_component.gd" id="3"]
+[ext_resource type="Script" path="res://core/components/status_effect_component.gd" id="4"]
+[ext_resource type="Script" path="res://core/components/hurtbox_component.gd" id="5"]
+[ext_resource type="Script" path="res://core/components/hitbox_component.gd" id="6"]
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(14, 26)
+
+[sub_resource type="RectangleShape2D" id="hit"]
+size = Vector2(28, 18)
+
+[node name="TrainingDummy" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1")
+
+[node name="BodyShape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -13)
+shape = SubResource("body")
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("3")
+max_value = 200.0
+regen_per_sec = 10.0
+regen_delay = 3.0
+
+[node name="StatusEffectComponent" type="Node" parent="." node_paths=PackedStringArray("health")]
+script = ExtResource("4")
+health = NodePath("../HealthComponent")
+
+[node name="HurtboxComponent" type="Area2D" parent="." node_paths=PackedStringArray("health", "status_effects")]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("5")
+health = NodePath("../HealthComponent")
+status_effects = NodePath("../StatusEffectComponent")
+
+[node name="Shape" type="CollisionShape2D" parent="HurtboxComponent"]
+position = Vector2(0, -13)
+shape = SubResource("body")
+
+[node name="AttackPivot" type="Node2D" parent="."]
+scale = Vector2(-1, 1)
+
+[node name="HitboxComponent" type="Area2D" parent="AttackPivot"]
+collision_layer = 0
+collision_mask = 8
+script = ExtResource("6")
+knockback_force = 180.0
+
+[node name="Shape" type="CollisionShape2D" parent="AttackPivot/HitboxComponent"]
+position = Vector2(18, -12)
+shape = SubResource("hit")

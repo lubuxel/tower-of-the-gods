@@ -5,6 +5,10 @@ Game leo tháp 2D làm bằng Godot 4.7.2. Thiết kế chi tiết: [PLAN.md](PL
 ## Mở project
 Mở Godot → Import → chọn `project.godot` trong thư mục này.
 
+## Phòng tập
+Menu chính → **Phòng tập**: thử di chuyển, nhảy 2 lần, cúi, lướt 8 hướng, đánh combo,
+parry (K) và đỡ đòn (L, cần Kiếm và khiên — bấm Q để đổi vũ khí) với hình nộm.
+
 ## Chạy test (headless)
 ```bash
 flatpak run org.godotengine.Godot --headless --path . res://tests/test_runner.tscn
@@ -15,5 +19,8 @@ flatpak run org.godotengine.Godot --headless --path . res://tests/test_runner.ts
 - `core/components/` — thành phần dùng chung: Health, Stamina, Mana, Stats, StatusEffect, Hitbox, Hurtbox
 - `core/state_machine/` — StateMachine + State dùng cho player, quái, boss
 - `core/resources/` — kiểu dữ liệu: StatModifier, StatusEffectData, DifficultyData
+- `entities/player/` — nhân vật chính; mỗi trạng thái là 1 file trong `states/`
+- `systems/combat/combat_formulas.gd` — công thức stamina STR/AGI, kết quả parry
+- `floors/base/terrain_block.gd` — khối địa hình tạm (đặt `size` trong inspector)
 - `data/` — nội dung game dạng `.tres` (sửa số liệu ở đây, không cần sửa code)
 - `localization/translations.csv` — chữ hiển thị Tiếng Việt / Tiếng Anh

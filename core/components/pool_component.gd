@@ -15,6 +15,8 @@ signal filled
 @export var start_full: bool = true
 
 var value: float = 0.0
+## While true the pool does not regenerate (e.g. stamina while blocking).
+var regen_paused: bool = false
 var _regen_cooldown: float = 0.0
 
 
@@ -30,6 +32,8 @@ func _process(delta: float) -> void:
 
 ## Advances regeneration. Called every frame; public so tests can drive it.
 func tick(delta: float) -> void:
+	if regen_paused:
+		return
 	if _regen_cooldown > 0.0:
 		_regen_cooldown -= delta
 		return

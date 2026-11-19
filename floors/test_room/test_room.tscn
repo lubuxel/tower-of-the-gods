@@ -1,0 +1,147 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://floors/test_room/test_room.gd" id="1"]
+[ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="2"]
+[ext_resource type="PackedScene" path="res://entities/player/player.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://entities/enemies/training_dummy/training_dummy.tscn" id="4"]
+[ext_resource type="Script" path="res://ui/hud/hud.gd" id="5"]
+
+[node name="TestRoom" type="Node2D"]
+script = ExtResource("1")
+room_size = Vector2(1280, 360)
+
+[node name="Background" type="ColorRect" parent="."]
+offset_right = 1280.0
+offset_bottom = 360.0
+color = Color(0.105882, 0.0941176, 0.188235, 1)
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="GroundLeft" type="StaticBody2D" parent="World"]
+position = Vector2(0, 320)
+script = ExtResource("2")
+size = Vector2(600, 40)
+
+[node name="TrenchFloor" type="StaticBody2D" parent="World"]
+position = Vector2(600, 350)
+script = ExtResource("2")
+size = Vector2(96, 10)
+
+[node name="GroundRight" type="StaticBody2D" parent="World"]
+position = Vector2(696, 320)
+script = ExtResource("2")
+size = Vector2(584, 40)
+
+[node name="WallLeft" type="StaticBody2D" parent="World"]
+position = Vector2(-16, 0)
+script = ExtResource("2")
+size = Vector2(16, 360)
+
+[node name="WallRight" type="StaticBody2D" parent="World"]
+position = Vector2(1280, 0)
+script = ExtResource("2")
+size = Vector2(16, 360)
+
+[node name="TunnelRoof" type="StaticBody2D" parent="World"]
+position = Vector2(200, 250)
+script = ExtResource("2")
+size = Vector2(90, 54)
+
+[node name="Plat1" type="StaticBody2D" parent="World"]
+position = Vector2(340, 272)
+script = ExtResource("2")
+size = Vector2(56, 6)
+color = Color(0.4196, 0.3529, 0.5569, 1)
+one_way = true
+
+[node name="Plat2" type="StaticBody2D" parent="World"]
+position = Vector2(420, 228)
+script = ExtResource("2")
+size = Vector2(56, 6)
+color = Color(0.4196, 0.3529, 0.5569, 1)
+one_way = true
+
+[node name="HighLedge" type="StaticBody2D" parent="World"]
+position = Vector2(500, 150)
+script = ExtResource("2")
+size = Vector2(80, 6)
+color = Color(0.5608, 0.4863, 0.7216, 1)
+one_way = true
+
+[node name="Signs" type="Node2D" parent="."]
+
+[node name="SignMove" type="Label" parent="Signs"]
+offset_left = 20.0
+offset_top = 250.0
+offset_right = 170.0
+offset_bottom = 280.0
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 0.8)
+theme_override_font_sizes/font_size = 8
+text = "TR_SIGN_MOVE"
+autowrap_mode = 2
+
+[node name="SignCrouch" type="Label" parent="Signs"]
+offset_left = 196.0
+offset_top = 226.0
+offset_right = 346.0
+offset_bottom = 256.0
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 0.8)
+theme_override_font_sizes/font_size = 8
+text = "TR_SIGN_CROUCH"
+autowrap_mode = 2
+
+[node name="SignJump" type="Label" parent="Signs"]
+offset_left = 330.0
+offset_top = 130.0
+offset_right = 480.0
+offset_bottom = 160.0
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 0.8)
+theme_override_font_sizes/font_size = 8
+text = "TR_SIGN_JUMP"
+autowrap_mode = 2
+
+[node name="SignDash" type="Label" parent="Signs"]
+offset_left = 590.0
+offset_top = 276.0
+offset_right = 740.0
+offset_bottom = 306.0
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 0.8)
+theme_override_font_sizes/font_size = 8
+text = "TR_SIGN_DASH"
+autowrap_mode = 2
+
+[node name="SignParry" type="Label" parent="Signs"]
+offset_left = 820.0
+offset_top = 236.0
+offset_right = 970.0
+offset_bottom = 266.0
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 0.8)
+theme_override_font_sizes/font_size = 8
+text = "TR_SIGN_PARRY"
+autowrap_mode = 2
+
+[node name="SignBag" type="Label" parent="Signs"]
+offset_left = 1050.0
+offset_top = 250.0
+offset_right = 1200.0
+offset_bottom = 280.0
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 0.8)
+theme_override_font_sizes/font_size = 8
+text = "TR_SIGN_BAG"
+autowrap_mode = 2
+
+[node name="PlayerSpawn" type="Marker2D" parent="."]
+position = Vector2(60, 318)
+
+[node name="TrainingDummy" parent="." instance=ExtResource("4")]
+position = Vector2(900, 318)
+
+[node name="PunchingBag" parent="." instance=ExtResource("4")]
+position = Vector2(1120, 318)
+attacks_enabled = false
+
+[node name="Player" parent="." instance=ExtResource("3")]
+position = Vector2(60, 318)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5")

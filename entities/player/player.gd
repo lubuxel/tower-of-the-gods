@@ -1,0 +1,334 @@
+class_name Player
+extends CharacterBody2D
+## The main character. Movement/combat logic lives in states (./states/);
+## this script owns shared data, timers and helpers the states call.
+
+signal weapon_changed(weapon: WeaponData)
+signal parried(result: CombatFormulas.ParryResult)
+signal blocked(amount: float)
+
+const STAND_SIZE := Vector2(10, 22)
+const CROUCH_SIZE := Vector2(12, 13)
+
+## Two weapon slots, swapped with `swap_weapon`.
+@export var weapons: Array[WeaponData] = []
+
+@export_group("Movement")
+@export var gravity: float = 980.0
+@export var max_fall_speed: float = 420.0
+@export var ground_accel: float = 1500.0
+@export var ground_friction: float = 1800.0
+@export var air_accel: float = 1000.0
+@export var crouch_speed_mult: float = 0.4
+
+@export_group("Jump")
+@export var jump_velocity: float = -330.0
+@export var double_jump_velocity: float = -290.0
+@export var max_jumps: int = 2
+## Velocity kept when jump is released early (variable jump height).
+@export var jump_cut_mult: float = 0.45
+@export var coyote_time: float = 0.1
+@export var jump_buffer_time: float = 0.12
+
+@export_group("Dash")
+@export var dash_speed: float = 360.0
+@export var dash_duration: float = 0.16
+@export var dash_cooldown: float = 0.3
+@export var air_dashes: int = 1
+
+@export_group("Combat")
+@export var hurt_invuln_time: float = 0.6
+@export var parry_window: float = 0.2
+@export var parry_whiff_time: float = 0.3
+@export var combo_reset_time: float = 0.5
+@export var guard_break_stun: float = 0.6
+
+@onready var stats: StatsComponent = $StatsComponent
+@onready var health: HealthComponent = $HealthComponent
+@onready var stamina: StaminaComponent = $StaminaComponent
+@onready var mana: ManaComponent = $ManaComponent
+@onready var status_effects: StatusEffectComponent = $StatusEffectComponent
+@onready var hurtbox: HurtboxComponent = $HurtboxComponent
+@onready var attack_pivot: Node2D = $AttackPivot
+@onready var hitbox: HitboxComponent = $AttackPivot/HitboxComponent
+@onready var state_machine: StateMachine = $StateMachine
+@onready var _body_shape: CollisionShape2D = $BodyShape
+@onready var _hurt_shape: CollisionShape2D = $HurtboxComponent/Shape
+@onready var _hit_shape: CollisionShape2D = $AttackPivot/HitboxComponent/Shape
+
+var facing: int = 1
+var weapon_index: int = 0
+var jumps_left: int = 0
+var air_dashes_left: int = 0
+var coyote_timer: float = 0.0
+var jump_buffer_timer: float = 0.0
+var dash_cooldown_timer: float = 0.0
+var invuln_timer: float = 0.0
+var combo_step: int = 0
+var combo_timer: float = 0.0
+var is_crouching: bool = false
+var dash_invulnerable: bool = false
+var _guard_broken: bool = false
+
+
+func _ready() -> void:
+	add_to_group(&"player")
+	# Unique shapes so crouching / weapon swaps don't affect other instances.
+	_body_shape.shape = RectangleShape2D.new()
+	_hurt_shape.shape = RectangleShape2D.new()
+	_hit_shape.shape = RectangleShape2D.new()
+	_set_body_size(STAND_SIZE)
+
+	stats.stat_changed.connect(_on_stat_changed)
+	_sync_pools()
+	health.refill()
+	stamina.refill()
+	mana.refill()
+
+	hurtbox.guard = _guard
+	hurtbox.hit_received.connect(_on_hit_received)
+	health.died.connect(_on_died)
+	hitbox.damage_provider = _build_attack_damage
+	_apply_weapon()
+	EventBus.player_spawned.emit(self)
+
+
+func _physics_process(delta: float) -> void:
+	# Runs before the StateMachine child, so states see fresh timers/input.
+	if is_on_floor():
+		coyote_timer = coyote_time
+		jumps_left = max_jumps
+		air_dashes_left = air_dashes
+	else:
+		coyote_timer = maxf(coyote_timer - delta, 0.0)
+		# Walked off a ledge: the ground jump is lost once coyote time ends.
+		if coyote_timer <= 0.0 and jumps_left == max_jumps:
+			jumps_left = max_jumps - 1
+	jump_buffer_timer = maxf(jump_buffer_timer - delta, 0.0)
+	if Input.is_action_just_pressed(&"jump"):
+		jump_buffer_timer = jump_buffer_time
+	dash_cooldown_timer = maxf(dash_cooldown_timer - delta, 0.0)
+	invuln_timer = maxf(invuln_timer - delta, 0.0)
+	combo_timer = maxf(combo_timer - delta, 0.0)
+	if combo_timer <= 0.0 and not state_machine.is_in(&"attack"):
+		combo_step = 0
+
+	if status_effects.is_stunned() and not state_machine.is_in(&"stunned") and not health.is_dead:
+		state_machine.transition_to(&"stunned", {"until_effect_ends": true})
+
+
+# --- Weapons ---------------------------------------------------------------
+
+func current_weapon() -> WeaponData:
+	return weapons[weapon_index] if not weapons.is_empty() else null
+
+
+func swap_weapon() -> void:
+	if weapons.size() < 2:
+		return
+	weapon_index = (weapon_index + 1) % weapons.size()
+	combo_step = 0
+	_apply_weapon()
+
+
+func _apply_weapon() -> void:
+	var w := current_weapon()
+	if w == null:
+		return
+	(_hit_shape.shape as RectangleShape2D).size = w.hitbox_size
+	_hit_shape.position = w.hitbox_offset
+	hitbox.knockback_force = w.knockback
+	weapon_changed.emit(w)
+
+
+# --- Movement helpers (used by states) -------------------------------------
+
+func get_input_x() -> float:
+	return Input.get_axis(&"move_left", &"move_right")
+
+
+func update_facing(input_x: float) -> void:
+	if input_x != 0.0:
+		set_facing(int(signf(input_x)))
+
+
+func set_facing(dir: int) -> void:
+	if dir == 0 or dir == facing:
+		return
+	facing = dir
+	attack_pivot.scale.x = facing
+
+
+func get_move_speed() -> float:
+	return stats.get_stat(Stat.MOVE_SPEED)
+
+
+func apply_gravity(delta: float, mult: float = 1.0) -> void:
+	velocity.y = minf(velocity.y + gravity * mult * delta, max_fall_speed)
+
+
+## Accelerates toward input * speed. Pass speed_mult 0 to brake.
+func move_horizontal(delta: float, speed_mult: float = 1.0, allow_turn: bool = true) -> void:
+	var input_x := get_input_x()
+	if allow_turn:
+		update_facing(input_x)
+	var target := input_x * get_move_speed() * speed_mult
+	var accel := ground_accel if is_on_floor() else air_accel
+	if is_on_floor() and (input_x == 0.0 or speed_mult == 0.0):
+		accel = ground_friction
+	velocity.x = move_toward(velocity.x, target, accel * delta)
+
+
+func brake(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, ground_friction * delta)
+
+
+## Consumes the jump buffer and jumps (ground/coyote first, then double jump).
+func try_jump() -> bool:
+	if jump_buffer_timer <= 0.0:
+		return false
+	if is_on_floor() or coyote_timer > 0.0:
+		velocity.y = jump_velocity
+		jumps_left = max_jumps - 1
+	elif jumps_left > 0:
+		velocity.y = double_jump_velocity
+		jumps_left -= 1
+	else:
+		return false
+	jump_buffer_timer = 0.0
+	coyote_timer = 0.0
+	return true
+
+
+func can_dash() -> bool:
+	return dash_cooldown_timer <= 0.0 \
+		and (is_on_floor() or air_dashes_left > 0) \
+		and stamina.can_consume(stats.get_stat(Stat.DASH_STAMINA_COST))
+
+
+func get_attack_stamina_cost() -> float:
+	var w := current_weapon()
+	return CombatFormulas.attack_stamina_cost(stats, w) if w else 0.0
+
+
+func can_attack() -> bool:
+	return current_weapon() != null and stamina.can_consume(get_attack_stamina_cost())
+
+
+func can_block() -> bool:
+	var w := current_weapon()
+	return w != null and w.can_block and stamina.value > 0.0
+
+
+func set_crouching(on: bool) -> void:
+	if on == is_crouching:
+		return
+	is_crouching = on
+	_set_body_size(CROUCH_SIZE if on else STAND_SIZE)
+
+
+## True if there is room to stand up from a crouch.
+func can_stand() -> bool:
+	var diff := STAND_SIZE.y - CROUCH_SIZE.y
+	return not test_move(global_transform, Vector2(0, -diff))
+
+
+func is_invulnerable() -> bool:
+	return dash_invulnerable or invuln_timer > 0.0 or health.is_dead
+
+
+func _set_body_size(size: Vector2) -> void:
+	(_body_shape.shape as RectangleShape2D).size = size
+	_body_shape.position = Vector2(0, -size.y / 2.0)
+	(_hurt_shape.shape as RectangleShape2D).size = size
+	_hurt_shape.position = _body_shape.position
+
+
+# --- Combat ----------------------------------------------------------------
+
+func _build_attack_damage(_target: HurtboxComponent) -> DamageInfo:
+	var w := current_weapon()
+	var combo_mult: float = w.combo_damage[clampi(combo_step - 1, 0, w.combo_damage.size() - 1)]
+	var amount := stats.get_stat(Stat.BASE_DAMAGE) * w.damage_mult * combo_mult \
+		* CombatFormulas.str_agi_damage_mult(stats) * stats.get_stat(Stat.DAMAGE_MULT, 1.0)
+	var info := DamageInfo.create(amount, self)
+	if randf() < stats.get_stat(Stat.CRIT_CHANCE):
+		info.is_crit = true
+		info.amount *= stats.get_stat(Stat.CRIT_DAMAGE, 1.5)
+	return info
+
+
+## Hurtbox guard: i-frames, parry and block are resolved here before damage.
+func _guard(info: DamageInfo) -> DamageInfo:
+	_guard_broken = false
+	if is_invulnerable():
+		return null
+	var state := state_machine.current_state
+	if state is PlayerParryState and state.is_parrying() and info.can_be_parried:
+		var result := CombatFormulas.resolve_parry(self, info.source, stats.get_stat(Stat.BASE_DAMAGE))
+		state.on_parry_success()
+		parried.emit(result)
+		EventBus.player_parried.emit(info)
+		return null
+	if state is PlayerBlockState and info.can_be_blocked and _is_facing_source(info.source):
+		var w := current_weapon()
+		var cost := info.amount * w.block_stamina_ratio
+		var unpaid := stamina.drain(cost)
+		blocked.emit(info.amount)
+		if unpaid <= 0.0:
+			return null
+		_guard_broken = true
+		var through := info.duplicate_info()
+		through.amount = info.amount * unpaid / cost
+		return through
+	return info
+
+
+func _is_facing_source(source: Node) -> bool:
+	if not source is Node2D:
+		return true
+	var dx: float = (source as Node2D).global_position.x - global_position.x
+	return dx == 0.0 or signf(dx) == facing
+
+
+func _on_hit_received(info: DamageInfo) -> void:
+	if health.is_dead:
+		return
+	invuln_timer = hurt_invuln_time
+	EventBus.player_damaged.emit(info)
+	if _guard_broken:
+		state_machine.transition_to(&"stunned", {"duration": guard_break_stun})
+	else:
+		state_machine.transition_to(&"hurt", {"knockback": info.knockback})
+
+
+func _on_died() -> void:
+	state_machine.transition_to(&"dead")
+	EventBus.player_died.emit()
+
+
+func respawn(at: Vector2) -> void:
+	global_position = at
+	velocity = Vector2.ZERO
+	status_effects.clear()
+	health.revive()
+	stamina.refill()
+	mana.refill()
+	invuln_timer = hurt_invuln_time
+	state_machine.transition_to(&"idle")
+
+
+# --- Stats -----------------------------------------------------------------
+
+func _on_stat_changed(_stat: StringName, _value: float) -> void:
+	_sync_pools()
+
+
+func _sync_pools() -> void:
+	health.max_value = stats.get_stat(Stat.MAX_HP)
+	health.regen_per_sec = stats.get_stat(Stat.HP_REGEN)
+	health.armor = stats.get_stat(Stat.ARMOR)
+	stamina.max_value = stats.get_stat(Stat.MAX_STAMINA)
+	stamina.regen_per_sec = stats.get_stat(Stat.STAMINA_REGEN)
+	mana.max_value = stats.get_stat(Stat.MAX_MANA)
+	mana.regen_per_sec = stats.get_stat(Stat.MANA_REGEN)

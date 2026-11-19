@@ -1,0 +1,70 @@
+extends Node2D
+## Placeholder graphics drawn with shapes. Replace with an AnimatedSprite2D
+## later; nothing else depends on this node.
+
+const BODY := Color("7ec8e3")
+const BODY_DARK := Color("3d7a96")
+const SKIN := Color("f2d0a4")
+const BLADE := Color("e8e8f0")
+const SHIELD := Color("c08a3e")
+const PARRY := Color("ffd36b")
+const HURT := Color("ff5a5a")
+const STUN := Color("b38cff")
+
+@onready var player: Player = owner
+
+
+func _process(_delta: float) -> void:
+	# Flicker during i-frames after a hit.
+	visible = not (player.invuln_timer > 0.0 and int(player.invuln_timer * 20.0) % 2 == 0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var sm := player.state_machine
+	var f := float(player.facing)
+	var size := Player.CROUCH_SIZE if player.is_crouching else Player.STAND_SIZE
+	var body_color := BODY
+	if sm.is_in(&"hurt"):
+		body_color = HURT
+	elif sm.is_in(&"stunned"):
+		body_color = STUN
+	elif sm.is_in(&"dead"):
+		body_color = Color(0.35, 0.35, 0.4)
+	elif sm.is_in(&"dash"):
+		body_color = BODY.lightened(0.4)
+		# Afterimage
+		draw_rect(Rect2(Vector2(-size.x / 2.0 - player.velocity.x * 0.03, -size.y), size), Color(BODY, 0.3))
+
+	# Body + head
+	draw_rect(Rect2(Vector2(-size.x / 2.0, -size.y), size), body_color)
+	draw_rect(Rect2(Vector2(-size.x / 2.0, -size.y), Vector2(size.x, 7)), SKIN)
+	draw_rect(Rect2(Vector2(f * 2.0 - 1.0, -size.y + 2), Vector2(2, 2)), Color.BLACK)  # eye
+	draw_rect(Rect2(Vector2(-size.x / 2.0, -4), Vector2(size.x, 4)), BODY_DARK)  # legs
+
+	var weapon := player.current_weapon()
+	var hand := Vector2(f * size.x / 2.0, -size.y * 0.45)
+
+	# Shield
+	if weapon and weapon.can_block:
+		var blocking := sm.is_in(&"block")
+		var shield_pos := hand + Vector2(f * (3.0 if blocking else 0.0), -6)
+		draw_rect(Rect2(shield_pos - Vector2(2, 0), Vector2(4, 12 if blocking else 9)), SHIELD.lightened(0.2) if blocking else SHIELD)
+
+	# Weapon / swing
+	if sm.is_in(&"attack") and player.hitbox.monitoring:
+		var shape: RectangleShape2D = player.hitbox.get_node("Shape").shape
+		var center: Vector2 = player.hitbox.get_node("Shape").position * Vector2(f, 1)
+		draw_rect(Rect2(center - shape.size / 2.0, shape.size), Color(BLADE, 0.55))
+	elif weapon:
+		draw_line(hand, hand + Vector2(f * 10.0, -6.0), BLADE, 2.0)
+
+	# Parry flash
+	if sm.is_in(&"parry"):
+		var start := -PI / 2.0 if f > 0 else PI / 2.0
+		draw_arc(Vector2(f * 8.0, -size.y / 2.0), 12.0, start, start + PI, 12, PARRY, 2.0)
+	elif sm.is_in(&"parrywhiff"):
+		draw_string(ThemeDB.fallback_font, Vector2(-4, -size.y - 4), "?", HORIZONTAL_ALIGNMENT_CENTER, -1, 10, PARRY)
+
+	if sm.is_in(&"stunned"):
+		draw_string(ThemeDB.fallback_font, Vector2(-8, -size.y - 4), "***", HORIZONTAL_ALIGNMENT_CENTER, -1, 10, STUN)

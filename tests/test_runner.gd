@@ -218,3 +218,174 @@ func test_difficulty_data() -> void:
 		if d:
 			check(d.enemy_hp_mult > last_hp, "%s harder than previous" % id)
 			last_hp = d.enemy_hp_mult
+
+
+# --- Phase 2: player -------------------------------------------------------
+
+const PLAYER_SCENE := preload("res://entities/player/player.tscn")
+const DUMMY_SCENE := preload("res://entities/enemies/training_dummy/training_dummy.tscn")
+
+
+func _physics_frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _make_world() -> Node2D:
+	var world := Node2D.new()
+	add_child(world)
+	var floor_block := TerrainBlock.new()
+	floor_block.size = Vector2(2000, 40)
+	floor_block.position = Vector2(-1000, 0)
+	world.add_child(floor_block)
+	return world
+
+
+func _spawn_player(world: Node2D, pos := Vector2(0, -2)) -> Player:
+	var p: Player = PLAYER_SCENE.instantiate()
+	p.position = pos
+	world.add_child(p)
+	return p
+
+
+func _release_all() -> void:
+	for action in InputManager.DEFAULT_BINDINGS:
+		Input.action_release(action)
+
+
+func test_combat_formulas() -> void:
+	var stats: StatsComponent = _add(StatsComponent.new())
+	var w: WeaponData = load("res://data/weapons/longsword.tres")
+	stats.set_base(Stat.STR, 15.0)
+	stats.set_base(Stat.AGI, 5.0)
+	var heavy_cost := CombatFormulas.attack_stamina_cost(stats, w)
+	var heavy_dmg := CombatFormulas.str_agi_damage_mult(stats)
+	stats.set_base(Stat.STR, 5.0)
+	stats.set_base(Stat.AGI, 15.0)
+	var light_cost := CombatFormulas.attack_stamina_cost(stats, w)
+	var light_dmg := CombatFormulas.str_agi_damage_mult(stats)
+	check(heavy_cost > light_cost, "high STR costs more stamina per swing")
+	check(heavy_dmg > light_dmg, "high STR deals more damage")
+	stats.queue_free()
+
+
+func test_player_movement() -> void:
+	var world := _make_world()
+	var p := _spawn_player(world)
+	await _physics_frames(5)
+	check(p.is_on_floor() and p.state_machine.is_in(&"idle"), "player lands, idle")
+
+	var x0 := p.global_position.x
+	Input.action_press(&"move_right")
+	await _physics_frames(20)
+	check(p.global_position.x > x0 + 20.0 and p.state_machine.is_in(&"run"), "moves right, run state")
+	Input.action_release(&"move_right")
+	await _physics_frames(15)
+	check(p.state_machine.is_in(&"idle"), "back to idle")
+
+	var y0 := p.global_position.y
+	Input.action_press(&"jump")
+	await _physics_frames(2)
+	check(p.state_machine.is_in(&"jump"), "jump state")
+	await _physics_frames(10)
+	Input.action_release(&"jump")
+	await _physics_frames(1)
+	Input.action_press(&"jump")
+	await _physics_frames(2)
+	check(p.jumps_left == 0 and p.velocity.y < 0.0, "double jump used")
+	var peak_y := p.global_position.y
+	check(peak_y < y0 - 30.0, "gained height")
+	Input.action_release(&"jump")
+	await _physics_frames(90)
+	check(p.is_on_floor(), "lands again")
+
+	Input.action_press(&"crouch")
+	await _physics_frames(3)
+	check(p.state_machine.is_in(&"crouch") and p.is_crouching, "crouch")
+	Input.action_release(&"crouch")
+	await _physics_frames(3)
+	check(not p.is_crouching, "stand up")
+
+	var st0 := p.stamina.value
+	x0 = p.global_position.x
+	Input.action_press(&"dash")
+	await _physics_frames(2)
+	check(p.state_machine.is_in(&"dash") and p.is_invulnerable(), "dash with i-frames")
+	Input.action_release(&"dash")
+	await _physics_frames(15)
+	check(p.global_position.x > x0 + 30.0, "dash moves forward")
+	check(p.stamina.value < st0, "dash costs stamina")
+	_release_all()
+	world.queue_free()
+
+
+func test_player_attack_hits_dummy() -> void:
+	var world := _make_world()
+	var p := _spawn_player(world)
+	var d: TrainingDummy = DUMMY_SCENE.instantiate()
+	d.position = Vector2(22, -2)
+	d.attacks_enabled = false
+	world.add_child(d)
+	await _physics_frames(5)
+	var st0 := p.stamina.value
+	Input.action_press(&"attack")
+	await _physics_frames(2)
+	Input.action_release(&"attack")
+	check(p.state_machine.is_in(&"attack"), "attack state")
+	await _physics_frames(30)
+	check(d.health.value < d.health.max_value, "attack damages dummy")
+	check(p.stamina.value < st0, "attack costs stamina")
+	_release_all()
+	world.queue_free()
+
+
+func test_player_parry_and_block() -> void:
+	var world := _make_world()
+	var p := _spawn_player(world)
+	var d: TrainingDummy = DUMMY_SCENE.instantiate()
+	d.position = Vector2(30, -2)
+	d.attacks_enabled = false
+	world.add_child(d)
+	await _physics_frames(5)
+
+	# Parry above 50% HP -> stun + heavy damage
+	p.state_machine.transition_to(&"parry")
+	p.hurtbox.receive_hit(DamageInfo.create(15.0, d))
+	check(is_equal_approx(p.health.value, p.health.max_value), "parry: no damage taken")
+	check(d.status_effects.is_stunned(), "parry stuns enemy above 50% hp")
+	check(d.health.value < d.health.max_value, "parry deals damage")
+
+	# Parry below 50% HP -> execute
+	d.status_effects.clear()
+	d.health.take_damage(DamageInfo.create(d.health.value - 50.0, null, DamageInfo.Type.TRUE))
+	p.state_machine.transition_to(&"parry")
+	p.hurtbox.receive_hit(DamageInfo.create(15.0, d))
+	check(d.health.is_dead, "parry executes enemy below 50% hp")
+
+	# Whiff -> penalty state
+	p.state_machine.transition_to(&"parry")
+	await _physics_frames(int(p.parry_window * 60) + 3)
+	check(p.state_machine.is_in(&"parrywhiff"), "missed parry -> whiff penalty")
+	await _physics_frames(25)
+
+	# Block (sword & shield is slot 0): stamina absorbs damage
+	p.invuln_timer = 0.0
+	p.state_machine.transition_to(&"block")
+	var st0 := p.stamina.value
+	var unparryable := DamageInfo.create(20.0, d)
+	unparryable.can_be_parried = false
+	p.hurtbox.receive_hit(unparryable)
+	check(is_equal_approx(p.health.value, p.health.max_value), "block: no hp lost")
+	check(is_equal_approx(p.stamina.value, st0 - 20.0), "block: stamina drained")
+
+	# Guard break when stamina runs out
+	p.stamina.drain(p.stamina.value - 5.0)
+	p.hurtbox.receive_hit(unparryable)
+	check(p.health.value < p.health.max_value, "guard break: rest of damage goes through")
+	check(p.state_machine.is_in(&"stunned"), "guard break stuns player")
+
+	# Longsword can't block
+	p.swap_weapon()
+	check(not p.current_weapon().can_block and not p.can_block(), "longsword cannot block")
+	_release_all()
+	world.queue_free()

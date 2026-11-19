@@ -1,10 +1,13 @@
 extends Control
 ## Main menu. New Game / Continue are wired up in phase 3 (character creation).
 
+const TRAINING_ROOM := "res://floors/test_room/test_room.tscn"
+
 
 func _ready() -> void:
 	%Version.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
 	%NewGameButton.pressed.connect(_on_new_game)
+	%TrainingButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(TRAINING_ROOM))
 	%SettingsButton.pressed.connect(_show_settings.bind(true))
 	%BackButton.pressed.connect(_show_settings.bind(false))
 	%QuitButton.pressed.connect(get_tree().quit)

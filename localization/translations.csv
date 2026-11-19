@@ -20,3 +20,14 @@ ATTR_LUCK,Luck,May mắn
 STAT_HP,HP,Máu
 STAT_MANA,Mana,Mana
 STAT_STAMINA,Stamina,Thể lực
+MENU_TRAINING,Training Room,Phòng tập
+WEAPON_LONGSWORD,Longsword,Kiếm dài
+WEAPON_SWORD_SHIELD,Sword & Shield,Kiếm và khiên
+EFFECT_STUN,Stunned,Choáng
+HUD_CONTROLS_HINT,"A/D move · W jump (x2) · S crouch · Space dash · J attack · K parry · L block · Q swap weapon · Esc menu","A/D di chuyển · W nhảy (x2) · S cúi · Space lướt · J đánh · K parry · L đỡ · Q đổi vũ khí · Esc menu"
+TR_SIGN_MOVE,Move with A/D. Walk right →,Di chuyển bằng A/D. Đi sang phải →
+TR_SIGN_CROUCH,Hold S to crouch through,Giữ S để cúi chui qua
+TR_SIGN_JUMP,Press W in the air to double jump,Bấm W lần nữa trên không để nhảy 2 lần
+TR_SIGN_DASH,Space + direction: dash in 8 directions,Space + hướng: lướt 8 hướng
+TR_SIGN_PARRY,"Press K as it strikes. Yellow ! = parryable, red ! = block (L) or dodge","Bấm K đúng lúc nó đánh. ! vàng = parry được, ! đỏ = đỡ (L) hoặc né"
+TR_SIGN_BAG,Punching bag: test your damage and combos,Bao cát: thử sát thương và combo

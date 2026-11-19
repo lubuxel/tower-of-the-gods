@@ -59,6 +59,13 @@ size_flags_horizontal = 4
 disabled = true
 text = "MENU_CONTINUE"
 
+[node name="TrainingButton" type="Button" parent="Center/VBox/MainButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "MENU_TRAINING"
+
 [node name="SettingsButton" type="Button" parent="Center/VBox/MainButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 0)
