@@ -39,16 +39,17 @@ func animation_candidates() -> Array:
 	match state:
 		&"attack":
 			var id := String(a.id) if a else "attack"
+			# Partial art sets fall back to idle instead of placeholder shapes.
 			match enemy.attack_phase:
 				Enemy.AttackPhase.WINDUP:
-					return [id + "_windup", id, "attack"]
+					return [id + "_windup", "attack_windup", id, "attack", "idle"]
 				Enemy.AttackPhase.RECOVERY:
-					return [id + "_recovery", id, "attack"]
-			return [id, "attack"]
+					return [id + "_recovery", "idle", id, "attack"]
+			return [id, "attack", "idle"]
 		&"chase":
 			return ["walk", "idle"]
 		&"dead":
-			return ["dead"]
+			return ["dead", "hurt", "idle"]
 		&"hurt", &"stunned":
 			return [String(state), "hurt", "idle"]
 	return ["idle"]

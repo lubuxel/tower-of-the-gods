@@ -1687,7 +1687,7 @@ func test_sprite_sheets() -> void:
 	var p := _spawn_player(world)
 	await _physics_frames(20)  # land first
 	var v = p.get_node("Visual")
-	check(v.sprite == null, "no art yet -> placeholder shapes")
+	check((v.sprite != null) == (SpriteAnimator.load_frames("player") != null), "player uses art/sprites/player when it exists")
 	check(v.animation_candidates()[0] == "idle", "idle animation name")
 	p.state_machine.transition_to(&"attack")
 	var names: Array = v.animation_candidates()

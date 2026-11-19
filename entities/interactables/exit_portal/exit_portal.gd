@@ -37,6 +37,12 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var tex := SpriteAnimator.prop("exit_portal") if not Engine.is_editor_hint() else null
+	if tex:
+		var pulse := 0.85 + 0.15 * sin(_t * 3.0)
+		draw_circle(Vector2(0, -tex.get_height() * 0.45), tex.get_width() * 0.7, Color(0.7, 0.4, 1.0, 0.1 * pulse))
+		draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height()), Color(pulse, pulse, 1.0))
+		return
 	var r := Rect2(Vector2(-size.x / 2.0, -size.y), size)
 	draw_rect(r.grow(3), Color("8f7cb8"))
 	draw_rect(r, Color(0.45, 0.85, 1.0, 0.35 + 0.15 * sin(_t * 3.0)))

@@ -106,6 +106,16 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var tex := SpriteAnimator.prop("chest") if not Engine.is_editor_hint() else null
+	if tex:
+		var k := 1.25 if size == Size.LARGE else 1.0
+		var sz := tex.get_size() * k
+		if not is_open:
+			draw_circle(Vector2(0, -sz.y / 2.0), sz.x * 0.8, Color(1, 0.85, 0.4, 0.08 + 0.05 * sin(_t * 3.0)))
+		var opened := SpriteAnimator.prop("chest_open")
+		var t2 := opened if is_open and opened else tex
+		draw_texture_rect(t2, Rect2(Vector2(-sz.x / 2.0, -sz.y), sz), false, Color(0.55, 0.5, 0.6) if is_open and opened == null else Color.WHITE)
+		return
 	var w := 24.0 if size == Size.SMALL else 32.0
 	var h := 14.0 if size == Size.SMALL else 18.0
 	var wood := Color("8a5a2c")

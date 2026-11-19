@@ -61,6 +61,15 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var tex := SpriteAnimator.prop("spikes") if not Engine.is_editor_hint() else null
+	if tex:
+		# tile the image along the strip
+		var x := 0.0
+		while x < width:
+			var w := minf(tex.get_width(), width - x)
+			draw_texture_rect_region(tex, Rect2(x, -tex.get_height(), w, tex.get_height()), Rect2(0, 0, w, tex.get_height()))
+			x += tex.get_width()
+		return
 	var n := maxi(int(width / 8.0), 1)
 	var w := width / n
 	for i in n:

@@ -81,6 +81,25 @@ static func load_frames(p_set: String) -> SpriteFrames:
 	return frames
 
 
+## Any PNG under res://art (works before Godot has imported it). Cached.
+static func load_texture(path: String) -> Texture2D:
+	if _cache.has(path):
+		return _cache[path]
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	elif FileAccess.file_exists(path):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		tex = ImageTexture.create_from_image(img) if img else null
+	_cache[path] = tex
+	return tex
+
+
+## Prop image res://art/sprites/objects/<name>.png, or null.
+static func prop(name: String) -> Texture2D:
+	return load_texture("res://art/sprites/objects/%s.png" % name)
+
+
 func has_anim(n: StringName) -> bool:
 	return sprite_frames != null and sprite_frames.has_animation(n)
 

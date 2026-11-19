@@ -25,6 +25,12 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var tex := SpriteAnimator.prop("campfire") if not Engine.is_editor_hint() else null
+	if tex:
+		var flick := 0.9 + 0.1 * sin(_t * 9.0) + 0.05 * sin(_t * 23.0)
+		draw_circle(Vector2(0, -12), 30 * flick, Color(1, 0.6, 0.2, 0.08))
+		draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height()), Color(flick, flick, flick))
+		return
 	draw_rect(Rect2(-12, -4, 24, 4), Color("5a3a22"))
 	draw_line(Vector2(-10, -1), Vector2(10, -5), Color("7a4e2c"), 3)
 	draw_line(Vector2(-10, -5), Vector2(10, -1), Color("7a4e2c"), 3)

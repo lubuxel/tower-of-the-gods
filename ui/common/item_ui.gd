@@ -11,8 +11,7 @@ const SLOT_KEYS := {
 
 ## Artist icon res://art/icons/<kind>/<id>.png, or null.
 static func art_icon(kind: String, id: StringName) -> Texture2D:
-	var path := "res://art/icons/%s/%s.png" % [kind, id]
-	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+	return SpriteAnimator.load_texture("res://art/icons/%s/%s.png" % [kind, id])
 
 
 static func item_label(it: ItemInstance) -> String:

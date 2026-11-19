@@ -42,19 +42,19 @@ func animation_candidates() -> Array:
 	match state:
 		&"attack":
 			var n := maxi(player.combo_step, 1)
-			return ["attack_%s_%d" % [wname, n], "attack_%s" % wname, "attack_%d" % n, "attack"]
+			return ["attack_%s_%d" % [wname, n], "attack_%s" % wname, "attack_%d" % n, "attack", "idle"]
 		&"castskill":
 			var cast_state = sm.current_state
 			var s: SkillData = cast_state.get("skill") if cast_state else null
 			if s == null:
-				return ["cast"]
-			return ["cast_" + String(s.id), "cast_ultimate" if s.is_ultimate else "cast", "cast"]
+				return ["cast", "idle"]
+			return ["cast_" + String(s.id), "cast_ultimate" if s.is_ultimate else "cast", "cast", "idle"]
 		&"parrywhiff":
-			return ["parry_whiff", "parry"]
+			return ["parry_whiff", "parry", "idle"]
 		&"block":
-			return ["block_%s" % wname, "block"]
+			return ["block_%s" % wname, "block", "idle"]
 		&"idle", &"run", &"jump", &"fall", &"crouch", &"dash", &"parry", &"hurt", &"stunned", &"dead":
-			return [String(state), "idle"] if state != &"dead" else ["dead"]
+			return [String(state), "idle"] if state != &"dead" else ["dead", "hurt", "idle"]
 	return ["idle"]
 
 

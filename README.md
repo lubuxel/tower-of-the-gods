@@ -68,6 +68,8 @@ LineEdit bật bộ gõ hệ điều hành (ibus/Unikey), và trên Linux sau đ
 - **Hình của bạn**: đặt sprite/icon vào `art/` là game tự dùng (`entities/common/sprite_animator.gd`), thiếu thì dùng
   hình tạm. Danh sách đầy đủ mọi animation / kỹ năng / quái / icon kèm ảnh minh họa: `docs/ART_GUIDE.md`
   (tạo lại bằng `tests/art_reference.tscn` + `tools/gen_art_guide.py`).
+- **Hình từ ảnh tổng hợp**: `tools/extract_sheet_art.py` cắt nhân vật/quái/hiệu ứng/vật thể từ `art/source/art_sheet_v1.webp`
+  (xóa nền, chia khung, thu nhỏ về cỡ game) → `art/sprites/`. Có sprite sheet chuẩn thì đặt đè lên file tương ứng.
 - **HUD + nền lâu đài trong màn chơi**: `tools/gen_ingame_art.py` → `ui/hud/art/`, `floors/base/art/hall.png`.
 - **Âm thanh**: `tools/gen_audio.py` tự tổng hợp 25 hiệu ứng (`audio/sfx/`) và 4 bản nhạc 8-bit (`audio/music/`,
   menu / lửa trại / đánh thường / boss), không dùng file tải về. `autoload/audio_manager.gd` phát âm thanh, phần lớn
