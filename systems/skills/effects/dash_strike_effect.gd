@@ -9,6 +9,10 @@ var _speed := 0.0
 var _trail: Array[Vector2] = []
 
 
+func _effect_length() -> float:
+	return float(skill.param("duration", 0.2)) + 0.25
+
+
 func _run() -> void:
 	_duration = p("duration", 0.2)
 	_speed = float(p("distance", 120.0)) / _duration

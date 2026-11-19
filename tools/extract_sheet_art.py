@@ -437,5 +437,102 @@ def run_skills():
     print("skills:", len(previews))
 
 
+# ----------------------------------------------------------------------------- animated skills sheet (v2)
+# art/source/skills_anim_v1.webp: 3 columns x 8 rows of cells (+ ultimate row).
+# Each cell: icon at the top left, then N frames spaced evenly.
+ANIM_SRC = os.path.join(ROOT, "art/source/skills_anim_v1.webp")
+COL_X = [5, 593, 1181]
+ROW_Y = [2, 73, 146, 218, 275, 331, 389, 446, 506]
+# their name: (col, row, frames, [game skill ids], kind, target width of the biggest frame)
+#   kind: ground (area, stands on the ground), body (centred on the player), fly (projectile)
+ANIM_CELLS = {
+    "agi_haste": (0, 0, 6, ["agi_haste"], "body", 40),
+    "earth_quake": (2, 0, 8, ["earth_quake"], "ground", 112),
+    "int_frost": (0, 1, 6, ["int_frost"], "ground", 112),
+    "wisdom_meteor": (1, 1, 6, ["wisdom_meteor"], "fly", 22),
+    "death_reaper": (2, 1, 6, ["death_reaper"], "body", 80),
+    "war_judgment": (0, 2, 6, ["war_judgment"], "ground", 104),
+    "chaos_rift": (1, 2, 6, ["chaos_rift"], "ground", 96),
+    "dash_strike": (2, 2, 6, ["agi_slash"], "body", 72),
+    "shadow_step": (0, 3, 4, ["shadow_step"], "body", 36),
+    "multi_arrow": (0, 4, 6, ["wind_blades"], "fly", 20),
+    "magic_bolt": (1, 4, 6, ["int_bolt"], "fly", 22),
+    "knife_throw": (2, 4, 4, ["agi_knives"], "fly", 18),
+    "flame_wave": (0, 5, 6, ["blood_rite"], "ground", 92),
+    "shockwave": (1, 5, 5, ["str_slam"], "ground", 80),
+    "warrior_rage": (2, 6, 6, ["war_cry", "str_roar"], "body", 44),
+    "stone_skin": (0, 7, 4, ["earth_skin", "str_iron"], "body", 26),
+    "regen": (1, 7, 6, ["int_heal"], "body", 40),
+}
+# meteors fall toward the lower left in the sheet; projectiles are drawn facing right
+ROTATE = {"wisdom_meteor": 135}
+
+
+def run_anim_skills():
+    if not os.path.exists(ANIM_SRC):
+        return
+    img = np.asarray(Image.open(ANIM_SRC).convert("RGB")).astype(int)
+    previews = []
+    for name, (col, row, n, ids, kind, width) in ANIM_CELLS.items():
+        x0 = COL_X[col]
+        top = ROW_Y[row]
+        bottom = ROW_Y[row + 1] if row + 1 < len(ROW_Y) else 592
+        icon_box = (x0 + 8, top + 8, x0 + 37, top + 36)
+        area = (x0 + 80, top + 26, x0 + 572, bottom - 2)
+        cut = cutout(area, t_step=30, t_bg=60, img=img)
+        cut[cut[..., :3].max(axis=2) < 40, 3] = 0
+        slot = (area[2] - area[0]) / n
+        frames = []
+        for i in range(n):
+            part = cut[:, int(i * slot):int((i + 1) * slot)]
+            if kind == "fly":  # one projectile: the biggest piece
+                pieces = split_components(part, min_px=8)
+                part = max(pieces, key=lambda a: (a[..., 3] > 0).sum()) if pieces else part
+            t = trim(part)
+            if t.size == 0 or (t[..., 3] > 0).sum() == 0:
+                t = np.zeros((2, 2, 4), np.uint8)
+            if name in ROTATE:
+                t = np.asarray(Image.fromarray(t, "RGBA").rotate(ROTATE[name], expand=True, resample=Image.NEAREST))
+                t = trim(t)
+            frames.append(t)
+        k = width / max(f.shape[1] for f in frames)
+        frames = [scale(f, k) for f in frames]
+        cw = max(f.shape[1] for f in frames)
+        ch = max(f.shape[0] for f in frames)
+        out = Image.new("RGBA", (cw * n, ch), (0, 0, 0, 0))
+        for i, f in enumerate(frames):
+            fi = Image.fromarray(f, "RGBA")
+            x = i * cw + (cw - fi.width) // 2
+            y = ch - fi.height if kind == "ground" else (ch - fi.height) // 2
+            out.alpha_composite(fi, (x, y))
+        icon = Image.fromarray(img[icon_box[1]:icon_box[3], icon_box[0]:icon_box[2]].astype(np.uint8), "RGB").resize((20, 20), Image.LANCZOS)
+        for sid in ids:
+            folder = os.path.join(ART, "sprites/skills", sid)
+            if os.path.isdir(folder):
+                for old in os.listdir(folder):
+                    os.remove(os.path.join(folder, old))
+            save(out, f"sprites/skills/{sid}/{'fly' if kind == 'fly' else 'effect'}.png", (cw, ch), (cw // 2, ch // 2))
+            os.makedirs(os.path.join(ART, "icons/skills"), exist_ok=True)
+            icon.save(os.path.join(ART, "icons/skills", sid + ".png"))
+        previews.append((f"{name} -> {','.join(ids)} ({n}f {cw}x{ch})", out, icon))
+    from PIL import ImageDraw
+    W = 1400
+    H = sum(max(p[1].height * 3, 60) + 8 for p in previews) + 10
+    sheet = Image.new("RGBA", (W, H), (40, 120, 60, 255))
+    d = ImageDraw.Draw(sheet)
+    y = 4
+    for label, strip_img, icon in previews:
+        sheet.paste(icon.resize((40, 40), Image.NEAREST), (4, y))
+        big = strip_img.resize((strip_img.width * 3, strip_img.height * 3), Image.NEAREST)
+        if big.width > W - 60:
+            big = big.resize((W - 60, int(big.height * (W - 60) / big.width)), Image.NEAREST)
+        sheet.alpha_composite(big, (52, y))
+        d.text((52, y), label, fill=(255, 255, 255, 255))
+        y += max(big.height, 60) + 8
+    sheet.save(os.path.join(PREVIEW, "anim_skills_preview.png"))
+    print("animated skills:", len(previews))
+
+
 run()
 run_skills()
+run_anim_skills()

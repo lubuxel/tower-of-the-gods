@@ -16,6 +16,10 @@ func _run() -> void:
 	hit_circle(global_position, _radius, p("damage_mult", 1.5), p("knockback", 160.0))
 
 
+func _effect_length() -> float:
+	return SHOW + float(skill.param("delay", 0.0))
+
+
 ## Area images stand on the ground (this node sits 10 px above the feet).
 func _effect_anchor_y(height: float) -> float:
 	return 10.0 - height / 2.0
