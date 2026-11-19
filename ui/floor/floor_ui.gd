@@ -86,9 +86,10 @@ func banner(title: String, subtitle: String = "") -> void:
 		_banner.queue_free()
 	_banner = UIKit.label(title + ("\n" + subtitle if subtitle != "" else ""), 14, UIKit.ACCENT, self)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_banner.position = Vector2(0, 60)
-	_banner.size = Vector2(640, 40)
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_banner.position = Vector2(80, 70)
+	_banner.custom_minimum_size = Vector2(480, 0)
+	_banner.size = Vector2(480, 40)
 	_banner.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	_banner.add_theme_constant_override(&"outline_size", 4)
 	var tween := _banner.create_tween()

@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" path="res://entities/projectiles/arrow.tscn" id="arrow"]
 [ext_resource type="PackedScene" path="res://entities/projectiles/poison_arrow.tscn" id="parrow"]
 [ext_resource type="Resource" path="res://data/status_effects/arrow_poison.tres" id="poison"]
+[ext_resource type="Script" path="res://floors/base/objectives/kill_targets_objective.gd" id="kill"]
+[ext_resource type="PackedScene" path="res://entities/enemies/ogre/ogre.tscn" id="ogre"]
 
 [node name="Floor002" instance=ExtResource("base")]
 room_size = Vector2(2800, 360)

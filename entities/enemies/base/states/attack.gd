@@ -1,0 +1,90 @@
+extends EnemyState
+## Runs one EnemyAttackData: wind-up -> active -> recovery.
+## msg: { "attack": EnemyAttackData }
+
+var a: EnemyAttackData
+var _timer := 0.0
+var _left_ground := false
+var _spawned := false
+
+
+func enter(msg: Dictionary = {}) -> void:
+	a = msg.attack
+	enemy.current_attack = a
+	enemy.face_target()
+	enemy.configure_hitbox(a)
+	enemy.start_cooldown(a)
+	enemy.attack_started.emit(a)
+	_set_phase(Enemy.AttackPhase.WINDUP, a.windup)
+
+
+func exit() -> void:
+	enemy.hitbox.deactivate()
+	enemy.attack_phase = Enemy.AttackPhase.NONE
+
+
+func _set_phase(p: Enemy.AttackPhase, time: float) -> void:
+	enemy.attack_phase = p
+	_timer = time / maxf(enemy.speed_mult, 0.1)
+	match p:
+		Enemy.AttackPhase.ACTIVE:
+			_spawned = false
+			_left_ground = false
+			if a.hitbox_size != Vector2.ZERO:
+				enemy.hitbox.activate()
+			if a.leap:
+				_start_leap()
+			elif a.spawn_scene:
+				enemy.spawn_projectiles(a)
+				_spawned = true
+		Enemy.AttackPhase.RECOVERY:
+			enemy.hitbox.deactivate()
+
+
+func _start_leap() -> void:
+	var t := enemy.get_target()
+	var g := enemy.gravity
+	var vy := -sqrt(2.0 * g * a.leap_height)
+	var air_time := 2.0 * -vy / g
+	var dx := (t.global_position.x - enemy.global_position.x) if t else enemy.facing * 100.0
+	enemy.velocity = Vector2(dx / air_time, vy)
+
+
+func physics_update(delta: float) -> void:
+	enemy.apply_gravity(delta)
+	_timer -= delta
+	match enemy.attack_phase:
+		Enemy.AttackPhase.WINDUP:
+			enemy.brake(delta)
+			if _timer <= 0.0:
+				_set_phase(Enemy.AttackPhase.ACTIVE, a.active)
+		Enemy.AttackPhase.ACTIVE:
+			if a.leap:
+				if not enemy.is_on_floor():
+					_left_ground = true
+				elif _left_ground or _timer <= -1.0:
+					if not _spawned:
+						enemy.spawn_projectiles(a)
+						_spawned = true
+					enemy.velocity.x = 0.0
+					_set_phase(Enemy.AttackPhase.RECOVERY, a.recovery)
+			else:
+				if a.lunge_speed > 0.0:
+					enemy.velocity.x = enemy.facing * a.lunge_speed * enemy.speed_mult
+				else:
+					enemy.brake(delta)
+				if a.wall_stun > 0.0 and enemy.is_on_wall():
+					enemy.velocity.x = -enemy.facing * 80.0
+					var stun := StatusEffectData.new()
+					stun.id = &"wall_stun"
+					stun.duration = a.wall_stun
+					stun.stuns = true
+					enemy.status_effects.apply(stun)
+					return
+				if _timer <= 0.0:
+					_set_phase(Enemy.AttackPhase.RECOVERY, a.recovery)
+		Enemy.AttackPhase.RECOVERY:
+			enemy.brake(delta)
+			if _timer <= 0.0:
+				transition_to(&"chase")
+	enemy.move_and_slide()

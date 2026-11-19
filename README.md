@@ -10,7 +10,7 @@ Menu chính → **Chơi** → chọn 1 trong 3 ô → tạo nhân vật (tên + 
 quay chỉ số, lưu ngay, không quay lại được → chọn vũ khí Rác) → vào Tầng 1.
 Mỗi tầng: campfire (E) → đi sang phải để bắt đầu (cổng đóng lại) → hoàn thành mục tiêu →
 đánh giá % → ≥60% chọn buff của thần, <60% nhận 1 điểm chỉ số → lên tầng.
-Tầng 1 (Mưa Tên) và Tầng 2 (Lối Đi Tẩm Độc) đã hoàn chỉnh; Tầng 3–5 vẫn là **tầng tạm** (giai đoạn 6–8).
+Tầng 1 (Mưa Tên), Tầng 2 (Lối Đi Tẩm Độc) và Tầng 3 (Ogre) đã hoàn chỉnh; Tầng 4–5 vẫn là **tầng tạm** (giai đoạn 7–8).
 **Tab** xem chỉ số · **U/I/O/P** dùng skill · **Esc** tạm dừng.
 
 ## Phòng tập
@@ -33,6 +33,7 @@ flatpak run org.godotengine.Godot --headless --path . res://tests/test_runner.ts
 - `systems/character/` — tính chỉ số từ thuộc tính, quay chỉ số khởi đầu, dữ liệu lưu nhân vật
 - `floors/base/` — `base_floor.tscn` (tầng cha: campfire, cổng, mục tiêu, đánh giá) + `objectives/`
 - `systems/skills/`, `systems/buffs/`, `systems/rewards/` — skill, hiệu ứng buff đặc biệt, bốc buff
+- `entities/enemies/base/` — khung quái dùng chung (Enemy + AI đứng/đuổi/đánh/choáng/chết); mỗi đòn đánh là 1 file `EnemyAttackData` trong `data/enemies/`
 - `entities/hazards/` — bộ bắn tên (ProjectileSpawner), gai, hố rơi, bục di chuyển — dùng lại cho mọi tầng
 - `tools/gen_floors.py` — sinh scene Tầng 1–2 từ bảng (vị trí khối, gai, hố, bộ bắn tên)
 - `tools/gen_content.py` — sinh file thần / buff / skill (sửa bảng trong file rồi chạy lại)

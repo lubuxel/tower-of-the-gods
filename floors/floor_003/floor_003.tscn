@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://floors/base/base_floor.tscn" id="base"]
+[ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="block"]
+[ext_resource type="Script" path="res://entities/hazards/spikes.gd" id="spikes"]
+[ext_resource type="Script" path="res://entities/hazards/fall_zone.gd" id="fall"]
+[ext_resource type="Script" path="res://entities/hazards/moving_platform.gd" id="mover"]
+[ext_resource type="Script" path="res://entities/hazards/projectile_spawner.gd" id="spawner"]
+[ext_resource type="Script" path="res://entities/interactables/exit_portal/exit_portal.gd" id="exit"]
+[ext_resource type="Script" path="res://floors/base/objectives/reach_exit_objective.gd" id="reach"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/arrow.tscn" id="arrow"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/poison_arrow.tscn" id="parrow"]
+[ext_resource type="Resource" path="res://data/status_effects/arrow_poison.tres" id="poison"]
+[ext_resource type="Script" path="res://floors/base/objectives/kill_targets_objective.gd" id="kill"]
+[ext_resource type="PackedScene" path="res://entities/enemies/ogre/ogre.tscn" id="ogre"]
+
+[node name="Floor003" instance=ExtResource("base")]
+room_size = Vector2(1200, 360)
+
+[node name="Block0" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(240, 320)
+size = Vector2(960, 40)
+
+[node name="Plat0" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(420, 250)
+size = Vector2(70, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="Plat1" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(690, 222)
+size = Vector2(90, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="Plat2" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(960, 250)
+size = Vector2(70, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="WallRight" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1200, -200)
+size = Vector2(16, 560)
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="Ogre0" parent="Enemies" groups=["floor_target"] instance=ExtResource("ogre")]
+position = Vector2(860, 318)
+
+[node name="KillTargets" type="Node" parent="Objectives"]
+script = ExtResource("kill")

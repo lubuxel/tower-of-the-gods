@@ -18,6 +18,9 @@ var _objective_label: Label
 var _gold_label: Label
 var _skill_bar: SkillBar
 var _status_label: Label
+var _boss_box: VBoxContainer
+var _boss_name: Label
+var _boss_bar: ProgressBar
 
 
 func _ready() -> void:
@@ -61,6 +64,7 @@ func _process(_delta: float) -> void:
 	_gold_label.visible = c != null
 	if c:
 		_gold_label.text = tr("HUD_GOLD") % c.gold
+	_update_boss_bar()
 	var effects := PackedStringArray()
 	for e in _player.status_effects.get_active():
 		var d: StatusEffectData = e.data
@@ -71,6 +75,19 @@ func _process(_delta: float) -> void:
 	_prompt.visible = it != null
 	if it:
 		_prompt.text = "[E] " + it.get_prompt()
+
+
+func _update_boss_bar() -> void:
+	var boss: Enemy = null
+	for b in get_tree().get_nodes_in_group(&"boss"):
+		if b is Enemy and get_parent().is_ancestor_of(b) and not b.health.is_dead and b.state_machine.get_current_name() != &"idle":
+			boss = b
+			break
+	_boss_box.visible = boss != null
+	if boss:
+		_boss_name.text = tr(boss.display_name_key) + (" — " + tr("BOSS_ENRAGED") if boss.enraged else "")
+		_boss_bar.max_value = boss.health.max_value
+		_boss_bar.value = boss.health.value
 
 
 func _bind_bar(bar: ProgressBar, pool: PoolComponent) -> void:
@@ -123,6 +140,28 @@ func _build() -> void:
 	_floor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_objective_label = _make_label(right, 8, Color.WHITE)
 	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+	_boss_box = VBoxContainer.new()
+	_boss_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_boss_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_box.visible = false
+	root.add_child(_boss_box)
+	var top_gap := Control.new()
+	top_gap.custom_minimum_size.y = 2
+	_boss_box.add_child(top_gap)
+	_boss_name = _make_label(_boss_box, 10, Color("ff9f7a"))
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_bar = ProgressBar.new()
+	_boss_bar.custom_minimum_size = Vector2(260, 7)
+	_boss_bar.show_percentage = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("c0303a")
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0, 0, 0, 0.6)
+	_boss_bar.add_theme_stylebox_override(&"fill", fill)
+	_boss_bar.add_theme_stylebox_override(&"background", bg)
+	_boss_box.add_child(_boss_bar)
 
 	_prompt = _make_label(root, 10, Color("ffd36b"))
 	_prompt.size_flags_vertical = Control.SIZE_SHRINK_CENTER

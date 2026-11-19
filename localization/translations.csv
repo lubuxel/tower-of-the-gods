@@ -293,3 +293,6 @@ SKILL_INT_HEAL_DESC,Heal 30% HP and remove bad effects.,Hồi 30% máu và xóa 
 FLOOR_1_DESC,"Reach the exit while arrows fly from every side. Jump the low ones, crouch under the high ones.","Đi tới lối ra trong mưa tên từ mọi phía. Nhảy qua tên thấp, cúi tránh tên cao."
 FLOOR_2_DESC,"Poisoned arrows, spikes, pits and moving platforms. Poison stacks — don't get hit twice!","Tên tẩm độc, gai, hố và bục di chuyển. Độc cộng dồn — đừng trúng liên tiếp!"
 EFFECT_POISON,Poison,Độc
+ENEMY_OGRE,Ogre,Ogre
+BOSS_ENRAGED,ENRAGED,CUỒNG NỘ
+FLOOR_3_DESC,Defeat the Ogre. Yellow ! = parry it (K). Red ! = jump the shockwave or block. Lure its charge into a wall!,Hạ Ogre. ! vàng = parry được (K). ! đỏ = nhảy qua sóng chấn động hoặc đỡ. Dụ nó lao vào tường!

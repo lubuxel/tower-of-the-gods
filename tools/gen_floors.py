@@ -15,10 +15,12 @@ EXT = {
  "arrow": ('PackedScene', "res://entities/projectiles/arrow.tscn"),
  "parrow": ('PackedScene', "res://entities/projectiles/poison_arrow.tscn"),
  "poison": ('Resource', "res://data/status_effects/arrow_poison.tres"),
+ "kill": ('Script', "res://floors/base/objectives/kill_targets_objective.gd"),
+ "ogre": ('PackedScene', "res://entities/enemies/ogre/ogre.tscn"),
 }
 PLAT = "Color(0.42, 0.35, 0.56, 1)"
 
-def scene(name, room, blocks, spikes, falls, movers, spawners, exit_x, exit_y=320, plats=()):
+def scene(name, room, blocks, spikes, falls, movers, spawners, exit_x=None, exit_y=320, plats=(), enemies=()):
     out = ['[gd_scene format=3]', '']
     for k, (t, p) in EXT.items():
         out.append(f'[ext_resource type="{t}" path="{p}" id="{k}"]')
@@ -51,9 +53,14 @@ def scene(name, room, blocks, spikes, falls, movers, spawners, exit_x, exit_y=32
         if "dir" in s: props.append('direction = Vector2(%s, %s)' % s["dir"])
         if "heights" in s: props.append('heights = Array[float]([%s])' % ", ".join(f"{h}.0" for h in s["heights"]))
         node(s["name"], "Node2D", "Hazards", "spawner", props)
-    node("ExitPortal", "Area2D", ".", "exit", [f'position = Vector2({exit_x}, {exit_y})'])
-    out += ['[node name="ReachExit" type="Node" parent="Objectives" node_paths=PackedStringArray("exit_zone")]',
-            'script = ExtResource("reach")', 'exit_zone = NodePath("../../ExitPortal")', '']
+    for i, (kind, x, y) in enumerate(enemies):
+        out += [f'[node name="{kind.capitalize()}{i}" parent="Enemies" groups=["floor_target"] instance=ExtResource("{kind}")]', f'position = Vector2({x}, {y})', '']
+    if enemies:
+        out += ['[node name="KillTargets" type="Node" parent="Objectives"]', 'script = ExtResource("kill")', '']
+    if exit_x is not None:
+        node("ExitPortal", "Area2D", ".", "exit", [f'position = Vector2({exit_x}, {exit_y})'])
+        out += ['[node name="ReachExit" type="Node" parent="Objectives" node_paths=PackedStringArray("exit_zone")]',
+                'script = ExtResource("reach")', 'exit_zone = NodePath("../../ExitPortal")', '']
     return "\n".join(out)
 
 LOW, HIGH = -5, -17   # arrow heights: jump over / crouch under
@@ -89,6 +96,13 @@ f2 = scene("Floor002", 2800,
         dict(name="PoisonVolley", proj="parrow", poison=True, offset=(320, 0), heights=[LOW, HIGH], dir=(-1, 0), speed=180, interval=5.0, burst=3, burst_spread_deg=12, damage=6, start_delay=6.0, min_difficulty=3),
     ],
     exit_x=2740)
+# ---------------------------------------------------------------- Floor 3
+f3 = scene("Floor003", 1200,
+    blocks=[(240, 320, 960, 40)],
+    plats=[(420, 250, 70), (690, 222, 90), (960, 250, 70)],
+    spikes=[], falls=[], movers=[], spawners=[],
+    enemies=[("ogre", 860, 318)])
+open(os.path.join(ROOT, "floors/floor_003/floor_003.tscn"), "w").write(f3)
 open(os.path.join(ROOT, "floors/floor_001/floor_001.tscn"), "w").write(f1)
 open(os.path.join(ROOT, "floors/floor_002/floor_002.tscn"), "w").write(f2)
 print("ok")

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ogre"
+display_name_key = "ENEMY_OGRE"
+max_hp = 480.0
+armor = 20.0
+damage = 20.0
+move_speed = 70.0
+aggro_range = 700.0
+gold = 40
+rage_threshold = 0.5
+rage_speed_mult = 1.25
+rage_cooldown_mult = 0.7

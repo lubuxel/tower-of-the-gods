@@ -8,6 +8,10 @@ extends HitboxComponent
 @export var color: Color = Color.WHITE
 @export var length: float = 10.0
 @export var thickness: float = 2.0
+enum Style { LINE, WAVE, ORB }
+@export var style: Style = Style.LINE
+## Rotate to face the travel direction (off for ground shockwaves).
+@export var align_to_velocity: bool = true
 
 var velocity: Vector2 = Vector2.ZERO
 var gravity_force: float = 0.0
@@ -32,13 +36,17 @@ func _ready() -> void:
 	super._ready()
 	body_entered.connect(func(_b: Node) -> void: queue_free())
 	hit.connect(_on_hit)
-	rotation = velocity.angle()
+	if align_to_velocity:
+		rotation = velocity.angle()
 
 
 func _physics_process(delta: float) -> void:
 	velocity.y += gravity_force * delta
 	position += velocity * delta
-	rotation = velocity.angle()
+	if align_to_velocity:
+		rotation = velocity.angle()
+	else:
+		queue_redraw()
 	lifetime -= delta
 	if lifetime <= 0.0:
 		queue_free()
@@ -51,5 +59,16 @@ func _on_hit(_hurtbox: HurtboxComponent, _info_hit: DamageInfo) -> void:
 
 
 func _draw() -> void:
-	draw_line(Vector2(-length, 0), Vector2.ZERO, color, thickness)
-	draw_circle(Vector2.ZERO, thickness * 0.9, color.lightened(0.3))
+	match style:
+		Style.WAVE:
+			var d := signf(velocity.x) if velocity.x != 0.0 else 1.0
+			for i in 3:
+				var h := length * (1.0 - i * 0.25)
+				var x := -i * 5.0 * d
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 4, 0), Vector2(x + 4, 0), Vector2(x + 2 * d, -h)]), Color(color, 1.0 - i * 0.3))
+		Style.ORB:
+			draw_circle(Vector2.ZERO, thickness, Color(color, 0.5))
+			draw_circle(Vector2.ZERO, thickness * 0.6, color.lightened(0.3))
+		_:
+			draw_line(Vector2(-length, 0), Vector2.ZERO, color, thickness)
+			draw_circle(Vector2.ZERO, thickness * 0.9, color.lightened(0.3))

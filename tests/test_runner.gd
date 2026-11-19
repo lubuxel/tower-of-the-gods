@@ -813,3 +813,100 @@ func test_floor2_hazards() -> void:
 	await _physics_frames(30)
 	check(not near(mover.position.x, x0), "moving platform moves")
 	await _unload_floor(f)
+
+
+# --- Phase 6: Ogre -------------------------------------------------------------
+
+func _ogre_attack(id: StringName) -> EnemyAttackData:
+	return load("res://data/enemies/ogre/%s.tres" % id)
+
+
+func test_floor3_ogre() -> void:
+	var f: BaseFloor = await _load_floor(3, &"hell")
+	var ogre: Enemy = f.get_node("Enemies/Ogre0")
+	var p := f.player
+	check(near(ogre.health.max_value, 480.0 * 2.0) and near(ogre.health.armor, 40.0), "hell ogre: x2 HP and armor")
+	check(ogre.is_in_group(&"boss"), "ogre counts as a boss (parry = counter, no execute)")
+	await _physics_frames(30)
+	check(ogre.state_machine.is_in(&"idle"), "ogre waits until the challenge starts")
+	p.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	p.global_position = Vector2(700, 318)
+	var started := [false]
+	ogre.attack_started.connect(func(_a: EnemyAttackData) -> void: started[0] = true)
+	for i in 240:
+		await get_tree().physics_frame
+		if started[0]:
+			break
+	check(started[0], "ogre attacks once the fight starts")
+	await _unload_floor(f)
+
+
+func test_ogre_attacks() -> void:
+	var f: BaseFloor = await _load_floor(3)
+	var ogre: Enemy = f.get_node("Enemies/Ogre0")
+	var p := f.player
+	p.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	# Club swing hits a player standing in front
+	ogre.global_position = Vector2(700, 318)
+	p.global_position = Vector2(670, 318)
+	p.invuln_timer = 0.0
+	await _physics_frames(3)
+	var hp0 := p.health.value
+	ogre.state_machine.transition_to(&"attack", {"attack": _ogre_attack(&"club_swing")})
+	await _physics_frames(60)
+	check(p.health.value < hp0, "club swing hits")
+	# Parry the swing: boss takes counter damage, not executed
+	await _physics_frames(60)
+	p.invuln_timer = 0.0
+	ogre.health.take_damage(DamageInfo.create(ogre.health.value * 0.6, null, DamageInfo.Type.TRUE))
+	await _physics_frames(2)
+	ogre.status_effects.clear()
+	ogre.global_position = Vector2(700, 318)
+	p.global_position = Vector2(670, 318)
+	p.velocity = Vector2.ZERO
+	p.state_machine.transition_to(&"idle")
+	await _physics_frames(2)
+	var ogre_hp := ogre.health.value
+	hp0 = p.health.value
+	ogre.state_machine.transition_to(&"attack", {"attack": _ogre_attack(&"club_swing")})
+	await _physics_frames(int(0.55 / ogre.speed_mult * 60.0) - 5)
+	p.state_machine.transition_to(&"parry")
+	await _physics_frames(12)
+	check(near(p.health.value, hp0), "parried the club: no damage")
+	check(ogre.health.value < ogre_hp and not ogre.health.is_dead, "boss parry = counter damage, no execute")
+	check(ogre.enraged, "below 50% HP the ogre is enraged")
+	# Ground slam: shockwave travels along the ground
+	await _physics_frames(60)
+	ogre.status_effects.clear()
+	ogre.state_machine.transition_to(&"attack", {"attack": _ogre_attack(&"ground_slam")})
+	await _physics_frames(60)
+	var waves := f.get_node("Enemies").get_children().filter(func(n: Node) -> bool: return n is Projectile)
+	check(waves.size() >= 2, "slam sends shockwaves both ways (%d)" % waves.size())
+	if waves.size() > 0:
+		var x0: float = waves[0].global_position.x
+		await _physics_frames(10)
+		check(is_instance_valid(waves[0]) and not near(waves[0].global_position.x, x0), "shockwave moves along the ground")
+	# Charge into the wall -> stunned
+	await _physics_frames(60)
+	ogre.status_effects.clear()
+	ogre.state_machine.transition_to(&"chase")
+	ogre.global_position = Vector2(1100, 318)
+	ogre.set_facing(1)
+	p.global_position = Vector2(400, 318)
+	var charge := _ogre_attack(&"charge").duplicate()
+	ogre.state_machine.transition_to(&"attack", {"attack": charge})
+	ogre.set_facing(1)
+	for i in 120:
+		await get_tree().physics_frame
+		if ogre.status_effects.is_stunned():
+			break
+	check(ogre.status_effects.is_stunned(), "charging into a wall stuns the ogre")
+	# Death -> objective -> results, gold
+	var gold0 := GameState.character.gold
+	ogre.health.take_damage(DamageInfo.create(99999, null, DamageInfo.Type.TRUE))
+	await _physics_frames(5)
+	check(GameState.character.gold > gold0, "ogre drops gold")
+	check(f.phase == BaseFloor.Phase.RESULTS, "killing the ogre clears floor 3")
+	await _unload_floor(f)
