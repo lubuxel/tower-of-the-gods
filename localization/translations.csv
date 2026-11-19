@@ -439,3 +439,6 @@ HUD_K_USE,Use,Dùng
 HUD_K_POTIONS,Potions,Bình
 HUD_K_BAG,Bag,Túi đồ
 HUD_K_MENU,Menu,Menu
+SHOP_HINT,Select an item to see it. Click to buy / sell.,Chọn một món để xem. Nhấn để mua / bán.
+SHOP_BUY_FOR,Buy for %d gold,Mua với giá %d vàng
+SHOP_SELL_FOR,Sell for %d gold,Bán được %d vàng

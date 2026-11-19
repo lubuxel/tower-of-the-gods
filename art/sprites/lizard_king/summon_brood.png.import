@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vuvx6l6qp402"
-path="res://.godot/imported/attack.png-82218fcb143117ae2a169dcfd4b4b008.ctex"
+uid="uid://dc8flwsn3bn70"
+path="res://.godot/imported/summon_brood.png-b1a0a42da47b548d10434e6863890d10.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sprites/ogre/attack.png"
-dest_files=["res://.godot/imported/attack.png-82218fcb143117ae2a169dcfd4b4b008.ctex"]
+source_file="res://art/sprites/lizard_king/summon_brood.png"
+dest_files=["res://.godot/imported/summon_brood.png-b1a0a42da47b548d10434e6863890d10.ctex"]
 
 [params]
 

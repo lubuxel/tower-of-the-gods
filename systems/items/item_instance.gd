@@ -46,6 +46,13 @@ func power() -> float:
 	return (r.stat_mult if r else 1.0) * (1.0 + LEVEL_GROWTH * (level - 1))
 
 
+## Letter shown in an icon cell when the item has no picture yet.
+func icon_fallback_letter() -> String:
+	if item is WeaponData or ResourceLoader.exists("res://art/icons/items/%s.png" % item.id):
+		return ""
+	return display_name().left(1)
+
+
 func display_name() -> String:
 	return TranslationServer.translate(item.display_name_key)
 

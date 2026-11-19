@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clatqftqysfb2"
-path="res://.godot/imported/attack_windup.png-5e39254f611e5ec1cce4fae317f76135.ctex"
+uid="uid://cc4kx7v65d14p"
+path="res://.godot/imported/god_greed.png-092c833fe13eb0304f7f030b0959e555.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sprites/lizard_king/attack_windup.png"
-dest_files=["res://.godot/imported/attack_windup.png-5e39254f611e5ec1cce4fae317f76135.ctex"]
+source_file="res://ui/common/art/god_greed.png"
+dest_files=["res://.godot/imported/god_greed.png-092c833fe13eb0304f7f030b0959e555.ctex"]
 
 [params]
 

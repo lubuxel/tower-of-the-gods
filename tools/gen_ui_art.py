@@ -313,3 +313,120 @@ for nm, border in [("slot_box.png", (70, 60, 96, 255)), ("slot_box_focus.png", G
         d.rectangle([1, 1, 10, 10], outline=(160, 110, 50, 255))
     save(img, nm)
 print("panel art ok")
+
+
+# ================================================================== modal emblems, laurels, god badges
+def emblem(name, size, fn):
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    fn(ImageDraw.Draw(img), size)
+    save(img, name)
+
+
+def tower_emblem(d, s):
+    d.ellipse([0, 0, s - 1, s - 1], fill=(40, 30, 60, 255), outline=GOLD)
+    d.rectangle([9, 9, 15, 20], fill=GOLD)
+    d.rectangle([8, 7, 16, 9], fill=GOLD)
+    for x in (8, 11, 14):
+        d.rectangle([x, 5, x + 1, 7], fill=GOLD)
+    d.rectangle([11, 15, 13, 20], fill=(40, 30, 60, 255))
+
+
+def sun_emblem(d, s):
+    c = s // 2
+    for k in range(12):
+        a = k * math.pi / 6
+        d.line([(c + 6 * math.cos(a), c + 6 * math.sin(a)), (c + 11 * math.cos(a), c + 11 * math.sin(a))], fill=GOLD, width=2)
+    d.ellipse([c - 5, c - 5, c + 5, c + 5], fill=GOLD_L, outline=GOLD)
+
+
+def skull_emblem(d, s):
+    d.ellipse([0, 0, s - 1, s - 1], fill=(60, 14, 22, 255), outline=(230, 70, 70, 255))
+    d.ellipse([6, 5, 18, 16], fill=(240, 220, 210, 255))
+    d.rectangle([9, 14, 15, 19], fill=(240, 220, 210, 255))
+    d.ellipse([8, 9, 11, 12], fill=(60, 14, 22, 255))
+    d.ellipse([13, 9, 16, 12], fill=(60, 14, 22, 255))
+    d.line([(11, 17), (11, 19)], fill=(60, 14, 22, 255))
+    d.line([(13, 17), (13, 19)], fill=(60, 14, 22, 255))
+
+
+def fire_emblem(d, s):
+    d.line([(4, s - 4), (s - 4, s - 7)], fill=(120, 80, 50, 255), width=3)
+    d.line([(4, s - 7), (s - 4, s - 4)], fill=(120, 80, 50, 255), width=3)
+    d.polygon([(6, s - 7), (s - 6, s - 7), (s // 2 + 2, 3), (s // 2 - 3, 8)], fill=(255, 150, 50, 255))
+    d.polygon([(9, s - 7), (s - 9, s - 7), (s // 2, 9)], fill=(255, 230, 140, 255))
+
+
+def bars_emblem(d, s):
+    for i, h in enumerate((6, 11, 15)):
+        d.rectangle([3 + i * 6, s - 3 - h, 6 + i * 6, s - 3], fill=GOLD)
+
+
+def shop_emblem(d, s):
+    d.rectangle([3, 9, s - 4, s - 3], fill=(150, 98, 54, 255), outline=INK)
+    d.polygon([(1, 9), (s - 2, 9), (s - 4, 3), (3, 3)], fill=(200, 60, 60, 255), outline=INK)
+    for x in range(4, s - 4, 4):
+        d.line([(x, 3), (x - 1, 9)], fill=(255, 230, 200, 255))
+    d.rectangle([s // 2 - 2, 13, s // 2 + 2, s - 3], fill=(60, 40, 24, 255))
+
+
+emblem("emblem_tower.png", 24, tower_emblem)
+emblem("emblem_sun.png", 24, sun_emblem)
+emblem("emblem_skull.png", 24, skull_emblem)
+emblem("emblem_fire.png", 20, fire_emblem)
+emblem("emblem_bars.png", 20, bars_emblem)
+emblem("emblem_shop.png", 20, shop_emblem)
+
+# laurels (14x26), left; right is mirrored in game
+img = Image.new("RGBA", (14, 26), (0, 0, 0, 0))
+d = ImageDraw.Draw(img)
+d.arc([4, 0, 26, 25], 120, 240, fill=GOLD_D, width=2)
+for i in range(6):
+    y = 3 + i * 4
+    x = 6 - int(3 * math.sin(i / 5 * math.pi))
+    d.ellipse([x - 4, y, x, y + 3], fill=GOLD)
+save(img, "laurel.png")
+icon("icon_arrow_up.png", 12, lambda d: (d.polygon([(6, 1), (11, 6), (8, 6), (8, 11), (4, 11), (4, 6), (1, 6)], fill=GOLD)))
+icon("icon_save.png", 16, lambda d: (d.rectangle([2, 2, 13, 13], fill=(80, 110, 200, 255), outline=INK), d.rectangle([5, 2, 10, 6], fill=(220, 220, 230, 255)), d.rectangle([4, 9, 11, 13], fill=(30, 30, 50, 255))))
+icon("icon_rest.png", 16, lambda d: (d.line([(2, 13), (13, 11)], fill=(120, 80, 50, 255), width=2), d.polygon([(4, 12), (12, 12), (9, 2), (6, 6)], fill=(255, 150, 50, 255)), d.polygon([(6, 12), (10, 12), (8, 6)], fill=(255, 230, 140, 255))))
+icon("icon_coin.png", 12, lambda d: (d.ellipse([0, 0, 11, 11], fill=(240, 190, 60, 255), outline=(150, 100, 30, 255)), d.line([(5, 3), (5, 8)], fill=(255, 240, 170, 255), width=2)))
+icon("icon_gem.png", 12, lambda d: (d.polygon([(6, 0), (11, 4), (6, 11), (1, 4)], fill=(80, 170, 255, 255)), d.polygon([(6, 0), (8, 4), (6, 11), (4, 4)], fill=(170, 220, 255, 255))))
+
+# god badges (20x20): coloured disc + symbol
+GODS = {"war": "c0503a", "wind": "4fbf8a", "wisdom": "4a7aff", "earth": "b07a3a", "fate": "d0a030",
+        "blood": "a0182c", "chaos": "8a3ae0", "death": "707088", "greed": "c09020", "shadow": "5a4a9a"}
+
+
+def god_badge(gid, col):
+    c = tuple(int(col[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+    img = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([0, 0, 19, 19], fill=(24, 18, 36, 255), outline=c)
+    d.ellipse([2, 2, 17, 17], outline=tuple(min(255, v + 50) for v in c[:3]) + (255,))
+    L = (250, 245, 230, 255)
+    if gid == "war":
+        d.line([(5, 15), (14, 5)], fill=L, width=2); d.line([(5, 11), (9, 15)], fill=c, width=2)
+    elif gid == "wind":
+        d.polygon([(4, 14), (8, 6), (15, 4), (12, 9), (15, 10), (9, 13)], fill=L)
+    elif gid == "wisdom":
+        d.rectangle([5, 6, 9, 14], fill=L); d.rectangle([10, 6, 14, 14], fill=L); d.line([(9, 6), (9, 14)], fill=c)
+    elif gid == "earth":
+        d.polygon([(3, 15), (8, 6), (11, 10), (13, 7), (17, 15)], fill=L)
+    elif gid == "fate":
+        d.polygon([(10, 3), (12, 8), (17, 9), (13, 12), (14, 17), (10, 14), (6, 17), (7, 12), (3, 9), (8, 8)], fill=L)
+    elif gid == "blood":
+        d.polygon([(10, 3), (14, 11), (10, 16), (6, 11)], fill=(240, 80, 90, 255)); d.ellipse([6, 9, 14, 16], fill=(240, 80, 90, 255))
+    elif gid == "chaos":
+        d.arc([4, 4, 15, 15], 0, 300, fill=L, width=2); d.arc([7, 7, 12, 12], 90, 360, fill=L, width=1)
+    elif gid == "death":
+        d.ellipse([5, 4, 14, 12], fill=L); d.rectangle([7, 11, 12, 15], fill=L)
+        d.point((8, 8), fill=INK); d.point((11, 8), fill=INK)
+    elif gid == "greed":
+        d.ellipse([5, 5, 14, 14], fill=(255, 210, 80, 255), outline=L); d.line([(9, 7), (9, 12)], fill=INK)
+    elif gid == "shadow":
+        d.ellipse([4, 4, 15, 15], fill=L); d.ellipse([7, 3, 17, 13], fill=(24, 18, 36, 255))
+    save(img, f"god_{gid}.png")
+
+
+for gid, col in GODS.items():
+    god_badge(gid, col)
+print("modal art ok")

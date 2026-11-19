@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cl0p4p0chwhtw"
-path="res://.godot/imported/attack.png-bd75b5fa7143d97b9f26801e724326b5.ctex"
+uid="uid://smmenjcglj7k"
+path="res://.godot/imported/acid_volley_recovery.png-dc3c0e9f1faf69ccfa0f9ca141b0dfb2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sprites/lizard_king/attack.png"
-dest_files=["res://.godot/imported/attack.png-bd75b5fa7143d97b9f26801e724326b5.ctex"]
+source_file="res://art/sprites/lizard_king/acid_volley_recovery.png"
+dest_files=["res://.godot/imported/acid_volley_recovery.png-dc3c0e9f1faf69ccfa0f9ca141b0dfb2.ctex"]
 
 [params]
 

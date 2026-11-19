@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://db0lknh3okyiw"
-path="res://.godot/imported/attack_windup.png-276c77912429651a31295cfe72280a01.ctex"
+uid="uid://cbgm6pfmykv2o"
+path="res://.godot/imported/god_wind.png-2a3874fe4006c7531e519d35c60c8b36.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sprites/ogre/attack_windup.png"
-dest_files=["res://.godot/imported/attack_windup.png-276c77912429651a31295cfe72280a01.ctex"]
+source_file="res://ui/common/art/god_wind.png"
+dest_files=["res://.godot/imported/god_wind.png-2a3874fe4006c7531e519d35c60c8b36.ctex"]
 
 [params]
 

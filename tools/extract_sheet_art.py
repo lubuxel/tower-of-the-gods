@@ -533,6 +533,278 @@ def run_anim_skills():
     print("animated skills:", len(previews))
 
 
+# ----------------------------------------------------------------------------- full animation sheets (v2)
+def load_rgb(name):
+    return np.asarray(Image.open(os.path.join(ROOT, "art/source", name)).convert("RGB")).astype(int)
+
+
+def mask_cut(a, bg):
+    out = np.zeros(a.shape[:2] + (4,), np.uint8)
+    out[..., :3] = np.clip(a, 0, 255)
+    out[..., 3] = np.where(bg, 0, 255)
+    return out
+
+
+def largest_component(rgba):
+    parts = split_components(rgba, min_px=1)
+    if not parts:
+        return rgba, 0
+    best = max(parts, key=lambda a: (a[..., 3] > 0).sum())
+    return best, int((best[..., 3] > 0).sum())
+
+
+def outline(rgba, color=(16, 10, 24)):
+    """1 px dark outline around the sprite (lost with the black background)."""
+    a = rgba[..., 3] > 0
+    grown = a.copy()
+    grown[1:] |= a[:-1]; grown[:-1] |= a[1:]; grown[:, 1:] |= a[:, :-1]; grown[:, :-1] |= a[:, 1:]
+    edge = grown & ~a
+    out = rgba.copy()
+    out[edge, :3] = color
+    out[edge, 3] = 255
+    return out
+
+
+def pad(rgba, n=1):
+    return np.pad(rgba, ((n, n), (n, n), (0, 0)))
+
+
+def components(alpha):
+    """8-connected pieces of a mask: list of (ys, xs) arrays."""
+    h, w = alpha.shape
+    seen = np.zeros_like(alpha)
+    out = []
+    for y0, x0 in zip(*np.nonzero(alpha)):
+        if seen[y0, x0]:
+            continue
+        ys, xs, q = [], [], deque([(y0, x0)])
+        seen[y0, x0] = True
+        while q:
+            y, x = q.popleft()
+            ys.append(y); xs.append(x)
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < h and 0 <= nx < w and alpha[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        q.append((ny, nx))
+        out.append((np.array(ys), np.array(xs)))
+    return out
+
+
+def frames_from_slots(img, rows, x0, slot, count, bg_fn, k, body_fn=None, outline_px=False, skip=(), widen=1.5, soft=False):
+    """Cuts a sheet laid out in rows of evenly spaced frames. Every piece of
+    the row (figure, slash, dust...) goes to the frame its centre is in, so
+    pieces that cross into the next slot stay with their own frame. Frames
+    keep the artist's position on a common canvas (smooth motion).
+    body_fn(rgb) -> mask of the character's colours: frames that only show
+    an effect (projectile, explosion) get the last body pasted under them."""
+    result = {}
+    cw = int(slot * widen)
+    for ri, (top, ground) in enumerate(rows):
+        x_end = min(img.shape[1], int(x0 + slot * count + slot))
+        a = img[top:ground, int(x0):x_end]
+        rgba = soft_effect(a) if soft else mask_cut(a, bg_fn(a))
+        h = rgba.shape[0]
+        canv = [np.zeros((h, cw, 4), np.uint8) for _ in range(count)]
+        for ys, xs in components(rgba[..., 3] > 0):
+            if len(ys) < 3:
+                continue
+            idx = int(xs.mean() // slot)
+            if idx < 0 or idx >= count or (ri, idx) in skip:
+                continue
+            off = int(idx * slot + slot / 2 - cw / 2)
+            cx = xs - off
+            ok = (cx >= 0) & (cx < cw)
+            canv[idx][ys[ok], cx[ok]] = rgba[ys[ok], xs[ok]]
+        frames = [canv[i] for i in range(count) if (ri, i) not in skip]
+        if body_fn is not None:
+            # body size = biggest blob of body colour (debris specks don't count)
+            def body_size(f):
+                m = body_fn(f[..., :3].astype(int)) & (f[..., 3] > 0)
+                comps = components(m)
+                return max((len(c[0]) for c in comps), default=0)
+            sizes = [body_size(f) for f in frames]
+            top_size = max(sizes) if sizes else 1
+            last = None
+            for i, f in enumerate(frames):
+                if sizes[i] >= top_size * 0.4:
+                    # remember the whole figure (biggest piece), not only its body colour
+                    pieces = components(f[..., 3] > 0)
+                    biggest = max(pieces, key=lambda c: len(c[0]))
+                    last = np.zeros_like(f)
+                    last[biggest[0], biggest[1]] = f[biggest[0], biggest[1]]
+                elif last is not None:  # effect only: keep the boss on screen
+                    comp = last.copy()
+                    m = f[..., 3] > 0
+                    comp[m] = f[m]
+                    frames[i] = comp
+        out = []
+        for f in frames:
+            if k != 1.0:
+                im = Image.fromarray(f, "RGBA")
+                im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+                f = np.asarray(im).copy()
+                if not soft:
+                    f[..., 3] = np.where(f[..., 3] > 110, 255, 0)
+            if outline_px:
+                f = outline(pad(f))[1:-1, 1:-1]
+            out.append(f)
+        result[ri] = out
+    return result
+
+
+def ogre_body(rgb):
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    return (g > r + 6) & (g > b + 30)
+
+
+def lizard_body(rgb):
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    return (b > g + 25) & (r > g + 10) & (rgb.max(axis=2) < 200)
+
+
+def save_strip(frames, folder, name, cell):
+    cw, ch = cell
+    img = Image.new("RGBA", (cw * len(frames), ch), (0, 0, 0, 0))
+    for i, f in enumerate(frames):
+        fi = Image.fromarray(f, "RGBA")
+        img.alpha_composite(fi, (i * cw + (cw - fi.width) // 2, ch - fi.height))
+    save(img, f"sprites/{folder}/{name}.png", cell, (cw // 2, ch))
+    return img
+
+
+def light_bg(a):
+    mx = a.max(axis=2); sat = mx - a.min(axis=2)
+    return ((mx > 196) & (sat < 20)) | ((mx < 36) & (sat < 16)) | ((sat < 14) & (mx > 120))
+
+
+def dark_checker_bg(a):
+    mx = a.max(axis=2); sat = mx - a.min(axis=2)
+    return (sat < 16) & (mx < 75)
+
+
+def clear_folder(folder):
+    d = os.path.join(ART, "sprites", folder)
+    if os.path.isdir(d):
+        for f in os.listdir(d):
+            os.remove(os.path.join(d, f))
+
+
+def run_bosses():
+    src = os.path.join(ROOT, "art/source/boss_anims_v1.webp")
+    if not os.path.exists(src):
+        return
+    img = load_rgb("boss_anims_v1.webp")
+    # --- Ogre: 5 rows x 12 frames (rows: bottom = ground line)
+    ogre_rows = [(14, 73), (75, 128), (130, 178), (180, 239), (241, 301)]
+    o = frames_from_slots(img, ogre_rows, 45, 85.5, 12, light_bg, 1.0, body_fn=ogre_body)
+    cell = (128, 72)
+    clear_folder("ogre")
+    ogre = {  # row: (attack id, windup frames, active frames, recovery frames)
+        0: ("club_swing", range(1, 4), range(4, 7), range(7, 12)),
+        1: ("ground_slam", range(1, 5), range(5, 7), range(7, 12)),
+        2: ("charge", range(0, 3), range(3, 9), range(9, 12)),
+        3: ("leap_slam", range(0, 2), range(2, 6), range(6, 12)),
+        4: ("rage_slam", range(0, 5), range(5, 7), range(7, 12)),
+    }
+    for row, (aid, w, act, rec) in ogre.items():
+        fr = o[row]
+        save_strip([fr[i] for i in w], "ogre", aid + "_windup", cell)
+        save_strip([fr[i] for i in act], "ogre", aid, cell)
+        save_strip([fr[i] for i in rec], "ogre", aid + "_recovery", cell)
+    save_strip([o[0][0], o[0][10], o[0][11], o[0][10]], "ogre", "idle", cell)
+    save_strip([o[2][i] for i in range(3, 9)], "ogre", "walk", cell)
+    save_strip([o[0][1]], "ogre", "hurt", cell)
+    # --- Lizard King: 11 rows x 10 frames
+    liz_ground = [358, 394, 425, 457, 494, 532, 570, 603, 640, 685, 735]
+    liz_rows = []
+    top = 305
+    for g in liz_ground:
+        liz_rows.append((top, g))
+        top = g + 2
+    L = frames_from_slots(img, liz_rows, 45, 103, 10, light_bg, 1.15, body_fn=lizard_body)
+    cell = (184, 64)
+    clear_folder("lizard_king")
+    names = ["claw_swipe", "tail_sweep", "venom_lunge", "acid_spit", "leap_crush", "venom_rain",
+             "acid_volley", "summon_brood", "venom_storm", "shed_skin", "rage_roar"]
+    for row, aid in enumerate(names):
+        fr = L[row]
+        save_strip(fr[1:4], "lizard_king", aid + "_windup", cell)
+        save_strip(fr[4:7], "lizard_king", aid, cell)
+        save_strip(fr[7:10], "lizard_king", aid + "_recovery", cell)
+    save_strip([L[0][0], L[1][0], L[0][0], L[2][0]], "lizard_king", "idle", cell)
+    save_strip(L[2][0:4], "lizard_king", "walk", cell)
+    save_strip([L[0][1]], "lizard_king", "hurt", cell)
+    print("bosses: ogre", sum(len(v) for v in o.values()), "lizard", sum(len(v) for v in L.values()), "frames")
+
+
+def run_hero_attack():
+    src = os.path.join(ROOT, "art/source/hero_sword_attack.png")
+    if not os.path.exists(src):
+        return
+    img = load_rgb("hero_sword_attack.png")
+    rows = [(30, 97), (98, 163), (166, 229), (234, 291)]
+    # row 4: first/last frames are covered by the viewer's Edit / share buttons
+    h = frames_from_slots(img, rows, 15, 124, 6, dark_checker_bg, 0.62,
+                          outline_px=True, skip={(3, 0), (3, 5)}, widen=1.6)
+    cell = (128, 64)
+    a1 = h[0] + h[1]
+    a2 = h[2] + h[3]
+    a3 = h[1][2:] + h[2]
+    # keep the hero's feet where the idle strip has them (feet x of the first frame)
+    def anchored(frames):
+        fx = feet_x(frames[0])
+        out = []
+        for f in frames:
+            canvas = np.zeros((cell[1], cell[0], 4), np.uint8)
+            x = cell[0] // 2 - fx
+            y = cell[1] - f.shape[0]
+            xs, ys = max(0, x), max(0, y)
+            fx0, fy0 = xs - x, ys - y
+            w = min(f.shape[1] - fx0, cell[0] - xs)
+            hh = min(f.shape[0] - fy0, cell[1] - ys)
+            canvas[ys:ys + hh, xs:xs + w] = f[fy0:fy0 + hh, fx0:fx0 + w]
+            out.append(canvas)
+        return out
+    for name, fr in [("attack_longsword_1", a1), ("attack_longsword_2", a2), ("attack_longsword_3", a3)]:
+        save_strip(anchored(fr), "player", name, cell)
+    save_strip(anchored(a1), "player", "attack", cell)
+    print("hero attack:", len(a1), len(a2), len(a3), "frames")
+
+
+def soft_effect(a):
+    """Glow on black: alpha from brightness, colour un-premultiplied."""
+    mx = a.max(axis=2).astype(float)
+    alpha = np.clip((mx - 30) / 140.0, 0, 1)
+    rgb = np.clip(a / np.maximum(alpha, 0.05)[..., None], 0, 255)
+    out = np.zeros(a.shape[:2] + (4,), np.uint8)
+    out[..., :3] = rgb
+    out[..., 3] = (alpha * 255).astype(np.uint8)
+    return out
+
+
+def run_death_reaper():
+    src = os.path.join(ROOT, "art/source/death_reaper_anim.webp")
+    if not os.path.exists(src):
+        return
+    img = load_rgb("death_reaper_anim.webp")
+    rows = [(0, 58), (58, 184), (184, 290), (290, 400), (400, 505)]
+    slot = img.shape[1] / 8
+    fr = frames_from_slots(img, rows, 0, slot, 8, None, 96 / slot, soft=True, widen=1.0)
+    frames = [f for r in range(len(rows)) for f in fr[r]][::2]  # 20 of the 40 frames
+    cw = max(f.shape[1] for f in frames)
+    ch = max(f.shape[0] for f in frames)
+    clear_folder("skills/death_reaper")
+    save_strip(frames, "skills/death_reaper", "effect", (cw, ch))
+    # effects are centred: rewrite the cfg origin to the middle
+    save(Image.open(os.path.join(ART, "sprites/skills/death_reaper/effect.png")), "sprites/skills/death_reaper/effect.png", (cw, ch), (cw // 2, ch // 2))
+    print("death_reaper:", len(frames), "frames", cw, "x", ch)
+
+
 run()
 run_skills()
 run_anim_skills()
+run_bosses()
+run_hero_attack()
+run_death_reaper()
