@@ -79,6 +79,8 @@ var _guard_broken: bool = false
 var _buff_effects: Array[BuffEffect] = []
 var _buff_sources: Array[StringName] = []
 var _exploding: bool = false
+## Last solid ground stood on (pits send the player back here).
+var last_safe_position: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -110,6 +112,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	# Runs before the StateMachine child, so states see fresh timers/input.
 	if is_on_floor():
+		_record_safe_ground()
 		coyote_timer = coyote_time
 		jumps_left = max_jumps
 		air_dashes_left = air_dashes
@@ -402,6 +405,23 @@ func try_interact() -> bool:
 		return false
 	it.interact(self)
 	return true
+
+
+func _record_safe_ground() -> void:
+	# Check the ground under the CURRENT position (not the last slide), so a
+	# teleport or knockback can never record a spot above a pit.
+	var col := KinematicCollision2D.new()
+	if test_move(global_transform, Vector2(0, 2), col) and col.get_collider() is TerrainBlock and col.get_normal().y < -0.7:
+		last_safe_position = global_position
+
+
+## Used by pits: back to the last safe ground, briefly invulnerable.
+func return_to_safe_ground() -> void:
+	if last_safe_position == Vector2.ZERO:
+		return
+	global_position = last_safe_position + Vector2(0, -2)
+	velocity = Vector2.ZERO
+	invuln_timer = maxf(invuln_timer, 1.0)
 
 
 func is_invulnerable() -> bool:

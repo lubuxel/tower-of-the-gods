@@ -17,6 +17,7 @@ var _floor_label: Label
 var _objective_label: Label
 var _gold_label: Label
 var _skill_bar: SkillBar
+var _status_label: Label
 
 
 func _ready() -> void:
@@ -28,9 +29,10 @@ func _ready() -> void:
 
 
 func bind_player(player: Node) -> void:
-	_player = player as Player
-	if _player == null:
+	# Only the player of this HUD's own scene.
+	if not (player is Player) or not get_parent().is_ancestor_of(player):
 		return
+	_player = player as Player
 	_bind_bar(_hp_bar, _player.health)
 	_bind_bar(_st_bar, _player.stamina)
 	_bind_bar(_mp_bar, _player.mana)
@@ -59,6 +61,12 @@ func _process(_delta: float) -> void:
 	_gold_label.visible = c != null
 	if c:
 		_gold_label.text = tr("HUD_GOLD") % c.gold
+	var effects := PackedStringArray()
+	for e in _player.status_effects.get_active():
+		var d: StatusEffectData = e.data
+		if d.display_name_key.begins_with("EFFECT_"):
+			effects.append("%s%s %ds" % [tr(d.display_name_key), (" x%d" % e.stacks) if e.stacks > 1 else "", ceili(e.remaining)])
+	_status_label.text = "  ".join(effects)
 	var it := _player.get_nearest_interactable()
 	_prompt.visible = it != null
 	if it:
@@ -66,13 +74,17 @@ func _process(_delta: float) -> void:
 
 
 func _bind_bar(bar: ProgressBar, pool: PoolComponent) -> void:
-	var update := func(value: float, max_value: float) -> void:
-		bar.max_value = max_value
-		bar.value = value
-		bar.get_node("Text").text = "%d / %d" % [ceili(value), roundi(max_value)]
+	# Bound method (not a lambda) so it disconnects when the HUD is freed.
+	var update := _on_pool_changed.bind(bar)
 	if not pool.changed.is_connected(update):
 		pool.changed.connect(update)
 	update.call(pool.value, pool.max_value)
+
+
+func _on_pool_changed(value: float, max_value: float, bar: ProgressBar) -> void:
+	bar.max_value = max_value
+	bar.value = value
+	bar.get_node("Text").text = "%d / %d" % [ceili(value), roundi(max_value)]
 
 
 func _on_weapon_changed(weapon: WeaponData) -> void:
@@ -97,6 +109,7 @@ func _build() -> void:
 	_weapon_label = _make_label(box, 9, Color("ffd36b"))
 	_state_label = _make_label(box, 8, Color(1, 1, 1, 0.5))
 	_state_label.visible = show_debug_state
+	_status_label = _make_label(box, 8, Color("7aff6a"))
 	_gold_label = _make_label(box, 8, Color("ffd36b"))
 	_skill_bar = SkillBar.new()
 	box.add_child(_skill_bar)

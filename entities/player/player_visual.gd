@@ -25,6 +25,8 @@ func _draw() -> void:
 	var f := float(player.facing)
 	var size := Player.CROUCH_SIZE if player.is_crouching else Player.STAND_SIZE
 	var body_color := BODY
+	if player.status_effects.is_poisoned():
+		body_color = Color("7ad86a")
 	if sm.is_in(&"hurt"):
 		body_color = HURT
 	elif sm.is_in(&"stunned"):

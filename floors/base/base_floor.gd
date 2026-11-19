@@ -87,6 +87,11 @@ func get_elapsed() -> float:
 	return tracker.elapsed
 
 
+## 0 at the start line .. 1 at the right end of the room.
+func get_progress() -> float:
+	return clampf((player.global_position.x - start_line.global_position.x) / maxf(room_size.x - start_line.global_position.x, 1.0), 0.0, 1.0)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause") and phase != Phase.DEAD and not ui.is_busy():
 		get_viewport().set_input_as_handled()
@@ -187,6 +192,10 @@ func _apply_difficulty() -> void:
 	var d := GameState.difficulty
 	if d == null:
 		return
-	for e in get_tree().get_nodes_in_group(&"enemy"):
-		if is_ancestor_of(e) and e.has_method(&"apply_difficulty"):
+	# Enemies, traps, spawners, platforms... anything with apply_difficulty().
+	var nodes := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"scales_with_difficulty")
+	var done := {}
+	for e in nodes:
+		if not done.has(e) and is_ancestor_of(e) and e.has_method(&"apply_difficulty"):
+			done[e] = true
 			e.apply_difficulty(d)

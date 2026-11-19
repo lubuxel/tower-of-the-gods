@@ -13,6 +13,9 @@ func _ready() -> void:
 	var demo: String = args[5] if args.size() > 5 else ""
 	if scene_path.contains("floor"):
 		_demo_character()
+		var m := RegEx.create_from_string("floor_(\\d+)").search(scene_path)
+		if m:
+			GameState.character.current_floor = int(m.get_string(1))
 	var scene: Node = load(scene_path).instantiate()
 	add_child(scene)
 	await get_tree().process_frame
@@ -72,8 +75,9 @@ func _demo_floor(f: BaseFloor, demo: String) -> void:
 			rng.seed = 3
 			f.ui.choose_buff(BuffOffer.roll(GameState.character, [], rng), GameState.character)
 		"challenge":
+			var x := f.player.global_position.x
 			f.player.global_position.x = 232
 			await get_tree().create_timer(0.3).timeout
-			f.player.global_position.x = 500
+			f.player.global_position.x = x if x > 300 else 500
 		"training":
 			f.ui.choose_training(DataRegistry.attribute(&"str"), GameState.character.get_training_choices(&"str"))

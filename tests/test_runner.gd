@@ -716,3 +716,100 @@ func test_floor_loop() -> void:
 	GameState.scene_changes_enabled = true
 	GameState.character = null
 	get_tree().paused = false
+
+
+# --- Phase 5: floors 1-2 -----------------------------------------------------
+
+func _load_floor(n: int, diff: StringName = &"normal") -> BaseFloor:
+	SaveManager.save_dir = "user://test_saves/"
+	GameState.scene_changes_enabled = false
+	var c := _test_character(diff)
+	c.current_floor = n
+	GameState.character = c
+	var f: BaseFloor = load(DataRegistry.floor_data(n).scene_path).instantiate()
+	add_child(f)
+	await _physics_frames(3)
+	return f
+
+
+func _unload_floor(f: BaseFloor) -> void:
+	f.queue_free()
+	await _physics_frames(1)
+	SaveManager.delete_slot(0)
+	SaveManager.save_dir = "user://saves/"
+	GameState.scene_changes_enabled = true
+	GameState.character = null
+	get_tree().paused = false
+
+
+func _spawners(f: BaseFloor) -> Array:
+	return f.get_node("Hazards").get_children().filter(func(n: Node) -> bool: return n is ProjectileSpawner)
+
+
+func test_floor1_arrows() -> void:
+	var f: BaseFloor = await _load_floor(1, &"easy")
+	check(f.floor_data.scene_path.ends_with("floor_001.tscn"), "floor 1 uses its own scene")
+	var active := _spawners(f).filter(func(s: ProjectileSpawner) -> bool: return s._order >= s.min_difficulty)
+	check(active.size() == 2, "easy: only left/right arrows (%d)" % active.size())
+	var left: ProjectileSpawner = f.get_node("Hazards/ArrowLeft")
+	check(near(left.speed, 170.0 * 0.8), "easy arrows are slower")
+	f.player.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	check(f.phase == BaseFloor.Phase.CHALLENGE, "challenge started")
+	f.player.global_position = Vector2(600, 318)
+	f.player.health.armor = 0.0
+	var hp0 := f.player.health.value
+	for i in 10 * 60:  # up to 10 s (shot timing is random)
+		await get_tree().physics_frame
+		if f.player.health.value < hp0:
+			break
+	check(f.player.health.value < hp0, "arrows hit a player who stands still")
+	f.player.global_position = f.get_node("ExitPortal").global_position + Vector2(0, -2)
+	await _physics_frames(5)
+	check(f.phase == BaseFloor.Phase.RESULTS, "reaching the exit clears floor 1")
+	await _unload_floor(f)
+
+	f = await _load_floor(1, &"hell")
+	active = _spawners(f).filter(func(s: ProjectileSpawner) -> bool: return s._order >= s.min_difficulty)
+	check(active.size() == 6, "hell: arrows from every direction (%d)" % active.size())
+	check(near(f.get_node("Hazards/ArrowLeft").speed, 170.0 * 1.4), "hell arrows are faster")
+	await _unload_floor(f)
+
+
+func test_floor2_hazards() -> void:
+	var f: BaseFloor = await _load_floor(2)
+	var p := f.player
+	f.player.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	# Poison arrow
+	var info := DamageInfo.create(6.0, null)
+	info.status_effects = [load("res://data/status_effects/arrow_poison.tres")]
+	p.hurtbox.receive_hit(info)
+	check(p.status_effects.is_poisoned(), "poison arrow poisons the player")
+	# Spikes
+	p.invuln_timer = 0.0
+	p.global_position = Vector2(300, 318)
+	await _physics_frames(3)
+	var hp0 := p.health.value
+	p.global_position = f.get_node("Hazards/Spikes0").global_position + Vector2(20, -2)
+	await _physics_frames(4)
+	check(p.health.value < hp0, "spikes hurt")
+	check(p.velocity.y < 0.0 or not p.is_on_floor(), "spikes bounce the player up")
+	# Pit: back to safe ground
+	await _physics_frames(60)
+	p.invuln_timer = 0.0
+	p.global_position = Vector2(500, 318)
+	await _physics_frames(10)
+	var safe := p.last_safe_position
+	check(safe.x > 450.0, "safe ground recorded")
+	hp0 = p.health.value
+	p.global_position = Vector2(660, 380)
+	await _physics_frames(6)
+	check(p.global_position.distance_to(safe) < 10.0, "falling in a pit returns to safe ground")
+	check(p.health.value < hp0, "falling costs HP")
+	# Moving platform moves
+	var mover: MovingPlatform = f.get_node("Hazards/Mover0")
+	var x0 := mover.position.x
+	await _physics_frames(30)
+	check(not near(mover.position.x, x0), "moving platform moves")
+	await _unload_floor(f)

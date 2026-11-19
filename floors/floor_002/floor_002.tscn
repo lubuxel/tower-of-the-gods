@@ -1,0 +1,188 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://floors/base/base_floor.tscn" id="base"]
+[ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="block"]
+[ext_resource type="Script" path="res://entities/hazards/spikes.gd" id="spikes"]
+[ext_resource type="Script" path="res://entities/hazards/fall_zone.gd" id="fall"]
+[ext_resource type="Script" path="res://entities/hazards/moving_platform.gd" id="mover"]
+[ext_resource type="Script" path="res://entities/hazards/projectile_spawner.gd" id="spawner"]
+[ext_resource type="Script" path="res://entities/interactables/exit_portal/exit_portal.gd" id="exit"]
+[ext_resource type="Script" path="res://floors/base/objectives/reach_exit_objective.gd" id="reach"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/arrow.tscn" id="arrow"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/poison_arrow.tscn" id="parrow"]
+[ext_resource type="Resource" path="res://data/status_effects/arrow_poison.tres" id="poison"]
+
+[node name="Floor002" instance=ExtResource("base")]
+room_size = Vector2(2800, 360)
+
+[node name="Block0" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(240, 320)
+size = Vector2(380, 40)
+
+[node name="Block1" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(700, 320)
+size = Vector2(260, 40)
+
+[node name="Block2" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(860, 290)
+size = Vector2(100, 30)
+
+[node name="Block3" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1240, 320)
+size = Vector2(340, 40)
+
+[node name="Block4" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1580, 200)
+size = Vector2(320, 160)
+
+[node name="Block5" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(2200, 320)
+size = Vector2(600, 40)
+
+[node name="Plat0" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1505, 262)
+size = Vector2(50, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="WallRight" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(2800, -200)
+size = Vector2(16, 560)
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="Spikes0" type="Area2D" parent="Hazards"]
+script = ExtResource("spikes")
+position = Vector2(420, 320)
+width = 40.0
+
+[node name="Spikes1" type="Area2D" parent="Hazards"]
+script = ExtResource("spikes")
+position = Vector2(1320, 320)
+width = 48.0
+
+[node name="Spikes2" type="Area2D" parent="Hazards"]
+script = ExtResource("spikes")
+position = Vector2(1440, 320)
+width = 32.0
+
+[node name="Spikes3" type="Area2D" parent="Hazards"]
+script = ExtResource("spikes")
+position = Vector2(2300, 320)
+width = 40.0
+
+[node name="Pit0" type="Area2D" parent="Hazards"]
+script = ExtResource("fall")
+position = Vector2(620, 372)
+size = Vector2(80, 40)
+
+[node name="Pit1" type="Area2D" parent="Hazards"]
+script = ExtResource("fall")
+position = Vector2(960, 372)
+size = Vector2(280, 40)
+
+[node name="Pit2" type="Area2D" parent="Hazards"]
+script = ExtResource("fall")
+position = Vector2(1900, 372)
+size = Vector2(300, 40)
+
+[node name="Mover0" type="AnimatableBody2D" parent="Hazards"]
+script = ExtResource("mover")
+position = Vector2(990, 290)
+size = Vector2(56, 8)
+travel = Vector2(170, 0)
+speed = 50.0
+
+[node name="Mover1" type="AnimatableBody2D" parent="Hazards"]
+script = ExtResource("mover")
+position = Vector2(1925, 225)
+size = Vector2(48, 8)
+travel = Vector2(0, 70)
+speed = 40.0
+
+[node name="Mover2" type="AnimatableBody2D" parent="Hazards"]
+script = ExtResource("mover")
+position = Vector2(2050, 270)
+size = Vector2(52, 8)
+travel = Vector2(90, 0)
+speed = 55.0
+
+[node name="PoisonLeft" type="Node2D" parent="Hazards"]
+script = ExtResource("spawner")
+projectile_scene = ExtResource("parrow")
+status_effect = ExtResource("poison")
+speed = 160.0
+interval = 3.2
+start_delay = 1.5
+damage = 6.0
+offset = Vector2(-320, 0)
+direction = Vector2(1, 0)
+heights = Array[float]([-5.0, -17.0])
+
+[node name="PoisonRight" type="Node2D" parent="Hazards"]
+script = ExtResource("spawner")
+projectile_scene = ExtResource("parrow")
+status_effect = ExtResource("poison")
+speed = 160.0
+interval = 3.6
+start_delay = 3.0
+damage = 6.0
+offset = Vector2(320, 0)
+direction = Vector2(-1, 0)
+heights = Array[float]([-5.0, -17.0])
+
+[node name="PoisonTop" type="Node2D" parent="Hazards"]
+script = ExtResource("spawner")
+projectile_scene = ExtResource("parrow")
+status_effect = ExtResource("poison")
+aim = 1
+min_difficulty = 1
+speed = 150.0
+interval = 3.8
+start_delay = 4.0
+damage = 6.0
+offset = Vector2(0, -210)
+offset_jitter = Vector2(110, 0)
+
+[node name="PoisonDiag" type="Node2D" parent="Hazards"]
+script = ExtResource("spawner")
+projectile_scene = ExtResource("parrow")
+status_effect = ExtResource("poison")
+aim = 1
+min_difficulty = 2
+speed = 160.0
+interval = 4.2
+start_delay = 5.0
+damage = 6.0
+offset = Vector2(-240, -190)
+
+[node name="PoisonVolley" type="Node2D" parent="Hazards"]
+script = ExtResource("spawner")
+projectile_scene = ExtResource("parrow")
+status_effect = ExtResource("poison")
+burst = 3
+min_difficulty = 3
+speed = 180.0
+interval = 5.0
+start_delay = 6.0
+damage = 6.0
+burst_spread_deg = 12.0
+offset = Vector2(320, 0)
+direction = Vector2(-1, 0)
+heights = Array[float]([-5.0, -17.0])
+
+[node name="ExitPortal" type="Area2D" parent="."]
+script = ExtResource("exit")
+position = Vector2(2740, 320)
+
+[node name="ReachExit" type="Node" parent="Objectives" node_paths=PackedStringArray("exit_zone")]
+script = ExtResource("reach")
+exit_zone = NodePath("../../ExitPortal")

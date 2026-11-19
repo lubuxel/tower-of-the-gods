@@ -53,6 +53,21 @@ func get_stacks(effect_id: StringName) -> int:
 	return _active[effect_id].stacks if _active.has(effect_id) else 0
 
 
+## [{ "data": StatusEffectData, "stacks": int, "remaining": float }, ...]
+func get_active() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for entry: Dictionary in _active.values():
+		out.append({"data": entry.data, "stacks": entry.stacks, "remaining": entry.remaining})
+	return out
+
+
+func is_poisoned() -> bool:
+	for entry: Dictionary in _active.values():
+		if entry.data.damage_per_tick > 0.0 and entry.data.damage_type == DamageInfo.Type.POISON:
+			return true
+	return false
+
+
 func is_stunned() -> bool:
 	for entry: Dictionary in _active.values():
 		if entry.data.stuns:
