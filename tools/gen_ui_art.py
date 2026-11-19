@@ -184,3 +184,132 @@ icon("icon_trash.png", 16, lambda d: (d.rectangle([4, 5, 11, 14], outline=(230, 
 icon("icon_warn.png", 12, lambda d: (d.polygon([(6, 1), (11, 10), (1, 10)], fill=(230, 80, 70, 255)), d.line([(6, 4), (6, 7)], fill=(255, 240, 230, 255)), d.point((6, 9), fill=(255, 240, 230, 255))))
 icon("icon_dice.png", 16, lambda d: (d.rounded_rectangle([2, 2, 13, 13], 2, fill=(236, 226, 255, 255), outline=INK), [d.rectangle([x, y, x + 1, y + 1], fill=(120, 60, 180, 255)) for x, y in ((4, 4), (10, 4), (7, 7), (4, 10), (10, 10))]))
 print("ui art ok")
+
+
+# ================================================================== castle panel (Tab screen, pause)
+STONE = [(30, 25, 44, 255), (44, 37, 62, 255), (58, 50, 80, 255), (74, 64, 100, 255), (92, 82, 120, 255)]
+
+
+def castle_frame():
+    S, B = 56, 12  # size, border width (9-slice margins = 16)
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, S - 1, S - 1], fill=STONE[0])
+    # stone blocks along the border
+    for y in range(0, S, 6):
+        off = 3 if (y // 6) % 2 else 0
+        for x in range(-off, S, 9):
+            for yy in range(y, min(y + 5, S)):
+                for xx in range(max(x, 0), min(x + 8, S)):
+                    if xx < B or xx >= S - B or yy < B or yy >= S - B:
+                        shade = STONE[2 + ((x // 9 + y // 6) % 2)]
+                        if yy == y:
+                            shade = STONE[4]
+                        img.putpixel((xx, yy), shade)
+    d.rectangle([B - 2, B - 2, S - B + 1, S - B + 1], outline=INK)
+    d.rectangle([B - 1, B - 1, S - B, S - B], outline=GOLD_D)
+    d.rectangle([B, B, S - B - 1, S - B - 1], fill=(18, 14, 30, 246))
+    d.rectangle([B + 1, B + 1, S - B - 2, S - B - 2], outline=(52, 44, 76, 255))
+    for (x, y) in [(B - 1, B - 1), (S - B, B - 1), (B - 1, S - B), (S - B, S - B)]:
+        diamond(d, x, y, 2, GOLD)
+    save(img, "castle_frame.png")
+
+
+castle_frame()
+
+# torch (16x26) and banner (18x44) to hang on the frame sides
+img = Image.new("RGBA", (16, 26), (0, 0, 0, 0))
+d = ImageDraw.Draw(img)
+d.rectangle([6, 12, 9, 25], fill=(90, 60, 36, 255), outline=INK)
+d.rectangle([4, 11, 11, 13], fill=(130, 100, 60, 255))
+d.polygon([(3, 11), (12, 11), (10, 4), (8, 0), (5, 5)], fill=(255, 150, 50, 255))
+d.polygon([(5, 11), (10, 11), (8, 4)], fill=(255, 230, 140, 255))
+save(img, "torch.png")
+img = Image.new("RGBA", (18, 44), (0, 0, 0, 0))
+d = ImageDraw.Draw(img)
+d.rectangle([0, 0, 17, 2], fill=(90, 66, 40, 255))
+d.polygon([(2, 3), (15, 3), (15, 40), (8, 34), (2, 40)], fill=(120, 28, 44, 255), outline=INK)
+d.line([(3, 4), (3, 37)], fill=(160, 48, 64, 255))
+d.rectangle([6, 12, 11, 22], outline=GOLD)  # little tower emblem
+d.rectangle([7, 10, 10, 12], fill=GOLD)
+d.line([(8, 16), (9, 16)], fill=GOLD)
+save(img, "banner.png")
+
+# section line (underline for headings) is heading_line.png; small "i" info icon
+icon("icon_info.png", 14, lambda d: (d.ellipse([0, 0, 13, 13], outline=GOLD, width=1), d.rectangle([6, 6, 7, 10], fill=GOLD), d.rectangle([6, 3, 7, 4], fill=GOLD)))
+icon("icon_bag.png", 14, lambda d: (d.polygon([(3, 5), (10, 5), (12, 13), (1, 13)], fill=(170, 120, 60, 255), outline=INK), d.line([(4, 5), (6, 1), (8, 1), (9, 5)], fill=GOLD)))
+icon("icon_tab_gear.png", 16, lambda d: (d.pieslice([2, 2, 13, 14], 180, 360, fill=STEEL), d.rectangle([2, 8, 13, 10], fill=STEEL), d.rectangle([5, 10, 10, 13], fill=STEEL_D), d.rectangle([6, 6, 9, 7], fill=INK)))
+icon("icon_tab_skills.png", 16, lambda d: d.polygon([(8, 0), (10, 6), (16, 8), (10, 10), (8, 16), (6, 10), (0, 8), (6, 6)], fill=GOLD))
+
+# stat + slot icons (12x12)
+S12 = {}
+
+
+def i12(name, fn):
+    icon(f"stat_{name}.png", 12, fn)
+
+
+i12("hp", lambda d: (d.ellipse([0, 1, 5, 6], fill=(230, 60, 70, 255)), d.ellipse([5, 1, 10, 6], fill=(230, 60, 70, 255)), d.polygon([(0, 4), (10, 4), (5, 10)], fill=(230, 60, 70, 255))))
+i12("hp_regen", lambda d: (d.rectangle([4, 1, 6, 10], fill=(240, 90, 90, 255)), d.rectangle([1, 4, 9, 6], fill=(240, 90, 90, 255))))
+i12("stamina", lambda d: d.polygon([(6, 0), (2, 6), (5, 6), (3, 11), (9, 4), (6, 4), (8, 0)], fill=(250, 210, 70, 255)))
+i12("stamina_regen", lambda d: d.polygon([(6, 0), (2, 6), (5, 6), (3, 11), (9, 4), (6, 4), (8, 0)], fill=(150, 230, 90, 255)))
+i12("mana", lambda d: d.polygon([(5, 0), (10, 5), (5, 11), (0, 5)], fill=(80, 170, 255, 255)))
+i12("mana_regen", lambda d: (d.polygon([(5, 0), (10, 5), (5, 11), (0, 5)], fill=(80, 170, 255, 255)), d.rectangle([4, 4, 6, 7], fill=(220, 240, 255, 255))))
+i12("damage", lambda d: (d.line([(1, 10), (9, 2)], fill=STEEL_L, width=2), d.line([(1, 7), (4, 10)], fill=GOLD, width=1)))
+i12("attack_speed", lambda d: (d.line([(1, 10), (7, 4)], fill=STEEL_L, width=2), d.line([(6, 1), (10, 1)], fill=(255, 230, 120, 255)), d.line([(8, 3), (11, 3)], fill=(255, 230, 120, 255))))
+i12("move_speed", lambda d: (d.rectangle([2, 2, 6, 8], fill=(170, 120, 70, 255)), d.rectangle([2, 8, 10, 10], fill=(130, 90, 50, 255))))
+i12("crit", lambda d: d.polygon([(5, 0), (6, 4), (10, 5), (6, 6), (5, 10), (4, 6), (0, 5), (4, 4)], fill=(255, 210, 90, 255)))
+i12("cdr", lambda d: (d.polygon([(1, 0), (9, 0), (5, 5)], fill=(200, 170, 120, 255)), d.polygon([(5, 5), (9, 10), (1, 10)], fill=(200, 170, 120, 255)), d.line([(1, 0), (9, 0)], fill=GOLD), d.line([(1, 10), (9, 10)], fill=GOLD)))
+i12("armor", lambda d: d.polygon([(1, 1), (9, 1), (9, 6), (5, 10), (1, 6)], fill=(210, 160, 70, 255), outline=INK))
+for nm, fn in {
+    "weapon": lambda d: (d.line([(1, 10), (9, 2)], fill=STEEL_L, width=2), d.line([(1, 7), (4, 10)], fill=GOLD)),
+    "helmet": lambda d: (d.pieslice([1, 1, 10, 12], 180, 360, fill=STEEL), d.rectangle([1, 6, 10, 9], fill=STEEL), d.rectangle([4, 6, 7, 7], fill=INK)),
+    "armor": lambda d: (d.polygon([(1, 2), (4, 1), (7, 1), (10, 2), (9, 10), (2, 10)], fill=STEEL), d.line([(5, 2), (5, 9)], fill=STEEL_D)),
+    "pants": lambda d: (d.rectangle([2, 1, 9, 4], fill=STEEL), d.rectangle([2, 4, 4, 10], fill=STEEL), d.rectangle([7, 4, 9, 10], fill=STEEL)),
+    "shoes": lambda d: (d.rectangle([2, 2, 5, 8], fill=STEEL), d.rectangle([2, 7, 10, 10], fill=STEEL)),
+    "accessory": lambda d: (d.ellipse([1, 3, 9, 11], outline=STEEL_L, width=2), d.polygon([(5, 0), (7, 2), (5, 4), (3, 2)], fill=(120, 200, 255, 255))),
+}.items():
+    icon(f"slot_{nm}.png", 12, fn)
+
+# settings: icons, slider, checkbox
+icon("icon_volume.png", 14, lambda d: (d.polygon([(1, 5), (4, 5), (8, 1), (8, 12), (4, 8), (1, 8)], fill=(220, 210, 190, 255)), d.arc([7, 3, 13, 10], -60, 60, fill=(220, 210, 190, 255))))
+icon("icon_music.png", 14, lambda d: (d.ellipse([1, 9, 5, 13], fill=GOLD), d.ellipse([8, 7, 12, 11], fill=GOLD), d.line([(5, 11), (5, 2), (12, 0), (12, 9)], fill=GOLD, width=1)))
+icon("icon_sfx.png", 14, lambda d: [d.line([(x, 7 - h), (x, 7 + h)], fill=(220, 210, 190, 255), width=1) for x, h in ((1, 1), (3, 3), (5, 5), (7, 2), (9, 4), (11, 2), (13, 1))])
+img = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+d = ImageDraw.Draw(img)
+diamond(d, 6, 6, 5, (40, 30, 20, 255))
+d.ellipse([1, 1, 10, 10], fill=(240, 220, 170, 255), outline=GOLD_D)
+d.ellipse([3, 3, 6, 6], fill=(255, 250, 230, 255))
+save(img, "slider_grabber.png")
+for nm, col in [("slider_track.png", (16, 12, 26, 255)), ("slider_fill.png", None)]:
+    img = Image.new("RGBA", (12, 6), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    if col:
+        d.rounded_rectangle([0, 0, 11, 5], 2, fill=col, outline=(70, 60, 96, 255))
+    else:
+        d.rounded_rectangle([0, 0, 11, 5], 2, fill=(220, 160, 70, 255), outline=GOLD_D)
+        d.line([(2, 1), (9, 1)], fill=(255, 225, 150, 255))
+    save(img, nm)
+for nm, on in [("check_on.png", True), ("check_off.png", False)]:
+    img = Image.new("RGBA", (14, 14), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, 13, 13], 2, fill=(26, 20, 40, 255), outline=GOLD if on else PURP)
+    if on:
+        d.line([(3, 7), (6, 10), (11, 3)], fill=(255, 230, 160, 255), width=2)
+    save(img, nm)
+# title plate (9-slice margins 14): gold framed plate with pointed ends
+img = Image.new("RGBA", (48, 24), (0, 0, 0, 0))
+d = ImageDraw.Draw(img)
+d.polygon([(0, 12), (8, 1), (39, 1), (47, 12), (39, 22), (8, 22)], fill=(30, 22, 40, 250), outline=INK)
+d.line([(2, 12), (9, 2), (38, 2), (45, 12), (38, 21), (9, 21), (2, 12)], fill=GOLD, width=1)
+d.line([(5, 12), (10, 5), (37, 5), (42, 12), (37, 18), (10, 18), (5, 12)], fill=GOLD_D, width=1)
+save(img, "title_plate.png")
+# item slot box (9-slice margins 4): normal / selected
+for nm, border in [("slot_box.png", (70, 60, 96, 255)), ("slot_box_focus.png", GOLD)]:
+    img = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 11, 11], fill=(14, 10, 24, 235), outline=border)
+    if border == GOLD:
+        d.rectangle([1, 1, 10, 10], outline=(160, 110, 50, 255))
+    save(img, nm)
+print("panel art ok")

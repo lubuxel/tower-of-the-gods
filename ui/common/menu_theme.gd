@@ -230,3 +230,143 @@ static func weapon_icon(w: WeaponData) -> Texture2D:
 		return custom
 	var names := ["longsword", "sword_shield", "spear", "hammer", "bow", "staff", "great_shield", "gauntlet"]
 	return tex(UI_ART + "weapon_%s.png" % names[clampi(w.weapon_type, 0, names.size() - 1)])
+
+
+# --- Castle panels (Tab screen, pause menu) ------------------------------------------
+
+## Stone frame panel; `decor` hangs torches + banners on both sides.
+static func castle_panel(parent: Node, padding: int = 14, decor: bool = true) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex(UI_ART + "castle_frame.png")
+	sb.set_texture_margin_all(16)
+	sb.set_content_margin_all(padding)
+	p.add_theme_stylebox_override(&"panel", sb)
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if parent:
+		parent.add_child(p)
+	if decor:
+		var deco := Control.new()
+		deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(deco)
+		deco.resized.connect(func() -> void: _place_decor(deco, padding))
+	return p
+
+
+static func _place_decor(deco: Control, padding: int) -> void:
+	for c in deco.get_children():
+		c.queue_free()
+	for side in [0, 1]:
+		var x := -padding - 1.0 if side == 0 else deco.size.x + padding - 15.0
+		var torch := icon_rect(tex(UI_ART + "torch.png"))
+		torch.position = Vector2(x, 12)
+		deco.add_child(torch)
+		var banner := icon_rect(tex(UI_ART + "banner.png"))
+		banner.position = Vector2(x - 1, 42)
+		deco.add_child(banner)
+
+
+## Gold heading with an optional icon.
+static func section(parent: Node, text: String, icon_path: String = "", size: int = 10) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override(&"separation", 4)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(h)
+	if icon_path != "":
+		var i := icon_rect(tex(icon_path))
+		i.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(i)
+	var l := label(text, size, GOLD, h)
+	l.add_theme_font_override(&"font", FONT)
+	return h
+
+
+static func box_style(focus: bool = false, padding: int = 4) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex(UI_ART + ("slot_box_focus.png" if focus else "slot_box.png"))
+	sb.set_texture_margin_all(4)
+	sb.content_margin_left = padding
+	sb.content_margin_right = padding
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	return sb
+
+
+## Dark framed box (lists, details...).
+static func box(parent: Node, padding: int = 5) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := box_style(false, padding)
+	sb.content_margin_top = padding
+	sb.content_margin_bottom = padding
+	p.add_theme_stylebox_override(&"panel", sb)
+	if parent:
+		parent.add_child(p)
+	return p
+
+
+## Framed slot look for a list/slot button (gold frame when focused).
+static func style_entry(b: Button) -> void:
+	var n := box_style()
+	var f := box_style(true)
+	b.add_theme_stylebox_override(&"normal", n)
+	b.add_theme_stylebox_override(&"disabled", n)
+	b.add_theme_stylebox_override(&"hover", f)
+	b.add_theme_stylebox_override(&"pressed", f)
+	b.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	b.focus_entered.connect(func() -> void: b.add_theme_stylebox_override(&"normal", f))
+	b.focus_exited.connect(func() -> void: b.add_theme_stylebox_override(&"normal", n))
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+static func style_slider(s: HSlider) -> void:
+	s.add_theme_icon_override(&"grabber", tex(UI_ART + "slider_grabber.png"))
+	s.add_theme_icon_override(&"grabber_highlight", tex(UI_ART + "slider_grabber.png"))
+	var track := StyleBoxTexture.new()
+	track.texture = tex(UI_ART + "slider_track.png")
+	track.set_texture_margin_all(2)
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	var fill := StyleBoxTexture.new()
+	fill.texture = tex(UI_ART + "slider_fill.png")
+	fill.set_texture_margin_all(2)
+	fill.content_margin_top = 3
+	fill.content_margin_bottom = 3
+	s.add_theme_stylebox_override(&"slider", track)
+	s.add_theme_stylebox_override(&"grabber_area", fill)
+	s.add_theme_stylebox_override(&"grabber_area_highlight", fill)
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+static func style_check(cb: CheckBox) -> void:
+	cb.add_theme_icon_override(&"checked", tex(UI_ART + "check_on.png"))
+	cb.add_theme_icon_override(&"unchecked", tex(UI_ART + "check_off.png"))
+	cb.add_theme_font_override(&"font", FONT)
+	cb.add_theme_color_override(&"font_color", TEXT)
+	cb.add_theme_color_override(&"font_hover_color", TEXT_FOCUS)
+	cb.add_theme_color_override(&"font_focus_color", TEXT_FOCUS)
+	cb.add_theme_color_override(&"font_pressed_color", TEXT)
+	cb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+## Gold title plate ("Paused").
+static func title_plate(parent: Node, text: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex(UI_ART + "title_plate.png")
+	sb.texture_margin_left = 12
+	sb.texture_margin_right = 12
+	sb.texture_margin_top = 8
+	sb.texture_margin_bottom = 8
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	p.add_theme_stylebox_override(&"panel", sb)
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var l := label(text, 15, GOLD, p)
+	l.add_theme_font_override(&"font", TITLE_FONT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if parent:
+		parent.add_child(p)
+	return p

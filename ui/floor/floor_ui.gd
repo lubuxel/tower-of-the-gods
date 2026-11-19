@@ -27,7 +27,7 @@ func is_busy() -> bool:
 
 # --- Generic modal --------------------------------------------------------------
 
-func _open(width: float = 360.0) -> VBoxContainer:
+func _open(width: float = 360.0, castle: bool = false) -> VBoxContainer:
 	_close_modal()
 	_cancel = Callable()
 	_busy = true
@@ -42,9 +42,11 @@ func _open(width: float = 360.0) -> VBoxContainer:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_modal.add_child(center)
-	var panel := UIKit.panel(center, UIKit.PANEL, 10)
+	var panel: PanelContainer = MenuTheme.castle_panel(center, 18) if castle else UIKit.panel(center, UIKit.PANEL, 10)
 	panel.custom_minimum_size.x = width
-	return UIKit.vbox(panel, 6)
+	var box := UIKit.vbox(panel, 6)
+	panel.move_child(box, 0)  # under the castle decorations
+	return box
 
 
 func _close(value: Variant = null) -> void:
@@ -456,16 +458,21 @@ func show_death(where: String) -> void:
 
 
 func open_pause_menu() -> void:
-	var box := _open(280)
+	var box := _open(310, true)
+	box.add_theme_constant_override(&"separation", 8)
 	_cancel = _close
-	_title(box, "PAUSE_TITLE")
-	_center_button(box, "PAUSE_RESUME", _close)
+	MenuTheme.title_plate(box, tr("PAUSE_TITLE"))
+	var resume := MenuTheme.button("PAUSE_RESUME", "", _close, 170, 12)
+	resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(resume)
+	UIKit.focus_later(resume)
 	SettingsControls.build(box)
-	var quit := UIKit.button("PAUSE_SAVE_QUIT", func() -> void:
+	var quit := MenuTheme.button("PAUSE_SAVE_QUIT", "", func() -> void:
 		GameState.save()
 		_close()
-		get_tree().change_scene_to_file(MAIN_MENU), box, 140)
+		get_tree().change_scene_to_file(MAIN_MENU), 170, 12)
 	quit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(quit)
 
 
 func _unhandled_input(event: InputEvent) -> void:
