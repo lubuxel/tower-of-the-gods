@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/acid_glob.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/status_effects/lizard_venom.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"venom_storm"
+spawn_scene = ExtResource("2")
+status_effect = ExtResource("3")
+weight = 1.5
+cooldown = 9.0
+max_range = 9999.0
+min_difficulty = 3
+windup = 1.0
+active = 0.1
+recovery = 0.6
+can_be_parried = false
+hitbox_size = Vector2(0, 0)
+spawn_count = 9
+spawn_speed = 200.0
+spawn_damage_mult = 0.7
+spawn_at_target = true
+spawn_area_width = 320.0
+spawn_pierce = 1

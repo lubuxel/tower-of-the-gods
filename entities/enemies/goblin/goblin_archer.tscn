@@ -34,7 +34,7 @@ display_name_key = "ENEMY_GOBLIN_ARCHER"
 keep_distance = 130.0
 
 [node name="BodyShape" type="CollisionShape2D" parent="."]
-position = Vector2(0, -11)
+position = Vector2(0, -11.0)
 shape = SubResource("body")
 
 [node name="Visual" type="Node2D" parent="."]
@@ -56,7 +56,7 @@ health = NodePath("../HealthComponent")
 status_effects = NodePath("../StatusEffectComponent")
 
 [node name="Shape" type="CollisionShape2D" parent="HurtboxComponent"]
-position = Vector2(0, -11)
+position = Vector2(0, -11.0)
 shape = SubResource("body")
 
 [node name="AttackPivot" type="Node2D" parent="."]

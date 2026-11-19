@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_warrior.tscn" id="warrior"]
 [ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_archer.tscn" id="archer"]
 [ext_resource type="PackedScene" path="res://entities/enemies/goblin/goblin_mage.tscn" id="mage"]
+[ext_resource type="PackedScene" path="res://entities/enemies/lizard/lizard_king.tscn" id="lizard"]
 
 [node name="Floor001" instance=ExtResource("base")]
 room_size = Vector2(2600, 360)

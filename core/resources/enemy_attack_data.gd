@@ -52,6 +52,18 @@ extends Resource
 @export var spawn_aimed: bool = false
 @export var spawn_spread_deg: float = 0.0
 @export var spawn_pierce: int = 99
+## Rain: drop the projectiles from above the player instead (spread over
+## `spawn_area_width`, `spawn_height` px up, falling at `spawn_speed`).
+@export var spawn_at_target: bool = false
+@export var spawn_area_width: float = 180.0
+@export var spawn_height: float = 220.0
+
+@export_group("Summon")
+## Enemies spawned next to the caster when the active phase starts.
+@export var summon_scene: PackedScene
+@export var summon_count: int = 2
+## Not chosen while this many summons are still alive.
+@export var summon_max: int = 4
 
 @export_group("Support")
 ## Heals allies (and itself) in `heal_radius` by this fraction of their max

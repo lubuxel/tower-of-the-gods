@@ -92,5 +92,17 @@ func _demo_floor(f: BaseFloor, demo: String) -> void:
 					g.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/goblin/gob_mend.tres")})
 				elif kinds[i] == "archer":
 					g.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/goblin/gob_shot.tres")})
+		"lizard", "lizard_rage":
+			# Boss fight: player in front of the king; rage = phase 2 + venom rain.
+			f.player.global_position.x = 232
+			await get_tree().create_timer(0.2).timeout
+			var boss: Enemy = f.get_node("Enemies/Lizard0")
+			boss.global_position.x = f.player.global_position.x + 260
+			if demo == "lizard_rage":
+				boss.health.take_damage(DamageInfo.create(boss.health.value * 0.6, null, DamageInfo.Type.TRUE))
+				await get_tree().create_timer(1.6).timeout
+				boss.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/lizard/venom_rain.tres")})
+			else:
+				boss.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/lizard/acid_spit.tres")})
 		"training":
 			f.ui.choose_training(DataRegistry.attribute(&"str"), GameState.character.get_training_choices(&"str"))

@@ -6,14 +6,19 @@
 
 [sub_resource type="Resource" id="rules"]
 script = ExtResource("2")
-par_time = 45.0
-max_time = 150.0
+par_time = 110.0
+damage_tolerance = 1.4
+skill_base = 0.6
+hit_penalty = 0.05
+parry_bonus = 0.06
+status_penalty = 0.02
+max_time = 360.0
 
 [resource]
 script = ExtResource("1")
 floor_number = 5
 display_name_key = "FLOOR_5_NAME"
-description_key = "FLOOR_PROTOTYPE_DESC"
-scene_path = "res://floors/prototype/prototype_floor.tscn"
+description_key = "FLOOR_5_DESC"
+scene_path = "res://floors/floor_005/floor_005.tscn"
 rating_rules = SubResource("rules")
 buff_pool = Array[ExtResource("3")]([])

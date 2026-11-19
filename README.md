@@ -45,8 +45,8 @@ LineEdit bật bộ gõ hệ điều hành (ibus/Unikey), và trên Linux sau đ
 - `systems/skills/`, `systems/buffs/`, `systems/rewards/` — skill, hiệu ứng buff đặc biệt, bốc buff
 - `entities/enemies/base/` — khung quái dùng chung (Enemy + AI đứng/đuổi/đánh/choáng/chết); mỗi đòn đánh là 1 file `EnemyAttackData` trong `data/enemies/`
 - `entities/hazards/` — bộ bắn tên (ProjectileSpawner), gai, hố rơi, bục di chuyển — dùng lại cho mọi tầng
-- `tools/gen_floors.py` — sinh scene Tầng 1–4 từ bảng (vị trí khối, gai, hố, bộ bắn tên, quái, đợt quái)
-- `tools/gen_goblins.py` — sinh Goblin chiến binh / cung thủ / pháp sư (chỉ số + đòn đánh + scene)
+- `tools/gen_floors.py` — sinh scene Tầng 1–5 từ bảng (vị trí khối, gai, hố, bộ bắn tên, quái, đợt quái)
+- `tools/gen_enemies.py` — sinh quái từ bảng: Goblin (Tầng 4), Vua Thằn Lằn + thằn lằn con (Tầng 5) — chỉ số, đòn đánh, scene. Đòn có thể: mưa đạn trên đầu người chơi (`spawn_at_target`), triệu hồi (`summon_scene`), hồi máu (`heal_allies`); `rage_attack` = đòn bắt buộc khi sang giai đoạn 2
 - `floors/base/objectives/wave_objective.gd` — mục tiêu "sống sót qua các đợt quái": mỗi đợt là `WaveData`
   gồm nhiều `WaveEntry` (loại quái, số lượng ở độ khó Thường, bên trái/phải/cả hai, độ khó tối thiểu);
   số lượng tự nhân theo `spawn_count_mult` của độ khó

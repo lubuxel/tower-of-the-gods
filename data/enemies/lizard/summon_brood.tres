@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/lizard/lizard_hatchling.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"summon_brood"
+summon_scene = ExtResource("4")
+weight = 3.0
+cooldown = 12.0
+max_range = 9999.0
+min_difficulty = 2
+rage_only = true
+windup = 0.9
+active = 0.1
+recovery = 0.6
+hitbox_size = Vector2(0, 0)
+summon_count = 2
+summon_max = 4

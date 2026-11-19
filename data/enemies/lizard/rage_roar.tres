@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/shockwave.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"rage_roar"
+spawn_scene = ExtResource("2")
+weight = 0.0
+cooldown = 0.0
+max_range = 9999.0
+windup = 0.5
+active = 0.1
+recovery = 0.7
+can_be_parried = false
+hitbox_size = Vector2(0, 0)
+spawn_both_sides = true
+spawn_speed = 240.0
+spawn_damage_mult = 0.9
+spawn_offset = Vector2(20.0, 0.0)

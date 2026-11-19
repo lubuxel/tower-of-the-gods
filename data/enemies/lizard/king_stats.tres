@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lizard_king"
+display_name_key = "ENEMY_LIZARD_KING"
+max_hp = 900.0
+armor = 25.0
+damage = 16.0
+move_speed = 105.0
+aggro_range = 1200.0
+gold = 120
+rage_threshold = 0.5
+rage_speed_mult = 1.2
+rage_cooldown_mult = 0.7

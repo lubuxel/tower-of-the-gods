@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shed_skin"
+weight = 2.0
+cooldown = 18.0
+max_range = 9999.0
+min_difficulty = 3
+windup = 1.5
+active = 0.1
+recovery = 0.6
+hitbox_size = Vector2(0, 0)
+heal_allies = 0.1
+heal_radius = 8.0

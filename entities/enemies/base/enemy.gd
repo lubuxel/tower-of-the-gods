@@ -18,6 +18,8 @@ enum AttackPhase { NONE, WINDUP, ACTIVE, RECOVERY }
 ## Visual height (damage numbers, bars, telegraph).
 @export var body_height: float = 26.0
 @export var display_name_key: String = ""
+## Forced right away when the enemy enrages (boss phase change roar...).
+@export var rage_attack: EnemyAttackData
 ## Ranged enemies back away when the player is closer than this (0 = never).
 @export var keep_distance: float = 0.0
 
@@ -37,6 +39,8 @@ var enraged: bool = false
 var current_attack: EnemyAttackData
 var attack_phase: AttackPhase = AttackPhase.NONE
 var _cooldowns: Dictionary = {}
+var _difficulty: DifficultyData
+var _summons: Array[Enemy] = []
 var _gold_given: bool = false
 
 
@@ -58,6 +62,7 @@ func _ready() -> void:
 ## Called by the floor with the run's difficulty.
 func apply_difficulty(d: DifficultyData) -> void:
 	difficulty_order = d.order
+	_difficulty = d
 	health.max_value = stats.max_hp * d.enemy_hp_mult
 	health.refill()
 	health.armor = stats.armor * d.enemy_armor_mult
@@ -73,6 +78,9 @@ func _physics_process(delta: float) -> void:
 	if not enraged and stats and stats.rage_threshold > 0.0 and health.get_ratio() < stats.rage_threshold:
 		enraged = true
 		speed_mult *= stats.rage_speed_mult
+		if rage_attack:
+			status_effects.clear()  # the phase change breaks stuns
+			state_machine.transition_to(&"attack", {"attack": rage_attack})
 	if status_effects.is_stunned() and not state_machine.is_in(&"stunned"):
 		state_machine.transition_to(&"stunned")
 
@@ -137,6 +145,8 @@ func choose_attack() -> EnemyAttackData:
 			continue
 		if a.heal_allies > 0.0 and not has_injured_ally(a.heal_radius):
 			continue
+		if a.summon_scene and get_summons().size() >= a.summon_max:
+			continue
 		options.append(a)
 		total += a.weight
 	if options.is_empty():
@@ -172,6 +182,23 @@ func heal_allies(a: EnemyAttackData) -> void:
 		DamageNumber.spawn(e.get_parent(), e.global_position + Vector2(0, -e.get_height() - 8), amount, false, Color("7ad86a"))
 
 
+func get_summons() -> Array[Enemy]:
+	_summons = _summons.filter(func(e: Enemy) -> bool: return is_instance_valid(e) and not e.health.is_dead)
+	return _summons
+
+
+func summon(a: EnemyAttackData) -> void:
+	for i in a.summon_count:
+		var e := a.summon_scene.instantiate() as Enemy
+		var side := 1 if i % 2 == 0 else -1
+		e.position = global_position + Vector2(side * (30 + 16 * (i / 2)), -10)
+		get_parent().add_child(e)
+		e.set_facing(side)
+		if _difficulty:
+			e.apply_difficulty(_difficulty)
+		_summons.append(e)
+
+
 func start_cooldown(a: EnemyAttackData) -> void:
 	_cooldowns[a.id] = a.cooldown * (stats.rage_cooldown_mult if enraged and stats else 1.0)
 
@@ -193,6 +220,9 @@ func configure_hitbox(a: EnemyAttackData) -> void:
 
 func spawn_projectiles(a: EnemyAttackData) -> void:
 	if a.spawn_scene == null:
+		return
+	if a.spawn_at_target:
+		_spawn_rain(a)
 		return
 	var dirs: Array[int] = [facing]
 	if a.spawn_both_sides:
@@ -218,6 +248,28 @@ func spawn_projectiles(a: EnemyAttackData) -> void:
 			get_parent().add_child(proj)
 
 
+## Projectiles falling from above the player, evenly spread with jitter
+## (one always right above them).
+func _spawn_rain(a: EnemyAttackData) -> void:
+	var t := get_target()
+	var center := t.global_position if t else global_position
+	for i in a.spawn_count:
+		var proj := a.spawn_scene.instantiate() as Projectile
+		var info := DamageInfo.create((stats.damage if stats else 10.0) * a.spawn_damage_mult * damage_mult, self, a.damage_type)
+		info.is_ranged = true
+		info.can_be_parried = a.can_be_parried
+		info.can_be_blocked = a.can_be_blocked
+		if a.status_effect:
+			info.status_effects = [a.status_effect]
+		var f := 0.5 if a.spawn_count <= 1 else float(i) / (a.spawn_count - 1)
+		var x := center.x + lerpf(-a.spawn_area_width / 2.0, a.spawn_area_width / 2.0, f) + randf_range(-8.0, 8.0)
+		if i == a.spawn_count / 2:
+			x = center.x  # one drop right on the player: standing still is not safe
+		proj.setup(self, info, Vector2(0, a.spawn_speed), a.spawn_gravity, a.spawn_pierce, 8)
+		proj.position = Vector2(x, center.y - a.spawn_height - randf_range(0.0, 40.0))
+		get_parent().add_child(proj)
+
+
 func _make_damage(_target: HurtboxComponent) -> DamageInfo:
 	var a := current_attack
 	var info := DamageInfo.create((stats.damage if stats else 10.0) * (a.damage_mult if a else 1.0) * damage_mult, self, a.damage_type if a else DamageInfo.Type.PHYSICAL)
@@ -241,6 +293,8 @@ func get_height() -> float:
 
 
 func _on_died() -> void:
+	for e in get_summons():  # the brood dies with its master
+		e.health.take_damage(DamageInfo.create(e.health.value + 1.0, self, DamageInfo.Type.TRUE))
 	hitbox.deactivate()
 	hurtbox.enabled = false
 	attack_phase = AttackPhase.NONE

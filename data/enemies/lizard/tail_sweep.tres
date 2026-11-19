@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tail_sweep"
+weight = 2.0
+cooldown = 3.5
+max_range = 70.0
+windup = 0.6
+active = 0.15
+recovery = 0.5
+damage_mult = 1.2
+knockback = 260.0
+can_be_parried = false
+hitbox_size = Vector2(100, 14)
+hitbox_offset = Vector2(6, -7)

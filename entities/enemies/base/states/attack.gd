@@ -34,6 +34,8 @@ func _set_phase(p: Enemy.AttackPhase, time: float) -> void:
 				enemy.hitbox.activate()
 			if a.heal_allies > 0.0:
 				enemy.heal_allies(a)
+			if a.summon_scene:
+				enemy.summon(a)
 			if a.leap:
 				_start_leap()
 			elif a.spawn_scene:

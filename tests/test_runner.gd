@@ -1150,3 +1150,124 @@ func test_goblin_mage() -> void:
 	check(not _gob_attack(&"gob_arcane_bolt").can_be_parried, "arcane orbs can't be parried")
 	check(_gob_attack(&"gob_arcane_bolt").damage_type == DamageInfo.Type.MAGIC, "arcane orbs deal magic damage")
 	await _unload_floor(f)
+
+
+# --- Phase 8: Lizard King ------------------------------------------------------
+
+func _liz_attack(id: StringName) -> EnemyAttackData:
+	return load("res://data/enemies/lizard/%s.tres" % id)
+
+
+## Attack ids the boss may use at this difficulty order (ignores range / cooldown).
+func _usable(e: Enemy, order: int, enraged: bool) -> Array:
+	var out := []
+	for a in e.attacks:
+		if a.min_difficulty <= order and (enraged or not a.rage_only):
+			out.append(a.id)
+	return out
+
+
+func _start_boss_fight(f: BaseFloor) -> Enemy:
+	f.player.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	var boss: Enemy = f.get_node("Enemies/Lizard0")
+	f.player.health.max_value = 99999.0
+	f.player.health.refill()
+	return boss
+
+
+func test_floor5_lizard() -> void:
+	var f: BaseFloor = await _load_floor(5, &"hell")
+	check(f.floor_data.scene_path.ends_with("floor_005.tscn"), "floor 5 uses its own scene")
+	var boss: Enemy = f.get_node("Enemies/Lizard0")
+	check(boss.is_in_group(&"boss") and boss.is_in_group(&"floor_target"), "lizard king is the floor boss")
+	check(near(boss.health.max_value, 1800.0) and near(boss.health.armor, 50.0), "hell: x2 HP and armor")
+	await _physics_frames(20)
+	check(boss.state_machine.is_in(&"idle"), "waits for the challenge")
+	# Skills unlocked per difficulty
+	check(_usable(boss, 0, true).size() == 4, "easy: 4 basic moves only")
+	check(_usable(boss, 1, false).size() == 5 and _usable(boss, 1, true).has(&"venom_rain"), "normal: + leap crush, venom rain when enraged")
+	check(_usable(boss, 2, true).has(&"summon_brood") and _usable(boss, 2, true).has(&"acid_volley"), "hard: + acid volley, summons when enraged")
+	check(not _usable(boss, 2, false).has(&"summon_brood"), "summons only in phase 2")
+	check(_usable(boss, 3, false).has(&"venom_storm") and _usable(boss, 3, false).has(&"shed_skin"), "hell: venom storm + shed skin")
+	check(not _liz_attack(&"tail_sweep").can_be_parried and _liz_attack(&"tail_sweep").can_be_blocked, "tail sweep: jump or block, no parry")
+	await _unload_floor(f)
+
+
+func test_lizard_phase_two() -> void:
+	var f: BaseFloor = await _load_floor(5)
+	var boss: Enemy = await _start_boss_fight(f)
+	f.player.global_position = Vector2(500, 318)
+	boss.health.take_damage(DamageInfo.create(boss.health.value * 0.55, null, DamageInfo.Type.TRUE))
+	await _physics_frames(2)
+	check(boss.enraged, "below 50% -> phase 2")
+	check(boss.state_machine.is_in(&"attack") and boss.current_attack.id == &"rage_roar", "phase change: roar")
+	await _physics_frames(45)
+	var waves := f.get_node("Enemies").get_children().filter(func(n: Node) -> bool: return n is Projectile)
+	check(waves.size() >= 2, "roar sends shockwaves both ways (%d)" % waves.size())
+	# Venom rain falls above the player
+	await _physics_frames(80)
+	f.player.global_position = Vector2(500, 318)
+	f.player.health.armor = 0.0
+	f.player.invuln_timer = 0.0
+	f.player.state_machine.transition_to(&"idle")
+	for n in f.get_node("Enemies").get_children():
+		if n is Projectile:
+			n.queue_free()  # ignore anything the AI fired before
+	await get_tree().physics_frame
+	boss.state_machine.transition_to(&"attack", {"attack": _liz_attack(&"venom_rain")})
+	await _physics_frames(int(0.9 / boss.speed_mult * 60.0) + 3)
+	var drops := f.get_node("Enemies").get_children().filter(func(n: Node) -> bool: return n is Projectile and n.velocity.y > 0.0 and absf(n.velocity.x) < 1.0)
+	check(drops.size() == 6, "venom rain: 6 drops (%d)" % drops.size())
+	var above := drops.all(func(d: Projectile) -> bool: return d.global_position.y < 318.0 - 150.0 and absf(d.global_position.x - 500.0) < 130.0)
+	check(above, "drops start above the player")
+	var poisoned := false
+	for i in 180:
+		await get_tree().physics_frame
+		f.player.global_position.x = 500.0
+		if f.player.status_effects.has_effect(&"lizard_venom"):
+			poisoned = true
+			break
+	check(poisoned, "venom rain poisons a player who stands still")
+	await _unload_floor(f)
+
+
+func test_lizard_summons() -> void:
+	var f: BaseFloor = await _load_floor(5, &"hard")
+	var boss: Enemy = await _start_boss_fight(f)
+	f.player.global_position = Vector2(400, 318)
+	boss.health.take_damage(DamageInfo.create(boss.health.value * 0.55, null, DamageInfo.Type.TRUE))
+	await _physics_frames(90)  # roar
+	var brood := _liz_attack(&"summon_brood")
+	boss.state_machine.transition_to(&"attack", {"attack": brood})
+	await _physics_frames(int(0.9 / boss.speed_mult * 60.0) + 3)
+	check(boss.get_summons().size() == 2, "summons 2 hatchlings (%d)" % boss.get_summons().size())
+	var h: Enemy = boss.get_summons()[0]
+	check(near(h.health.max_value, 30.0 * 1.4), "hatchlings get the difficulty")
+	check(not h.is_in_group(&"floor_target"), "hatchlings are not required to clear the floor")
+	boss.summon(brood)
+	check(boss.get_summons().size() == 4, "4 alive")
+	var picks := {}
+	for i in 200:
+		var a := boss.choose_attack()
+		if a:
+			picks[a.id] = true
+	check(not picks.has(&"summon_brood"), "no more summons at the cap")
+	boss.health.take_damage(DamageInfo.create(boss.health.value + 1.0, null, DamageInfo.Type.TRUE))
+	await _physics_frames(3)
+	check(h.health.is_dead and boss.get_summons().is_empty(), "the brood dies with the king")
+	await _physics_frames(5)
+	check(f.phase == BaseFloor.Phase.RESULTS, "killing the king clears floor 5")
+	await _unload_floor(f)
+
+
+func test_lizard_shed_skin() -> void:
+	var f: BaseFloor = await _load_floor(5, &"hell")
+	var boss: Enemy = await _start_boss_fight(f)
+	f.player.global_position = Vector2(400, 318)
+	boss.health.take_damage(DamageInfo.create(300.0, null, DamageInfo.Type.TRUE))
+	var hp0 := boss.health.value
+	boss.state_machine.transition_to(&"attack", {"attack": _liz_attack(&"shed_skin")})
+	await _physics_frames(int(1.5 / boss.speed_mult * 60.0) + 4)
+	check(boss.health.value > hp0, "hell: shed skin heals the king")
+	await _unload_floor(f)

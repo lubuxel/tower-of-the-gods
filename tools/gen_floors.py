@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds floor scenes 1-4 from compact tables (re-run after editing).
+"""Builds floor scenes 1-5 from compact tables (re-run after editing).
 Scenes inherit floors/base/base_floor.tscn; you can also edit them in Godot."""
 import os
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -23,6 +23,7 @@ EXT = {
  "warrior": ('PackedScene', "res://entities/enemies/goblin/goblin_warrior.tscn"),
  "archer": ('PackedScene', "res://entities/enemies/goblin/goblin_archer.tscn"),
  "mage": ('PackedScene', "res://entities/enemies/goblin/goblin_mage.tscn"),
+ "lizard": ('PackedScene', "res://entities/enemies/lizard/lizard_king.tscn"),
 }
 SIDES = {"L": 0, "R": 1, "B": 2}
 PLAT = "Color(0.42, 0.35, 0.56, 1)"
@@ -142,6 +143,15 @@ f4 = scene("Floor004", 1440,
     ]))
 os.makedirs(os.path.join(ROOT, "floors/floor_004"), exist_ok=True)
 open(os.path.join(ROOT, "floors/floor_004/floor_004.tscn"), "w").write(f4)
+# ---------------------------------------------------------------- Floor 5
+# Lizard King arena: wide, with platforms to jump the tail sweep / leave the rain.
+f5 = scene("Floor005", 1360,
+    blocks=[(240, 320, 1120, 40)],
+    plats=[(400, 252, 80), (600, 214, 90), (820, 252, 80), (1040, 214, 90), (1220, 252, 80)],
+    spikes=[], falls=[], movers=[], spawners=[],
+    enemies=[("lizard", 1050, 318)])
+os.makedirs(os.path.join(ROOT, "floors/floor_005"), exist_ok=True)
+open(os.path.join(ROOT, "floors/floor_005/floor_005.tscn"), "w").write(f5)
 open(os.path.join(ROOT, "floors/floor_003/floor_003.tscn"), "w").write(f3)
 open(os.path.join(ROOT, "floors/floor_001/floor_001.tscn"), "w").write(f1)
 open(os.path.join(ROOT, "floors/floor_002/floor_002.tscn"), "w").write(f2)
