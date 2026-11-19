@@ -321,6 +321,18 @@ func _on_died() -> void:
 	EventBus.entity_killed.emit(self, null)
 	state_machine.transition_to(&"dead")
 	_give_gold()
+	_give_exp()
+
+
+## EXP for the kill (summons give theirs too). Levels are announced on EventBus.
+func _give_exp() -> void:
+	var c := GameState.character
+	if c == null or stats == null or stats.exp <= 0:
+		return
+	var gained := c.add_exp(stats.exp)
+	DamageNumber.spawn(get_parent(), global_position + Vector2(10, -get_height() - 30), roundi(stats.exp * (c.get_difficulty().exp_mult if c.get_difficulty() else 1.0)), false, Color("8fd0ff"))
+	if gained > 0:
+		EventBus.level_up.emit(c.level)
 
 
 func _give_gold() -> void:

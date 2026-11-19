@@ -7,6 +7,9 @@ const ATTRIBUTE_IDS: Array[StringName] = [&"str", &"agi", &"int", &"luck"]
 const SPENDABLE: Array[StringName] = [&"str", &"agi", &"int"]
 const SKILL_SLOTS := 4
 const BAG_SIZE := 24
+## Each level: +1 stat point, and these to max HP / stamina.
+const LEVEL_HP := 5.0
+const LEVEL_STAMINA := 3.0
 ## Equipment slot -> item slot type. 2 weapons (swap with Q), 4 accessories.
 const EQUIP_SLOTS := {
 	&"weapon_1": ItemData.Slot.WEAPON, &"weapon_2": ItemData.Slot.WEAPON,
@@ -39,6 +42,9 @@ var consumables: Dictionary = {}
 var opened_chests: Array[String] = []
 ## Merchant stock indices bought on the current floor.
 var shop_bought: Array[int] = []
+var level: int = 1
+## EXP towards the next level.
+var exp: int = 0
 var current_floor: int = 1
 var highest_floor: int = 1
 var gold: int = 0
@@ -146,7 +152,7 @@ func add_buff(b: BuffData) -> void:
 		add_skill(b.grants_skill)
 	if b.grants_weapon and first_time:
 		# A god's gift is never lost to a full bag: second weapon slot, else bag.
-		var it := ItemInstance.create(b.grants_weapon, b.grants_weapon.hero_rarity, current_floor)
+		var it := ItemInstance.create(b.grants_weapon, b.grants_weapon.hero_rarity, level)
 		if not equipment.has(&"weapon_2"):
 			equipment[&"weapon_2"] = it
 		else:
@@ -169,6 +175,39 @@ func set_skill_slot(i: int, id: StringName) -> void:
 		if skill_slots[j] == id:
 			skill_slots[j] = &""
 	skill_slots[i] = id
+
+
+# --- Level -------------------------------------------------------------------
+
+## EXP needed to go from `lv` to `lv + 1`: 50, 81, 114, 149, 186...
+static func exp_to_next(lv: int) -> int:
+	return 50 + 30 * (lv - 1) + (lv - 1) * (lv - 1)
+
+
+## Adds EXP (times the difficulty's exp_mult). Returns levels gained.
+func add_exp(amount: int, apply_difficulty: bool = true) -> int:
+	if amount <= 0:
+		return 0
+	var diff := get_difficulty()
+	if apply_difficulty and diff:
+		amount = maxi(1, roundi(amount * diff.exp_mult))
+	exp += amount
+	var gained := 0
+	while exp >= exp_to_next(level):
+		exp -= exp_to_next(level)
+		level += 1
+		unspent_points += 1
+		gained += 1
+	return gained
+
+
+## Bonus stats from the level (applied by the Player).
+func get_level_modifiers() -> Array[StatModifier]:
+	var out: Array[StatModifier] = []
+	if level > 1:
+		out.append(StatModifier.create(Stat.MAX_HP, LEVEL_HP * (level - 1)))
+		out.append(StatModifier.create(Stat.MAX_STAMINA, LEVEL_STAMINA * (level - 1)))
+	return out
 
 
 # --- Items -------------------------------------------------------------------
@@ -229,6 +268,8 @@ func equip_error(it: ItemInstance, slot: StringName = &"") -> String:
 		return "ITEM_NOT_EQUIPPABLE"
 	if slot != &"" and EQUIP_SLOTS.get(slot, -1) != it.item.slot:
 		return "ITEM_WRONG_SLOT"
+	if it.level > level:
+		return "ITEM_LEVEL_TOO_HIGH"
 	if not it.meets_requirement(self):
 		return "ITEM_REQ_NOT_MET"
 	return ""
@@ -339,6 +380,8 @@ func apply_death() -> void:
 	else:
 		allocated = {&"str": 0, &"agi": 0, &"int": 0, &"luck": 0}
 		unspent_points = 0
+		level = 1
+		exp = 0
 		buffs = {}
 		skill_ids = []
 		skill_slots = [&"", &"", &"", &""]
@@ -355,6 +398,8 @@ func apply_death() -> void:
 func _restore_progress(from: CharacterData) -> void:
 	allocated = from.allocated
 	unspent_points = from.unspent_points
+	level = from.level
+	exp = from.exp
 	buffs = from.buffs
 	skill_ids = from.skill_ids
 	skill_slots = from.skill_slots
@@ -376,6 +421,8 @@ func to_dict() -> Dictionary:
 		"unspent_points": unspent_points,
 		"starting_weapon_ids": _ids_out(starting_weapon_ids),
 		"weapon_ids": _ids_out(weapon_ids),
+		"level": level,
+		"exp": exp,
 		"current_floor": current_floor,
 		"highest_floor": highest_floor,
 		"gold": gold,
@@ -409,6 +456,9 @@ static func from_dict(d: Dictionary) -> CharacterData:
 	c.weapon_ids = _ids_in(d.get("weapon_ids", []))
 	c.starting_weapon_ids = _ids_in(d.get("starting_weapon_ids", d.get("weapon_ids", [])))
 	c.current_floor = int(d.get("current_floor", 1))
+	# Saves from before levels existed: about one level per floor.
+	c.level = int(d.get("level", maxi(1, c.current_floor)))
+	c.exp = int(d.get("exp", 0))
 	c.highest_floor = int(d.get("highest_floor", 1))
 	c.gold = int(d.get("gold", 0))
 	var eq: Dictionary = d.get("equipment", {})

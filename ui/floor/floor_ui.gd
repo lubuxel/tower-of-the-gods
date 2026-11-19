@@ -151,6 +151,10 @@ func show_results(r: Dictionary) -> void:
 		UIKit.label(row[2], 8, UIKit.TEXT_DIM, h)
 	if r.has("gold"):
 		_text(box, tr("RESULT_GOLD") % r.gold, 9, UIKit.ACCENT)
+	if r.has("exp"):
+		_text(box, tr("RESULT_EXP") % r.exp, 9, Color("8fd0ff"))
+	if int(r.get("levels_gained", 0)) > 0:
+		_text(box, tr("LEVEL_UP") % r.level, 11, Color("8fd0ff"))
 	_text(box, "RESULT_PASSED" if r.passed else "RESULT_FAILED", 9, Color("5ccf6a") if r.passed else Color("ff9f40"))
 	_center_button(box, "CC_NEXT", _close)
 	await _closed

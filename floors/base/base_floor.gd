@@ -150,6 +150,13 @@ func _finish() -> void:
 	if c0 and floor_data:
 		result["gold"] = roundi(floor_data.gold_reward * (0.5 + result.total) * player.stats.get_stat(Stat.GOLD_MULT, 1.0))
 		c0.gold += result.gold
+		var lv0 := c0.level
+		var gained := c0.add_exp(roundi(floor_data.exp_reward * (0.5 + result.total)))
+		result["exp"] = roundi(floor_data.exp_reward * (0.5 + result.total) * (c0.get_difficulty().exp_mult if c0.get_difficulty() else 1.0))
+		result["level"] = c0.level
+		result["levels_gained"] = c0.level - lv0
+		if gained > 0:
+			EventBus.level_up.emit(c0.level)
 	EventBus.floor_completed.emit(get_floor_number(), result.total)
 	await get_tree().create_timer(0.6).timeout
 	await ui.show_results(result)

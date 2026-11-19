@@ -47,7 +47,7 @@ family("goblin")
 # kind: 0 warrior, 1 archer, 2 mage
 GOBLINS = {
  "warrior": dict(kind=0, keep=0.0,
-    stats=dict(max_hp=70.0, armor=10.0, damage=10.0, move_speed=95.0, aggro_range=1200.0, gold=6),
+    stats=dict(max_hp=70.0, armor=10.0, damage=10.0, move_speed=95.0, aggro_range=1200.0, gold=6, exp=8),
     attacks=[
       attack("gob_slash", weight=3.0, cooldown=1.1, max_range=34.0, windup=0.42, active=0.12, recovery=0.4,
              knockback=160.0, hitbox_size=(30, 22), hitbox_offset=(16, -12)),
@@ -57,7 +57,7 @@ GOBLINS = {
              damage_mult=0.8, knockback=120.0, hitbox_size=(30, 22), hitbox_offset=(16, -12)),
     ]),
  "archer": dict(kind=1, keep=130.0,
-    stats=dict(max_hp=45.0, armor=0.0, damage=8.0, move_speed=85.0, aggro_range=1200.0, gold=7),
+    stats=dict(max_hp=45.0, armor=0.0, damage=8.0, move_speed=85.0, aggro_range=1200.0, gold=7, exp=8),
     attacks=[
       attack("gob_shot", scene=ARROW, weight=3.0, cooldown=1.9, min_range=60.0, max_range=460.0, windup=0.7, active=0.1, recovery=0.45,
              hitbox_size=(0, 0), spawn_speed=260.0, spawn_offset=(10.0, -14.0), spawn_aimed=True, spawn_pierce=1),
@@ -68,7 +68,7 @@ GOBLINS = {
              damage_mult=0.8, knockback=200.0, hitbox_size=(24, 18), hitbox_offset=(14, -12)),
     ]),
  "mage": dict(kind=2, keep=170.0,
-    stats=dict(max_hp=40.0, armor=0.0, damage=12.0, move_speed=75.0, aggro_range=1200.0, gold=9),
+    stats=dict(max_hp=40.0, armor=0.0, damage=12.0, move_speed=75.0, aggro_range=1200.0, gold=9, exp=10),
     attacks=[
       attack("gob_arcane_bolt", scene=BOLT, weight=3.0, cooldown=2.4, min_range=40.0, max_range=480.0, windup=0.85, active=0.1, recovery=0.5,
              can_be_parried=False, damage_type=1, hitbox_size=(0, 0), spawn_speed=170.0, spawn_offset=(10.0, -16.0), spawn_aimed=True, spawn_pierce=1),
@@ -198,7 +198,7 @@ ACID = "res://entities/projectiles/acid_glob.tscn"
 WAVE = "res://entities/projectiles/shockwave.tscn"
 HATCHLING = "res://entities/enemies/lizard/lizard_hatchling.tscn"
 
-stats("hatchling", prefix="lizard_", max_hp=30.0, armor=0.0, damage=7.0, move_speed=140.0, aggro_range=1200.0, gold=2)
+stats("hatchling", prefix="lizard_", max_hp=30.0, armor=0.0, damage=7.0, move_speed=140.0, aggro_range=1200.0, gold=2, exp=3)
 write_scene("entities/enemies/lizard/lizard_hatchling.tscn", "LizardHatchling", "ENEMY_LIZARD_HATCHLING", "hatchling", [
     attack("hatch_bite", weight=3.0, cooldown=1.0, max_range=26.0, windup=0.35, active=0.1, recovery=0.4,
            knockback=120.0, hitbox_size=(20, 14), hitbox_offset=(12, -7)),
@@ -211,7 +211,7 @@ write_scene("entities/enemies/lizard/lizard_hatchling.tscn", "LizardHatchling", 
 #  Normal+: leap crush; when enraged: venom rain
 #  Hard+: acid volley; when enraged: summons hatchlings
 #  Hell: venom storm (rain in both phases), shed skin (self heal)
-stats("king", prefix="lizard_", max_hp=900.0, armor=25.0, damage=19.0, move_speed=105.0, aggro_range=1200.0, gold=120,
+stats("king", prefix="lizard_", max_hp=900.0, armor=25.0, damage=19.0, move_speed=105.0, aggro_range=1200.0, gold=120, exp=150,
       rage_threshold=0.5, rage_speed_mult=1.2, rage_cooldown_mult=0.7)
 write_scene("entities/enemies/lizard/lizard_king.tscn", "LizardKing", "ENEMY_LIZARD_KING", "king", [
     attack("claw_swipe", weight=3.0, cooldown=1.0, max_range=50.0, windup=0.42, active=0.12, recovery=0.35,

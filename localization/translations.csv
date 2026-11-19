@@ -397,3 +397,9 @@ SET_MASTER,Volume,Âm lượng
 SET_MUSIC,Music,Nhạc nền
 SET_SFX,Sound effects,Hiệu ứng
 SET_SHAKE,Screen shake,Rung màn hình
+HUD_LEVEL,Lv %d,Cấp %d
+CP_LEVEL,Level %d · EXP %d/%d,Cấp %d · EXP %d/%d
+LEVEL_UP,Level up! Level %d (+1 point),Lên cấp %d! (+1 điểm)
+RESULT_EXP,EXP: +%d,EXP: +%d
+ITEM_REQUIRES_LEVEL,Requires level %d,Cần cấp %d
+ITEM_LEVEL_TOO_HIGH,Your level is too low,Cấp nhân vật chưa đủ

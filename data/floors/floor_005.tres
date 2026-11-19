@@ -22,4 +22,5 @@ description_key = "FLOOR_5_DESC"
 scene_path = "res://floors/floor_005/floor_005.tscn"
 rating_rules = SubResource("rules")
 gold_reward = 80
+exp_reward = 120
 buff_pool = Array[ExtResource("3")]([])

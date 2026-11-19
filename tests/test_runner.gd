@@ -814,11 +814,12 @@ func test_floor1_arrows() -> void:
 	f.player.global_position = Vector2(232, 318)
 	await _physics_frames(3)
 	check(f.phase == BaseFloor.Phase.CHALLENGE, "challenge started")
-	f.player.global_position = Vector2(600, 318)
+	f.player.global_position = Vector2(1750, 318)  # open ground on the left: arrows reach the player
 	f.player.health.armor = 0.0
 	var hp0 := f.player.health.value
 	for i in 10 * 60:  # up to 10 s (shot timing is random)
 		await get_tree().physics_frame
+		f.player.global_position.x = 1750.0
 		if f.player.health.value < hp0:
 			break
 	check(f.player.health.value < hp0, "arrows hit a player who stands still")
@@ -1300,7 +1301,10 @@ func test_item_instance() -> void:
 	var hammer := _inst(&"hammer", 0, 20)
 	check(hammer.get_requirement() == {"attr": &"str", "value": 15}, "hammer lv20 needs STR 15")
 	var c := _test_character()
+	check(c.equip_error(hammer) == "ITEM_LEVEL_TOO_HIGH", "level 1 can't equip a Lv20 item")
+	c.level = 20
 	check(not hammer.meets_requirement(c) and c.equip_error(hammer) == "ITEM_REQ_NOT_MET", "STR 5 can't equip it")
+	c.level = 1
 	check(_inst(&"hammer", 0, 1).get_requirement().is_empty(), "lv1: no requirement")
 	var rare := _inst(&"hammer", 2, 1)
 	check(near(rare.get_weapon().damage_mult, 1.8 * 1.35), "rare weapon: x1.35 damage")
@@ -1467,6 +1471,7 @@ func _death_setup(diff: StringName) -> CharacterData:
 	c.current_floor = 34
 	var sword := _inst(&"longsword", 3, 30)
 	c.add_item(sword)
+	c.level = 30
 	c.base_attributes[&"str"] = 30
 	c.equip(sword)
 	c.base_attributes[&"str"] = 5
@@ -1546,3 +1551,59 @@ func test_projectiles_stop_at_walls() -> void:
 	await _physics_frames(40)
 	check(near(hp.value, hp0), "no damage through the wall")
 	world.queue_free()
+
+
+# --- Character level ------------------------------------------------------------
+
+func test_level_curve() -> void:
+	check(CharacterData.exp_to_next(1) == 50 and CharacterData.exp_to_next(2) == 81 and CharacterData.exp_to_next(5) == 186, "EXP curve 50, 81 ... 186")
+	var c := _test_character()
+	check(c.level == 1 and c.exp == 0, "new character: level 1")
+	check(c.add_exp(49) == 0 and c.level == 1 and c.exp == 49, "49 EXP: still level 1")
+	check(c.add_exp(1) == 1 and c.level == 2 and c.exp == 0 and c.unspent_points == 1, "50 EXP: level 2, +1 point")
+	check(c.add_exp(81 + 114) == 2 and c.level == 4 and c.unspent_points == 3, "several levels at once")
+	var h := _test_character(&"hell")
+	h.add_exp(100)
+	check(h.level == 2 and h.exp == 80, "hell: x1.3 EXP")
+	var mods := c.get_level_modifiers()
+	check(mods.size() == 2 and near(mods[0].value, 15.0) and near(mods[1].value, 9.0), "level 4: +15 HP, +9 stamina")
+	var l := CharacterData.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(l.level == 4 and l.exp == c.exp, "level saved")
+	var old := c.to_dict()
+	old.erase("level")
+	old.erase("exp")
+	old["current_floor"] = 5
+	check(CharacterData.from_dict(old).level == 5, "old saves: level = floor")
+
+
+func test_level_in_game() -> void:
+	var f: BaseFloor = await _load_floor(3)
+	var c := GameState.character
+	var p := f.player
+	var hp_max0 := p.health.max_value
+	var levels := []
+	var on_level := func(lv: int) -> void: levels.append(lv)
+	EventBus.level_up.connect(on_level)
+	p.health.take_damage(DamageInfo.create(30.0, null, DamageInfo.Type.TRUE))
+	p.global_position = Vector2(232, 318)
+	await _physics_frames(3)
+	var ogre: Enemy = f.get_node("Enemies/Ogre0")
+	ogre.health.take_damage(DamageInfo.create(99999.0, null, DamageInfo.Type.TRUE))
+	await _physics_frames(3)
+	# Ogre (60 EXP) -> level 2; the floor clear EXP lands in the same frame.
+	check(c.level >= 2 and levels.has(2), "ogre kill -> level 2 (now %d)" % c.level)
+	check(near(p.health.max_value, hp_max0 + 5.0 * (c.level - 1)) and near(p.health.value, p.health.max_value), "level up: +5 max HP per level and full heal")
+	await _physics_frames(5)
+	check(f.phase == BaseFloor.Phase.RESULTS, "floor cleared")
+	check(c.exp > 10 or c.level > 2, "floor clear gives EXP too")
+	EventBus.level_up.disconnect(on_level)
+	await _unload_floor(f)
+	# Gear level requirement and death reset
+	var d := _test_character()
+	var cap := _inst(&"iron_helm", 1, 3)
+	d.add_item(cap)
+	check(not d.equip(cap) and d.equip_error(cap) == "ITEM_LEVEL_TOO_HIGH", "Lv3 helmet needs level 3")
+	d.add_exp(50 + 81)
+	check(d.level == 3 and d.equip(cap), "level 3: can wear it")
+	d.apply_death()
+	check(d.level == 1 and d.exp == 0, "death without a Save Point: back to level 1")

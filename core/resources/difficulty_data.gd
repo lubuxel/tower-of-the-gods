@@ -19,6 +19,8 @@ enum ItemLoss { NONE, BAG, BAG_AND_EQUIPPED }
 @export var boss_skill_tier: int = 1
 
 @export_group("Rewards")
+## EXP from enemies and floor clears.
+@export var exp_mult: float = 1.0
 @export var rare_reward_mult: float = 1.0
 
 @export_group("Death penalty (Save Point)")

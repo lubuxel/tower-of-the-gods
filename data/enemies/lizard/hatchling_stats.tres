@@ -12,3 +12,4 @@ damage = 7.0
 move_speed = 140.0
 aggro_range = 1200.0
 gold = 2
+exp = 3

@@ -119,6 +119,7 @@ func _ready() -> void:
 	health.died.connect(_on_died)
 	hitbox.damage_provider = _build_attack_damage
 	_apply_weapon()
+	EventBus.level_up.connect(_on_level_up)
 	EventBus.player_spawned.emit(self)
 
 
@@ -206,6 +207,7 @@ func setup_from_character(c: CharacterData) -> void:
 		if CharacterData.EQUIP_SLOTS[slot] != ItemData.Slot.WEAPON:
 			gear_mods.append_array((c.equipment[slot] as ItemInstance).get_modifiers())
 	stats.set_modifiers(&"equipment", gear_mods)
+	stats.set_modifiers(&"level", c.get_level_modifiers())
 	var list: Array[WeaponData] = []
 	var items: Array[ItemInstance] = []
 	for it in c.get_equipped_weapons():
@@ -220,6 +222,21 @@ func setup_from_character(c: CharacterData) -> void:
 			weapon_index = _first_usable_weapon()
 		if is_node_ready():
 			_apply_weapon()
+
+
+# --- Level -----------------------------------------------------------------
+
+func _on_level_up(lv: int) -> void:
+	var c := GameState.character
+	if c == null or health.is_dead:
+		return
+	setup_from_character(c)
+	health.refill()
+	stamina.refill()
+	mana.refill()
+	AudioManager.play_sfx(&"buff")
+	HitSpark.spawn(get_parent(), global_position + Vector2(0, -14), true)
+	notice.emit(tr("LEVEL_UP") % lv)
 
 
 # --- Feel ------------------------------------------------------------------

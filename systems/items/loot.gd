@@ -47,7 +47,8 @@ static func roll_item(c: CharacterData, floor_number: int, rng: RandomNumberGene
 	var luck := c.get_attribute(&"luck") if c else 0
 	var diff := c.get_difficulty() if c else null
 	var order := roll_rarity(luck, rng, diff.rare_reward_mult if diff else 1.0, min_order, max_order)
-	var level := maxi(1, floor_number + rng.randi_range(-1, 1))
+	# Never above the floor number (gear needs character level >= item level).
+	var level := maxi(1, floor_number + rng.randi_range(-1, 0))
 	return make(template, order, level, rng)
 
 

@@ -56,7 +56,7 @@ func _build_slot(i: int) -> Button:
 		UIKit.label(c.name, 12, UIKit.TEXT, info)
 		var diff := c.get_difficulty()
 		var attr := DataRegistry.attribute(c.primary)
-		var line := "%s · %s · %s" % [
+		var line := "Lv%d · %s · %s · %s" % [c.level,
 			tr(diff.display_name_key) if diff else "?",
 			tr(attr.name_key) if attr else "?",
 			(tr("SLOT_FLOOR") % c.current_floor) if c.is_complete() else tr("SLOT_INCOMPLETE"),

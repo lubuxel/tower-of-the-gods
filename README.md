@@ -56,6 +56,9 @@ LineEdit bật bộ gõ hệ điều hành (ibus/Unikey), và trên Linux sau đ
   Anh Hùng (`data/hero_weapons/`, điều kiện dùng = `HeroCondition`). File đồ là *mẫu*; đồ người chơi sở hữu
   là `ItemInstance` (mẫu + độ hiếm + level + dòng ngẫu nhiên). `systems/items/loot.gd` bốc đồ (LUCK + độ khó
   tăng đồ hiếm), `shop.gd` là thương nhân, `entities/interactables/chest/` là rương.
+- **Cấp nhân vật**: EXP từ quái (`EnemyStats.exp`) và qua tầng (`FloorData.exp_reward` × điểm đánh giá),
+  nhân `DifficultyData.exp_mult`. EXP cần: `CharacterData.exp_to_next()` (50, 81, 114, 149...). Mỗi cấp:
+  +1 điểm, +5 máu, +3 thể lực, hồi đầy. Đồ cần cấp nhân vật ≥ level đồ.
 - **Âm thanh**: `tools/gen_audio.py` tự tổng hợp 25 hiệu ứng (`audio/sfx/`) và 4 bản nhạc 8-bit (`audio/music/`,
   menu / lửa trại / đánh thường / boss), không dùng file tải về. `autoload/audio_manager.gd` phát âm thanh, phần lớn
   qua tín hiệu EventBus; âm lượng Nhạc / Hiệu ứng chỉnh ở Cài đặt và menu tạm dừng.

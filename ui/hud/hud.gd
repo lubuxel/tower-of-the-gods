@@ -10,6 +10,7 @@ var _player: Player
 var _hp_bar: ProgressBar
 var _st_bar: ProgressBar
 var _mp_bar: ProgressBar
+var _xp_bar: ProgressBar
 var _weapon_label: Label
 var _state_label: Label
 var _prompt: Label
@@ -62,7 +63,13 @@ func _process(_delta: float) -> void:
 		_objective_label.text = text
 	var c := GameState.character
 	_gold_label.visible = c != null
+	_xp_bar.get_parent().visible = c != null
 	if c:
+		var need := CharacterData.exp_to_next(c.level)
+		_xp_bar.max_value = need
+		_xp_bar.value = c.exp
+		(_xp_bar.get_parent().get_child(0) as Label).text = tr("HUD_LEVEL") % c.level
+		_xp_bar.get_node("Text").text = "%d / %d EXP" % [c.exp, need]
 		var potions := ""
 		for p: ConsumableData in DataRegistry.consumables():
 			potions += "   %s %d [%s]" % [tr(p.display_name_key + "_SHORT"), c.consumable_count(p.id), InputManager.key_label(p.action)]
@@ -126,6 +133,8 @@ func _build() -> void:
 	_hp_bar = _make_bar(box, "STAT_HP", Color("e04848"))
 	_st_bar = _make_bar(box, "STAT_STAMINA", Color("5ccf6a"))
 	_mp_bar = _make_bar(box, "STAT_MANA", Color("4a8cff"))
+	_xp_bar = _make_bar(box, "", Color("8fd0ff"))
+	_xp_bar.custom_minimum_size.y = 5
 	_weapon_label = _make_label(box, 9, Color("ffd36b"))
 	_state_label = _make_label(box, 8, Color(1, 1, 1, 0.5))
 	_state_label.visible = show_debug_state

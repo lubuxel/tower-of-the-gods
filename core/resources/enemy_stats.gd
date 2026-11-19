@@ -13,6 +13,8 @@ extends Resource
 @export var aggro_range: float = 400.0
 ## Gold given to the player on kill.
 @export var gold: int = 5
+## EXP given to the player on kill.
+@export var exp: int = 5
 ## Below this HP ratio the enemy enrages (0 = never).
 @export_range(0.0, 1.0) var rage_threshold: float = 0.0
 ## Speed multiplier while enraged (move + attack).

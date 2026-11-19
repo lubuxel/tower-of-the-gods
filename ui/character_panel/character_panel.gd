@@ -98,6 +98,7 @@ func _build_stats(player: Player, c: CharacterData) -> void:
 	if c:
 		var diff := c.get_difficulty()
 		UIKit.label("%s · %s %s" % [tr(diff.display_name_key), tr("CP_FLOOR"), c.current_floor], 8, UIKit.TEXT_DIM, box)
+		UIKit.label(tr("CP_LEVEL") % [c.level, c.exp, CharacterData.exp_to_next(c.level)], 8, Color("8fd0ff"), box)
 		UIKit.label(tr("HUD_GOLD") % c.gold, 8, UIKit.ACCENT, box)
 	if player == null:
 		return

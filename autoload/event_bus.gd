@@ -26,6 +26,8 @@ signal floor_failed(floor_number: int)
 signal buff_offered(buffs: Array)
 signal buff_chosen(buff: Resource)
 signal stat_point_gained(amount: int)
+## The character reached a new level (after EXP from a kill / floor clear).
+signal level_up(level: int)
 signal item_looted(item: Resource)
 
 @warning_ignore_restore("unused_signal")

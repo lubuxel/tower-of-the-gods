@@ -49,6 +49,8 @@ func _demo_character() -> void:
 	c.weapon_ids = [&"longsword"]
 	c.unspent_points = 3
 	c.gold = 120
+	c.level = 4
+	c.exp = 87
 	c.add_buff(DataRegistry.buff(&"earth_quake_gift"))
 	c.add_buff(DataRegistry.buff(&"war_judgment_gift"))
 	c.add_buff(DataRegistry.buff(&"blood_pact"))

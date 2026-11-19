@@ -17,3 +17,4 @@ boss_skill_tier = 2
 rare_reward_mult = 1.0
 death_gold_loss = 0.3
 death_item_loss = 0
+exp_mult = 1.0

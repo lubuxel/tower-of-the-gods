@@ -85,9 +85,14 @@ func get_requirement() -> Dictionary:
 	return {"attr": (item as WeaponData).affinity, "value": need}
 
 
+## Character level >= item level, and the weapon's attribute requirement.
 func meets_requirement(c: CharacterData) -> bool:
+	if c == null:
+		return true
+	if level > c.level:
+		return false
 	var req := get_requirement()
-	return req.is_empty() or c == null or c.get_attribute(req.attr, false) >= int(req.value)
+	return req.is_empty() or c.get_attribute(req.attr, false) >= int(req.value)
 
 
 ## A copy of the weapon template with damage scaled by rarity and level.
@@ -124,11 +129,15 @@ func describe(c: CharacterData = null) -> PackedStringArray:
 	for k in attrs:
 		var a := DataRegistry.attribute(k)
 		lines.append("+%d %s" % [attrs[k], TranslationServer.translate(a.name_key) if a else String(k)])
+	if level > 1:
+		var low := c != null and c.level < level
+		lines.append(("✗ " if low else "") + TranslationServer.translate("ITEM_REQUIRES_LEVEL") % level)
 	var req := get_requirement()
 	if not req.is_empty():
 		var a := DataRegistry.attribute(req.attr)
 		var text := TranslationServer.translate("ITEM_REQUIRES") % [TranslationServer.translate(a.name_key) if a else String(req.attr), req.value]
-		lines.append(("✗ " if not meets_requirement(c) else "") + text)
+		var low_attr := c != null and c.get_attribute(req.attr, false) < int(req.value)
+		lines.append(("✗ " if low_attr else "") + text)
 	if is_hero():
 		for cond in (item as WeaponData).hero_conditions:
 			lines.append(TranslationServer.translate("ITEM_HERO_ONLY") % cond.describe())

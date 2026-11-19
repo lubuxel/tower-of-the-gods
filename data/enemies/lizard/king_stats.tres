@@ -12,6 +12,7 @@ damage = 19.0
 move_speed = 105.0
 aggro_range = 1200.0
 gold = 120
+exp = 150
 rage_threshold = 0.5
 rage_speed_mult = 1.2
 rage_cooldown_mult = 0.7

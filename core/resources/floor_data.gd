@@ -15,6 +15,8 @@ extends Resource
 @export var is_save_point: bool = false
 ## Gold for clearing the floor (x0.5 at 0% rating .. x1.5 at 100%).
 @export var gold_reward: int = 20
+## EXP for clearing the floor (x0.5 at 0% rating .. x1.5 at 100%).
+@export var exp_reward: int = 40
 
 
 func get_rules() -> RatingRules:
