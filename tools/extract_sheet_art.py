@@ -699,9 +699,9 @@ def run_bosses():
     # --- Ogre: 5 rows x 12 frames (rows: bottom = ground line)
     ogre_rows = [(14, 73), (75, 128), (130, 178), (180, 239), (241, 301)]
     o = frames_from_slots(img, ogre_rows, 45, 85.5, 12, light_bg, 1.0, body_fn=ogre_body)
+    ogre_v2 = os.path.exists(os.path.join(ROOT, "art/source/ogre_skills_v2.webp"))
     cell = (128, 72)
-    clear_folder("ogre")
-    ogre = {  # row: (attack id, windup frames, active frames, recovery frames)
+    ogre = {} if ogre_v2 else {  # row: (attack id, windup frames, active frames, recovery frames)
         0: ("club_swing", range(1, 4), range(4, 7), range(7, 12)),
         1: ("ground_slam", range(1, 5), range(5, 7), range(7, 12)),
         2: ("charge", range(0, 3), range(3, 9), range(9, 12)),
@@ -713,9 +713,11 @@ def run_bosses():
         save_strip([fr[i] for i in w], "ogre", aid + "_windup", cell)
         save_strip([fr[i] for i in act], "ogre", aid, cell)
         save_strip([fr[i] for i in rec], "ogre", aid + "_recovery", cell)
-    save_strip([o[0][0], o[0][10], o[0][11], o[0][10]], "ogre", "idle", cell)
-    save_strip([o[2][i] for i in range(3, 9)], "ogre", "walk", cell)
-    save_strip([o[0][1]], "ogre", "hurt", cell)
+    if not ogre_v2:
+        clear_folder("ogre")
+        save_strip([o[0][0], o[0][10], o[0][11], o[0][10]], "ogre", "idle", cell)
+        save_strip([o[2][i] for i in range(3, 9)], "ogre", "walk", cell)
+        save_strip([o[0][1]], "ogre", "hurt", cell)
     # --- Lizard King: 11 rows x 10 frames
     liz_ground = [358, 394, 425, 457, 494, 532, 570, 603, 640, 685, 735]
     liz_rows = []
@@ -802,9 +804,140 @@ def run_death_reaper():
     print("death_reaper:", len(frames), "frames", cw, "x", ch)
 
 
+# ------------------------------------------------------------------ Ogre v2 (artist's per-skill sheet)
+OGRE2_ROWS = [  # (top, ground, label band) per skill row
+    (38, 101, (110, 120)), (186, 250, (257, 266)), (334, 380, (386, 395)),
+    (450, 514, (521, 530)), (596, 645, (653, 663)),
+]
+
+
+def ogre2_bg(a):
+    mx = a.max(axis=2); sat = mx - a.min(axis=2)
+    return (mx < 80) & (sat < 48) & (a[..., 2] >= a[..., 1] - 4)
+
+
+def ogre2_body(rgb):
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    return (g > b + 45) & (r - g < 22) & (g > 70)
+
+
+def label_centers(img, band, x0=20, x1=1100):
+    a = img[band[0]:band[1], x0:x1]
+    mx = a.max(axis=2); sat = mx - a.min(axis=2)
+    cols = ((mx > 170) & (sat < 60)).sum(axis=0)
+    xs = [x for x in range(len(cols)) if cols[x] > 0]
+    groups, cur = [], [xs[0]]
+    for x in xs[1:]:
+        if x - cur[-1] > 8:
+            groups.append(cur); cur = [x]
+        else:
+            cur.append(x)
+    groups.append(cur)
+    return [x0 + (g[0] + g[-1]) / 2 for g in groups]
+
+
+def ogre2_frames(img, top, ground, band, W=160):
+    """Frames of one row: runs of non-empty columns, a run holding several
+    frame numbers is split at its emptiest columns. Each frame is anchored on
+    the ogre's body; frames with only dust / fire keep the last body."""
+    x0, x1 = 25, 1100
+    a = img[top:ground, x0:x1]
+    rgba = mask_cut(a, ogre2_bg(a))
+    # drop the box's header leftovers: thin lines and small bits along the top
+    for ys, xs in components(rgba[..., 3] > 0):
+        hgt, wid = ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
+        if (hgt <= 4 and wid >= 8) or (ys.max() < 14 and len(ys) < 400) or (ys.max() < 18 and xs.max() < 30):
+            rgba[ys, xs, 3] = 0
+    occ = (rgba[..., 3] > 0).sum(axis=0) > 1
+    runs, s = [], None
+    for x, o in enumerate(occ):
+        if o and s is None:
+            s = x
+        if not o and s is not None:
+            runs.append((s, x)); s = None
+    if s is not None:
+        runs.append((s, len(occ)))
+    labels = [c - x0 for c in label_centers(img, band)]
+    cuts = []
+    for s, e in runs:
+        k = sum(1 for c in labels if s - 4 <= c < e + 4)
+        if e - s < 4 or k == 0:
+            continue
+        if k == 1:
+            cuts.append((s, e)); continue
+        col = (rgba[:, s:e, 3] > 0).sum(axis=0).astype(float)
+        bounds = [s]
+        for i in range(1, k):
+            target = (e - s) * i / k
+            lo, hi = int(target - (e - s) / k * 0.35), int(target + (e - s) / k * 0.35)
+            j = lo + int(np.argmin(col[lo:hi])) if hi > lo else int(target)
+            bounds.append(s + j)
+        bounds.append(e)
+        cuts += [(bounds[i], bounds[i + 1]) for i in range(k)]
+    out, last_body = [], None
+    h = ground - top
+    for s, e in cuts:
+        crop = rgba[:, s:e].copy()
+        body = ogre2_body(crop[..., :3].astype(int)) & (crop[..., 3] > 0)
+        canvas = np.zeros((h, W, 4), np.uint8)
+        if body.sum() >= 150:
+            # whole figure = the biggest piece; anchor its body centre
+            ax = int(np.nonzero(body)[1].mean())
+            pieces = components(crop[..., 3] > 0)
+            big = max(pieces, key=lambda c: len(c[0]))
+            fig = np.zeros_like(crop)
+            fig[big[0], big[1]] = crop[big[0], big[1]]
+            last_body = (fig, ax)
+        else:
+            ax = (e - s) // 2
+            if last_body is not None:  # effect only: keep the ogre on screen
+                fig, fax = last_body
+                off = W // 2 - fax
+                ys, xs = np.nonzero(fig[..., 3])
+                ok = (xs + off >= 0) & (xs + off < W)
+                canvas[ys[ok], xs[ok] + off] = fig[ys[ok], xs[ok]]
+        off = W // 2 - ax
+        ys, xs = np.nonzero(crop[..., 3])
+        ok = (xs + off >= 0) & (xs + off < W)
+        canvas[ys[ok], xs[ok] + off] = crop[ys[ok], xs[ok]]
+        out.append(outline(pad(canvas))[1:-1, 1:-1])
+    return out
+
+
+def run_ogre_v2():
+    src = os.path.join(ROOT, "art/source/ogre_skills_v2.webp")
+    if not os.path.exists(src):
+        return False
+    img = load_rgb("ogre_skills_v2.webp")
+    rows = [ogre2_frames(img, t, g, band) for t, g, band in OGRE2_ROWS]
+    cell = (160, 72)
+    clear_folder("ogre")
+    # fraction of each row: windup | active | recovery (from the sheet's labels)
+    split = {
+        "club_swing": (0, 10 / 20, 14 / 20),
+        "ground_slam": (1, 8 / 24, 12 / 24),
+        "charge": (2, 6 / 26, 22 / 26),
+        "leap_slam": (3, 6 / 28, 21 / 28),
+        "rage_slam": (4, 9 / 20, 12 / 20),
+    }
+    for aid, (r, f1, f2) in split.items():
+        fr = rows[r]
+        n = len(fr)
+        i1, i2 = round(n * f1), round(n * f2)
+        save_strip(fr[:i1], "ogre", aid + "_windup", cell)
+        save_strip(fr[i1:i2], "ogre", aid, cell)
+        save_strip(fr[i2:], "ogre", aid + "_recovery", cell)
+        print("ogre", aid, n, "frames:", i1, i2 - i1, n - i2)
+    save_strip([rows[0][0], rows[0][1], rows[0][2], rows[0][1]], "ogre", "idle", cell)
+    save_strip(rows[2][6:14], "ogre", "walk", cell)
+    save_strip([rows[1][0]], "ogre", "hurt", cell)
+    return True
+
+
 run()
 run_skills()
 run_anim_skills()
 run_bosses()
+run_ogre_v2()
 run_hero_attack()
 run_death_reaper()
