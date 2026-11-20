@@ -159,7 +159,7 @@ CAMPFIRE_RESTED,"HP, mana and stamina fully restored.","Đã hồi đầy máu, 
 CAMPFIRE_SAVED,Game saved.,Đã lưu game.
 CAMPFIRE_POINTS,Unspent points: %d,Điểm chưa dùng: %d
 CAMPFIRE_STATS_HINT,"Training milestones (10, 20, 35, 50 points) unlock a skill choice.","Mốc rèn luyện (10, 20, 35, 50 điểm) mở khóa lựa chọn skill."
-CAMPFIRE_SKILLS_HINT,Assign skills to U / I / O. Ultimates go on P.,Gán skill vào U / I / O. Tuyệt chiêu gán vào P.
+CAMPFIRE_SKILLS_HINT,"Pick a skill, then a slot (U / I / O; ultimates go on P).","Chọn kỹ năng, rồi chọn ô (U / I / O; tuyệt chiêu vào ô P)."
 CAMPFIRE_BUFFS,Blessings,Phước lành
 DEATH_TITLE,You died,Bạn đã chết
 DEATH_CONTINUE,Continue,Tiếp tục
@@ -439,6 +439,31 @@ HUD_K_USE,Use,Dùng
 HUD_K_POTIONS,Potions,Bình
 HUD_K_BAG,Bag,Túi đồ
 HUD_K_MENU,Menu,Menu
-SHOP_HINT,Select an item to see it. Click to buy / sell.,Chọn một món để xem. Nhấn để mua / bán.
+SHOP_HINT,"Pick an item, then press Buy / Sell.","Chọn một món, rồi bấm Mua / Bán."
 SHOP_BUY_FOR,Buy for %d gold,Mua với giá %d vàng
 SHOP_SELL_FOR,Sell for %d gold,Bán được %d vàng
+ST_PENDING,Points left: %d,Điểm còn lại: %d
+ST_PER_POINT,Per point: %s,Mỗi điểm: %s
+ST_LUCK_ONLY,Only raised by rewards,Chỉ tăng nhờ phần thưởng
+ST_PREVIEW,Will gain: %s,Sẽ nhận: %s
+ST_PREVIEW_NONE,"Use + / − to plan your points, then Confirm.","Dùng + / − để phân điểm, rồi bấm Xác nhận."
+ST_RESET,Reset,Đặt lại
+ST_CONFIRM,Confirm,Xác nhận
+ST_CONFIRMED,Points added.,Đã cộng điểm.
+SB_PICKED,"%s selected — now pick a slot.","Đã chọn %s — giờ chọn một ô."
+SB_SLOT_PICKED,"Slot [%s] selected — now pick a skill.","Đã chọn ô [%s] — giờ chọn kỹ năng."
+SB_WRONG_SLOT,That skill does not fit this slot.,Kỹ năng này không hợp với ô đó.
+SB_ASSIGNED,%s → [%s],%s → [%s]
+SB_CLEAR,Clear slot,Gỡ khỏi ô
+SB_ULT,Ultimate,Tuyệt chiêu
+SHOP_STOCK,Wares,Hàng bán
+SHOP_POTIONS,Potions,Thuốc
+SHOP_BAG,Your bag %d/%d,Túi của bạn %d/%d
+SHOP_DO_BUY,Buy · %d,Mua · %d
+SHOP_DO_SELL,Sell · %d,Bán · %d
+SHOP_PICK,Pick an item,Chọn món đồ
+SHOP_EQUIPPED_NOW,Now wearing: %s,Đang dùng: %s
+SHOP_OWNED,Owned: %d,Đang có: %d
+INV_BAG_TITLE,Bag %d/%d,Túi đồ %d/%d
+INV_POTIONS,Potions,Thuốc
+SK_BLESSINGS,Blessings (%d),Phước lành (%d)

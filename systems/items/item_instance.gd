@@ -162,7 +162,7 @@ static func describe_modifier(m: StatModifier) -> String:
 		return "%+d%% %s" % [roundi(m.value * 100.0), name]
 	if absf(m.value - roundf(m.value)) < 0.001:
 		return "%+d %s" % [roundi(m.value), name]
-	return "%+.1f %s" % [m.value, name]
+	return ("%+.2f %s" if absf(m.value) < 0.1 else "%+.1f %s") % [m.value, name]
 
 
 func to_dict() -> Dictionary:

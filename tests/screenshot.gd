@@ -64,7 +64,7 @@ func _demo_character() -> void:
 
 func _demo_floor(f: BaseFloor, demo: String) -> void:
 	match demo:
-		"inventory", "shop", "chest", "skills":
+		"inventory", "shop", "chest", "skills", "camp_skills":
 			var c := GameState.character
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 11
@@ -88,6 +88,10 @@ func _demo_floor(f: BaseFloor, demo: String) -> void:
 				var cp = f.get_node("CharacterPanel")
 				cp.toggle()
 				cp._set_page(1)
+			elif demo == "camp_skills":
+				f.open_campfire()
+				await get_tree().process_frame
+				f.ui._campfire_page(f.player, "skills")
 			elif demo == "inventory":
 				f.get_node("CharacterPanel").toggle()
 				await get_tree().process_frame
@@ -109,6 +113,15 @@ func _demo_floor(f: BaseFloor, demo: String) -> void:
 			f.open_campfire()
 			await get_tree().process_frame
 			f.ui._campfire_page(f.player, "stats")
+		"stats_plan":
+			f.open_campfire()
+			await get_tree().process_frame
+			f.ui._campfire_page(f.player, "stats")
+			await get_tree().process_frame
+			var plus: Array = f.ui.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "+")
+			plus[0].pressed.emit()
+			plus[0].pressed.emit()
+			plus[1].pressed.emit()
 		"skills":
 			f.open_campfire()
 			await get_tree().process_frame

@@ -383,7 +383,7 @@ func open_campfire(player: Player) -> void:
 	await _closed
 
 
-func _campfire_page(player: Player, page: String) -> void:
+func _campfire_page(player: Player, page: String, msg: String = "") -> void:
 	var c := GameState.character
 	var box := _open(400)
 	_cancel = _close if page == "main" else _campfire_page.bind(player, "main")
@@ -434,9 +434,11 @@ func _campfire_page(player: Player, page: String) -> void:
 			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_center_button(box, "MENU_BACK", _campfire_page.bind(player, "main"), MenuTheme.UI_ART + "icon_prev.png")
 		"stats":
+			box.get_parent().custom_minimum_size.x = 440
 			_header(box, "emblem_bars.png", tr("CAMPFIRE_TITLE") + " — " + tr("CAMPFIRE_STATS"))
-			_stats_page(box, player, c)
+			_stats_page(box, player, c, msg)
 		"skills":
+			box.get_parent().custom_minimum_size.x = 460
 			_header(box, "emblem_sun.png", tr("CAMPFIRE_TITLE") + " — " + tr("CAMPFIRE_SKILLS"))
 			_skills_page(box, player, c)
 		"shop":
@@ -444,7 +446,14 @@ func _campfire_page(player: Player, page: String) -> void:
 			_shop_page(box, player, c, "")
 
 
-func _shop_page(box: VBoxContainer, player: Player, c: CharacterData, msg: String, msg_ok: bool = true) -> void:
+# --- Merchant --------------------------------------------------------------------
+## Pick a ware / potion / bag item, then press the Buy / Sell button.
+## sel: {} or {"kind": "buy", "i": int} / {"kind": "potion", "id": StringName} / {"kind": "sell", "i": int}
+
+const SHOP_CELL := 30.0
+
+
+func _shop_page(box: VBoxContainer, player: Player, c: CharacterData, msg: String, msg_ok: bool = true, sel: Dictionary = {}) -> void:
 	var top := UIKit.hbox(box, 6)
 	var t := UIKit.hbox(top, 4)
 	t.add_child(MenuTheme.icon_rect(MenuTheme.tex(MenuTheme.UI_ART + "emblem_shop.png")))
@@ -452,235 +461,308 @@ func _shop_page(box: VBoxContainer, player: Player, c: CharacterData, msg: Strin
 	tl.add_theme_font_override(&"font", MenuTheme.TITLE_FONT)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_icon_line(top, MenuTheme.UI_ART + "icon_coin.png", tr("SHOP_GOLD") % c.gold, MenuTheme.GOLD, 9)
-	var cols := UIKit.hbox(box, 8)
-	# Buy list
-	var buy := UIKit.vbox(cols, 3)
-	buy.custom_minimum_size.x = 210
-	var details_box := MenuTheme.box(null, 6)
-	details_box.custom_minimum_size = Vector2(170, 150)
-	var dv := UIKit.vbox(details_box, 3)
-	var dhead := UIKit.hbox(dv, 6)
-	var dicon := TextureRect.new()
-	dicon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	dicon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	dicon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	dicon.custom_minimum_size = Vector2(28, 28)
-	dhead.add_child(dicon)
-	var details := MenuTheme.label("SHOP_HINT", 8, MenuTheme.TEXT, dv)
-	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var show := func(it: ItemInstance, extra: String) -> void:
-		ItemUI.show_details(details, it, extra)
-		var ic := ItemUI.art_icon("items", it.item.id)
-		dicon.texture = ic if ic else (MenuTheme.weapon_icon(it.item) if it.item is WeaponData else null)
-	var first: Button
+	var cols := UIKit.hbox(box, 10)
+	var info := InfoBox.new(176, 150)
+	var action := MenuTheme.button("SHOP_PICK", "", Callable(), 150, 10)
+	action.disabled = true
+	var cells := {}  # sel key -> Button
 	var stock := Shop.gear_stock(c)
+	var bag := c.inventory.duplicate()
+
+	var select := func(s: Dictionary) -> void:
+		for k in cells:
+			ItemUI.set_cell_selected(cells[k], k == _sel_key(s))
+		for con in action.pressed.get_connections():
+			action.pressed.disconnect(con.callable)
+		action.disabled = false
+		match s.get("kind", ""):
+			"buy":
+				var it: ItemInstance = stock[s.i]
+				action.text = tr("SHOP_DO_BUY") % Shop.buy_price(it)
+				action.disabled = s.i in c.shop_bought or c.gold < Shop.buy_price(it)
+				action.pressed.connect(func() -> void:
+					var err := Shop.buy_gear(c, s.i)
+					_reopen_shop(player, c, tr(err) if err != "" else tr("SHOP_BOUGHT") % it.display_name(), err == ""))
+			"potion":
+				var p := DataRegistry.consumable(s.id)
+				action.text = tr("SHOP_DO_BUY") % Shop.potion_price(p)
+				action.disabled = c.gold < Shop.potion_price(p)
+				action.pressed.connect(func() -> void:
+					var err := Shop.buy_potion(c, s.id)
+					_reopen_shop(player, c, tr(err) if err != "" else tr("SHOP_BOUGHT") % tr(p.display_name_key), err == "", s))
+			"sell":
+				var it: ItemInstance = bag[s.i]
+				action.text = tr("SHOP_DO_SELL") % it.sell_price()
+				action.pressed.connect(func() -> void:
+					var g := c.sell(it)
+					var next := {"kind": "sell", "i": mini(s.i, c.inventory.size() - 1)} if c.inventory.size() > 0 else {}
+					_reopen_shop(player, c, tr("SHOP_SOLD_MSG") % [it.display_name(), g], true, next))
+			_:
+				action.text = tr("SHOP_PICK")
+				action.disabled = true
+		if not action.disabled:
+			UIKit.focus_later(action)
+
+	var show_gear := func(it: ItemInstance, footer: String) -> void:
+		var extra := PackedStringArray()
+		var slot := c.pick_slot(it)
+		var worn := c.get_equipped(slot) if slot != &"" else null
+		if worn and worn != it:
+			extra.append(tr("SHOP_EQUIPPED_NOW") % ItemUI.item_label(worn))
+		extra.append(footer)
+		info.show_item(it, extra)
+
+	# Wares + potions
+	var left := UIKit.vbox(cols, 3)
+	MenuTheme.section(left, "SHOP_STOCK", "", 9)
+	var wares := ItemUI.grid(left, 4, 4)
+	var first: Button
 	for i in stock.size():
 		var it := stock[i]
 		var sold := i in c.shop_bought
-		var price := tr("SHOP_SOLD") if sold else tr("SHOP_PRICE") % Shop.buy_price(it)
-		var b := _price_row(buy, ItemUI.item_label(it), price, it.get_color(), _item_icon(it), func() -> void:
-			var err := Shop.buy_gear(c, i)
-			_reopen_shop(player, c, tr(err) if err != "" else tr("SHOP_BOUGHT") % it.display_name(), err == ""))
-		b.disabled = sold
-		var on_show := show.bind(it, tr("SHOP_BUY_FOR") % Shop.buy_price(it))
+		var v := UIKit.vbox(wares, 0)
+		var b := ItemUI.item_cell(v, it, SHOP_CELL)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var price := MenuTheme.label(tr("SHOP_SOLD") if sold else str(Shop.buy_price(it)), 7,
+			MenuTheme.TEXT_DIM if sold else (MenuTheme.GOLD if c.gold >= Shop.buy_price(it) else UIKit.DANGER), v)
+		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if sold:
+			b.modulate = Color(1, 1, 1, 0.35)
+		var key := {"kind": "buy", "i": i}
+		cells[_sel_key(key)] = b
+		var on_show := show_gear.bind(it, tr("SHOP_SOLD_OUT") if sold else tr("SHOP_BUY_FOR") % Shop.buy_price(it))
 		b.focus_entered.connect(on_show)
 		b.mouse_entered.connect(on_show)
-		if first == null and not sold:
+		b.pressed.connect(select.bind(key))
+		if first == null:
 			first = b
+	MenuTheme.section(left, "SHOP_POTIONS", "", 9)
+	var prow := UIKit.hbox(left, 4)
 	for pid in Shop.POTIONS:
 		var p := DataRegistry.consumable(pid)
-		var pi := MenuTheme.tex("res://ui/hud/art/icon_potion_%s.png" % ("hp" if p.heal_ratio > 0.0 else "mp"))
-		var b := _price_row(buy, tr(p.display_name_key), "%s (x%d)" % [tr("SHOP_PRICE") % Shop.potion_price(p), c.consumable_count(pid)], p.icon_color.lightened(0.35), pi, func() -> void:
-			var err := Shop.buy_potion(c, pid)
-			_reopen_shop(player, c, tr(err) if err != "" else tr("SHOP_BOUGHT") % tr(p.display_name_key), err == ""))
-		var desc := tr(p.description_key)
-		var on_show := func() -> void:
-			details.text = tr(p.display_name_key) + "\n" + desc
-			dicon.texture = pi
+		var v := UIKit.vbox(prow, 0)
+		var b := ItemUI.icon_cell(v, ItemUI.consumable_icon(p), SHOP_CELL, p.icon_color)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ItemUI.cell_tag(b, "x%d" % c.consumable_count(pid), MenuTheme.TEXT, 3)
+		var price := MenuTheme.label(str(Shop.potion_price(p)), 7, MenuTheme.GOLD if c.gold >= Shop.potion_price(p) else UIKit.DANGER, v)
+		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var key := {"kind": "potion", "id": pid}
+		cells[_sel_key(key)] = b
+		var body := "%s\n%s\n%s" % [tr(p.description_key), tr("SHOP_OWNED") % c.consumable_count(pid), tr("SHOP_BUY_FOR") % Shop.potion_price(p)]
+		var on_show := func() -> void: info.show_info(tr(p.display_name_key), body, ItemUI.consumable_icon(p), p.icon_color.lightened(0.35))
 		b.focus_entered.connect(on_show)
 		b.mouse_entered.connect(on_show)
-	cols.add_child(details_box)
-	# Sell grid (bag)
-	var sell := UIKit.vbox(cols, 3)
-	sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	MenuTheme.label(tr("SHOP_SELL") % [c.inventory.size(), CharacterData.BAG_SIZE], 9, MenuTheme.TEXT, sell)
-	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override(&"h_separation", 2)
-	grid.add_theme_constant_override(&"v_separation", 2)
-	sell.add_child(grid)
-	var bag := c.inventory.duplicate()
+		b.pressed.connect(select.bind(key))
+	# Details + action
+	var mid := UIKit.vbox(cols, 4)
+	mid.add_child(info)
+	info.show_info(tr("CAMPFIRE_SHOP"), tr("SHOP_HINT"), MenuTheme.tex(MenuTheme.UI_ART + "emblem_shop.png"), MenuTheme.GOLD)
+	action.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	mid.add_child(action)
+	if msg != "":
+		var m := _text(mid, msg, 8, Color("7ad86a") if msg_ok else UIKit.DANGER)
+		m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		m.custom_minimum_size.x = 176
+	# Bag (sell)
+	var right := UIKit.vbox(cols, 3)
+	MenuTheme.section(right, tr("SHOP_BAG") % [bag.size(), CharacterData.BAG_SIZE], MenuTheme.UI_ART + "icon_bag.png", 9)
+	var grid := ItemUI.grid(right, 6, 2)
 	for slot_i in CharacterData.BAG_SIZE:
-		var cell := Button.new()
-		cell.custom_minimum_size = Vector2(22, 22)
-		MenuTheme.style_entry(cell)
-		grid.add_child(cell)
 		if slot_i < bag.size():
 			var it: ItemInstance = bag[slot_i]
-			cell.icon = _item_icon(it)
-			cell.expand_icon = true
-			cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			cell.add_theme_color_override(&"icon_normal_color", Color.WHITE)
-			cell.pressed.connect(func() -> void:
-				var g := c.sell(it)
-				_reopen_shop(player, c, tr("SHOP_SOLD_MSG") % [it.display_name(), g], true))
-			var on_show := show.bind(it, tr("SHOP_SELL_FOR") % it.sell_price())
+			var cell := ItemUI.item_cell(grid, it, 26)
+			var key := {"kind": "sell", "i": slot_i}
+			cells[_sel_key(key)] = cell
+			var on_show := show_gear.bind(it, tr("SHOP_SELL_FOR") % it.sell_price())
 			cell.focus_entered.connect(on_show)
 			cell.mouse_entered.connect(on_show)
-			if it.icon_fallback_letter() != "":
-				cell.text = it.icon_fallback_letter()
-				cell.add_theme_font_size_override(&"font_size", 8)
-				cell.add_theme_color_override(&"font_color", it.get_color())
+			cell.pressed.connect(select.bind(key))
 		else:
+			var cell := ItemUI.icon_cell(grid, null, 26)
 			cell.focus_mode = Control.FOCUS_NONE
-	if bag.is_empty():
-		MenuTheme.label("INV_BAG_EMPTY", 8, MenuTheme.TEXT_DIM, sell)
-	if msg != "":
-		var m := _text(box, msg, 8, Color("7ad86a") if msg_ok else UIKit.DANGER)
-		m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var back := _center_button(box, "MENU_BACK", _campfire_page.bind(player, "main"), MenuTheme.UI_ART + "icon_prev.png")
-	UIKit.focus_later(first if first else back)
+	if not sel.is_empty() and cells.has(_sel_key(sel)):
+		select.call(sel)
+		var cell: Button = cells[_sel_key(sel)]
+		cell.focus_entered.emit()  # show its details
+		UIKit.focus_later(cell)
+	else:
+		UIKit.focus_later(first if first else back)
+
+
+static func _sel_key(s: Dictionary) -> String:
+	return "%s:%s" % [s.get("kind", ""), s.get("i", s.get("id", ""))]
 
 
 func _item_icon(it: ItemInstance) -> Texture2D:
-	var t := ItemUI.art_icon("items", it.item.id)
-	if t == null and it.item is WeaponData:
-		t = MenuTheme.weapon_icon(it.item)
-	return t
+	return ItemUI.item_icon(it)
 
 
-## A framed list row: icon + name (left) and a price (right).
-func _price_row(parent: Node, text: String, price: String, color: Color, icon: Texture2D, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = "   " + text if icon else text
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(0, 18)
-	b.add_theme_font_size_override(&"font_size", 8)
-	b.add_theme_color_override(&"font_color", color)
-	b.add_theme_color_override(&"font_focus_color", color.lightened(0.3))
-	b.add_theme_color_override(&"font_hover_color", color.lightened(0.3))
-	b.add_theme_color_override(&"font_disabled_color", Color(color, 0.4))
-	MenuTheme.style_entry(b)
-	b.pressed.connect(cb)
-	parent.add_child(b)
-	if icon:
-		var ic := MenuTheme.icon_rect(icon)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.custom_minimum_size = Vector2(12, 12)
-		ic.size = Vector2(12, 12)
-		ic.position = Vector2(4, 3)
-		b.add_child(ic)
-	var p := MenuTheme.label(price, 8, MenuTheme.GOLD, b)
-	p.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	p.offset_left = -80
-	p.offset_right = -6
-	p.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	p.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	return b
-
-
-func _reopen_shop(player: Player, c: CharacterData, msg: String, ok: bool) -> void:
+func _reopen_shop(player: Player, c: CharacterData, msg: String, ok: bool, sel: Dictionary = {}) -> void:
 	player.setup_from_character(c)
 	GameState.save()
 	var box := _open(600)
 	_cancel = _campfire_page.bind(player, "main")
-	_shop_page(box, player, c, msg, ok)
+	_shop_page(box, player, c, msg, ok, sel)
 
+
+# --- Attributes -------------------------------------------------------------------
+## Points are planned with + / − first and only spent on Confirm.
 
 const ATTR_ICONS := {&"str": "attr_str.png", &"agi": "attr_agi.png", &"int": "attr_int.png", &"luck": "attr_luck.png"}
 
 
-func _stats_page(box: VBoxContainer, player: Player, c: CharacterData) -> void:
-	MenuTheme.label(tr("CAMPFIRE_POINTS") % c.unspent_points, 10, MenuTheme.GOLD, box).add_theme_font_override(&"font", MenuTheme.FONT)
+func _stats_page(box: VBoxContainer, player: Player, c: CharacterData, msg: String = "") -> void:
+	var pending := {}
+	var left_label := MenuTheme.label("", 11, MenuTheme.GOLD, box)
+	left_label.add_theme_font_override(&"font", MenuTheme.FONT)
+	left_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var rows := {}  # attr id -> {value, minus, plus}
+	var list := MenuTheme.box(box, 6)
+	var lv := UIKit.vbox(list, 4)
 	var first: Button
+	var preview := _text(box, "", 8, Color("7ad86a"))
+	preview.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var buttons := UIKit.hbox(box, 8)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	var reset := MenuTheme.button("ST_RESET", MenuTheme.UI_ART + "icon_prev.png", Callable(), 110, 10)
+	var confirm := MenuTheme.button("ST_CONFIRM", MenuTheme.UI_ART + "icon_start.png", Callable(), 130, 11)
+	var back := MenuTheme.button("MENU_BACK", MenuTheme.UI_ART + "icon_prev.png", _campfire_page.bind(player, "main"), 110, 10)
+	buttons.add_child(back)
+	buttons.add_child(reset)
+	buttons.add_child(confirm)
+
+	var spent := func() -> int:
+		var n := 0
+		for k in pending:
+			n += pending[k]
+		return n
+	var refresh := func() -> void:
+		var used: int = spent.call()
+		left_label.text = tr("ST_PENDING") % (c.unspent_points - used)
+		var totals := {}  # [stat, type] -> value, so one stat is listed once
+		for id in rows:
+			var r: Dictionary = rows[id]
+			var p: int = pending.get(id, 0)
+			r.value.text = str(c.get_attribute(id)) + ("  →  %d" % (c.get_attribute(id) + p) if p > 0 else "")
+			r.value.add_theme_color_override(&"font_color", Color("7ad86a") if p > 0 else MenuTheme.TEXT)
+			if r.has("plus"):
+				r.plus.disabled = used >= c.unspent_points
+				r.minus.disabled = p <= 0
+			if p > 0:
+				var attr := DataRegistry.attribute(id)
+				var mods: Array = attr.per_point.duplicate()
+				if id == c.primary:
+					mods.append_array(attr.primary_per_point)
+				for m: StatModifier in mods:
+					var k := [m.stat, m.type]
+					totals[k] = float(totals.get(k, 0.0)) + m.value * p
+		var gains := PackedStringArray()
+		for k in totals:
+			gains.append(ItemInstance.describe_modifier(StatModifier.create(k[0], totals[k], k[1])))
+		preview.text = tr("ST_PREVIEW") % ", ".join(gains) if not gains.is_empty() else tr("ST_PREVIEW_NONE")
+		preview.add_theme_color_override(&"font_color", Color("7ad86a") if not gains.is_empty() else MenuTheme.TEXT_DIM)
+		reset.disabled = used == 0
+		confirm.disabled = used == 0
+
 	for attr: AttributeData in DataRegistry.attributes():
-		var h := UIKit.hbox(box, 6)
+		var h := UIKit.hbox(lv, 6)
 		var ic := MenuTheme.icon_rect(MenuTheme.tex(MenuTheme.UI_ART + ATTR_ICONS.get(attr.id, "attr_str.png")))
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(ic)
-		var name := tr(attr.name_key) + (" ★" if attr.id == c.primary else "")
-		var l := MenuTheme.label(name, 10, attr.color.lerp(Color.WHITE, 0.2), h)
+		var names := UIKit.vbox(h, 0)
+		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var l := MenuTheme.label(tr(attr.name_key) + (" ★" if attr.id == c.primary else ""), 10, attr.color.lerp(Color.WHITE, 0.2), names)
 		l.add_theme_font_override(&"font", MenuTheme.FONT)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		MenuTheme.label(str(c.get_attribute(attr.id)), 10, MenuTheme.TEXT, h).custom_minimum_size.x = 24
+		var mods: Array = attr.per_point.duplicate()
+		if attr.id == c.primary:
+			mods.append_array(attr.primary_per_point)
+		var per := ", ".join(_per_point_lines(mods, 1)) if attr.can_spend_points else tr("ST_LUCK_ONLY")
+		MenuTheme.label(tr("ST_PER_POINT") % per if attr.can_spend_points else per, 7, MenuTheme.TEXT_DIM, names)
+		var value := MenuTheme.label("", 10, MenuTheme.TEXT, h)
+		value.custom_minimum_size.x = 60
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var r := {"value": value}
 		if attr.can_spend_points:
-			var plus := Button.new()
-			plus.text = "+"
-			plus.custom_minimum_size = Vector2(22, 18)
-			plus.add_theme_font_override(&"font", MenuTheme.FONT)
-			plus.add_theme_font_size_override(&"font_size", 11)
-			plus.add_theme_color_override(&"font_color", MenuTheme.GOLD)
-			MenuTheme.style_entry(plus)
+			var minus := _step_button(h, "−")
+			var plus := _step_button(h, "+")
+			minus.pressed.connect(func() -> void:
+				pending[attr.id] = maxi(int(pending.get(attr.id, 0)) - 1, 0)
+				refresh.call())
 			plus.pressed.connect(func() -> void:
-				if c.spend_point(attr.id):
-					player.setup_from_character(c)
-					GameState.save()
-					if c.get_pending_training() != &"":
-						var attr_id := c.get_pending_training()
-						var skill := await choose_training(DataRegistry.attribute(attr_id), c.get_training_choices(attr_id))
-						c.claim_training(attr_id, skill)
-						player.setup_from_character(c)
-						GameState.save()
-				_campfire_page(player, "stats"))
-			h.add_child(plus)
-			plus.disabled = c.unspent_points <= 0
-			if first == null and not plus.disabled:
+				if spent.call() < c.unspent_points:
+					pending[attr.id] = int(pending.get(attr.id, 0)) + 1
+				refresh.call())
+			r.minus = minus
+			r.plus = plus
+			if first == null:
 				first = plus
 		else:
 			var gap := Control.new()
-			gap.custom_minimum_size.x = 22
+			gap.custom_minimum_size.x = 50
 			h.add_child(gap)
-	var hint := _text(box, "CAMPFIRE_STATS_HINT", 8, MenuTheme.TEXT_DIM)
+		rows[attr.id] = r
+	reset.pressed.connect(func() -> void:
+		pending.clear()
+		refresh.call())
+	confirm.pressed.connect(func() -> void:
+		for id in pending:
+			for k in int(pending[id]):
+				c.spend_point(id)
+		pending.clear()
+		player.setup_from_character(c)
+		GameState.save()
+		while c.get_pending_training() != &"":
+			var attr_id := c.get_pending_training()
+			var skill := await choose_training(DataRegistry.attribute(attr_id), c.get_training_choices(attr_id))
+			c.claim_training(attr_id, skill)
+			player.setup_from_character(c)
+			GameState.save()
+		_campfire_page(player, "stats", tr("ST_CONFIRMED")))
+	var hint := _text(box, msg if msg != "" else tr("CAMPFIRE_STATS_HINT"), 8, Color("7ad86a") if msg != "" else MenuTheme.TEXT_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var back := _center_button(box, "MENU_BACK", _campfire_page.bind(player, "main"), MenuTheme.UI_ART + "icon_prev.png")
-	UIKit.focus_later(first if first else back)
+	refresh.call()
+	UIKit.focus_later(first if first and not first.disabled else back)
 
+
+## "+10 Max HP, +0.2 HP regen" for `count` attribute points (keeps decimals).
+static func _per_point_lines(mods: Array, count: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	for m: StatModifier in mods:
+		out.append(ItemInstance.describe_modifier(StatModifier.create(m.stat, m.value * count, m.type)))
+	return out
+
+
+func _step_button(parent: Node, text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(22, 20)
+	b.add_theme_font_override(&"font", MenuTheme.FONT)
+	b.add_theme_font_size_override(&"font_size", 12)
+	b.add_theme_color_override(&"font_color", MenuTheme.GOLD)
+	b.add_theme_color_override(&"font_disabled_color", Color(MenuTheme.TEXT_DIM, 0.35))
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	MenuTheme.style_entry(b)
+	parent.add_child(b)
+	return b
+
+
+# --- Skills -----------------------------------------------------------------------
 
 func _skills_page(box: VBoxContainer, player: Player, c: CharacterData) -> void:
-	var hint := _text(box, "CAMPFIRE_SKILLS_HINT", 8, MenuTheme.TEXT_DIM)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for i in SkillComponent.SLOT_COUNT:
-		var h := UIKit.hbox(box, 6)
-		var key := PanelContainer.new()
-		key.add_theme_stylebox_override(&"panel", MenuTheme.box_style(true, 4))
-		key.custom_minimum_size = Vector2(20, 18)
-		h.add_child(key)
-		var kl := MenuTheme.label(SLOT_KEYS[i], 9, MenuTheme.GOLD, key)
-		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var opt := OptionButton.new()
-		opt.add_theme_font_size_override(&"font_size", 9)
-		opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		MenuTheme.style_entry(opt)
-		opt.add_item(tr("SKILL_EMPTY"))
-		opt.set_item_metadata(0, &"")
-		for sid in c.skill_ids:
-			var s := DataRegistry.skill(sid)
-			if s and SkillComponent.fits_slot(s, i):
-				var icon := ItemUI.art_icon("skills", s.id)
-				if icon:
-					opt.add_icon_item(icon, tr(s.name_key))
-				else:
-					opt.add_item(tr(s.name_key))
-				opt.set_item_metadata(opt.item_count - 1, s.id)
-				if c.skill_slots[i] == s.id:
-					opt.select(opt.item_count - 1)
-		if player.skills.is_sealed(i):
-			opt.disabled = true
-			opt.tooltip_text = tr("SKILL_SEALED")
-		opt.item_selected.connect(func(idx: int) -> void:
-			c.set_skill_slot(i, opt.get_item_metadata(idx))
-			player.setup_from_character(c)
-			_campfire_page(player, "skills"))
-		h.add_child(opt)
-	if not c.buffs.is_empty():
-		MenuTheme.section(box, "CAMPFIRE_BUFFS", "", 9)
-		var buffs_text := PackedStringArray()
-		for id in c.buffs:
-			var b := DataRegistry.buff(id)
-			if b:
-				buffs_text.append("%s (%s) Lv%d" % [tr(b.name_key), tr(b.god.name_key), c.buffs[id]])
-		_text(box, ", ".join(buffs_text), 8)
-	_center_button(box, "MENU_BACK", _campfire_page.bind(player, "main"), MenuTheme.UI_ART + "icon_prev.png")
+	var cols := UIKit.hbox(box, 10)
+	var info := InfoBox.new(180, 190)
+	var show := func(title: String, body: String, icon: Texture2D, color: Color) -> void:
+		info.show_info(title, body, icon, color)
+	var board := SkillBoard.new()
+	cols.add_child(board)
+	board.setup(c, player, true, show, 7)
+	board.changed.connect(GameState.save)
+	cols.add_child(info)
+	info.show_info(tr("CAMPFIRE_SKILLS"), tr("CAMPFIRE_SKILLS_HINT"), MenuTheme.tex(MenuTheme.UI_ART + "icon_tab_skills.png"), MenuTheme.GOLD)
+	var back := _center_button(box, "MENU_BACK", _campfire_page.bind(player, "main"), MenuTheme.UI_ART + "icon_prev.png")
+	UIKit.focus_later(board.first_focus if board.first_focus else back)
 
 
 # --- Death / pause / messages ------------------------------------------------
