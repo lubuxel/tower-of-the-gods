@@ -68,9 +68,9 @@ ROW_H = 150
 HEAD_H = 170
 
 
-def ghost_frames(weapon, hit, n):
+def ghost_frames(weapon, hit, n, anim=None):
     """n reference frames sampled from the current placeholder strip."""
-    p = os.path.join(ROOT, f"art/sprites/player/attack_{weapon}_{hit}.png")
+    p = os.path.join(ROOT, f"art/sprites/player/{anim or f'attack_{weapon}_{hit}'}.png")
     if not os.path.exists(p):
         return [None] * n
     im = Image.open(p).convert("RGBA")
@@ -147,3 +147,92 @@ def sheet(weapon, title, hits):
 
 for wname, (title, hits) in WEAPONS.items():
     sheet(wname, title, hits)
+
+
+# ================================================================== basic movement sheets
+SEG = {"loop": ((120, 200, 255), "Lặp lại"), "start": ((240, 200, 90), "Bắt đầu"), "mid": ((255, 110, 110), "Chính"),
+       "end": ((190, 150, 255), "Kết thúc"), "hold": ((120, 220, 150), "Giữ")}
+
+MOVES = {
+    "movement": ("Di chuyển", [
+        ("Đứng thở", "idle", "Đứng thủ, ngực phồng lên hạ xuống, áo choàng và tóc lay nhẹ. Khung 8 nối lại khung 1.", [("loop", 8)]),
+        ("Chạy", "run", "Một chu kỳ chạy đủ 2 bước (trái + phải), người hơi nghiêng tới, áo choàng bay ra sau.", [("loop", 8)]),
+        ("Nhảy lên", "jump", "Khuỵu gối lấy đà, bật lên, co chân khi lên cao. 2 khung cuối giữ được lâu.", [("start", 2), ("mid", 2), ("hold", 2)]),
+        ("Rơi", "fall", "Đang rơi: tay giang, áo choàng bay ngược lên trên.", [("loop", 4)]),
+        ("Lướt (dash)", "dash", "Cúi người lao ngang thật nhanh, vệt mờ phía sau; khung cuối đứng lại.", [("start", 1), ("mid", 4), ("end", 1)]),
+        ("Ngồi / cúi", "crouch", "Hạ thấp người (cao còn khoảng 2/3), giữ thế thủ.", [("start", 2), ("hold", 2)]),
+    ]),
+    "combat_states": ("Thủ, trúng đòn, phép", [
+        ("Đỡ đòn", "block", "Giơ vũ khí / khiên chắn trước mặt, chân trụ vững.", [("start", 2), ("hold", 2)]),
+        ("Parry", "parry", "Gạt đòn thật nhanh, tia sáng vàng ở vũ khí.", [("start", 2), ("mid", 2), ("end", 2)]),
+        ("Bị đánh", "hurt", "Bị hất ra sau, mặt nhăn, áo choàng giật; rồi đứng lại.", [("mid", 2), ("end", 2)]),
+        ("Choáng", "stunned", "Lảo đảo, sao xoay trên đầu.", [("loop", 6)]),
+        ("Gục ngã", "dead", "Khuỵu gối rồi ngã sấp, khung cuối nằm yên.", [("start", 3), ("mid", 3), ("hold", 2)]),
+        ("Dùng kỹ năng", "cast", "Giơ tay tụ năng lượng tím, phóng ra phía trước.", [("start", 3), ("mid", 3), ("end", 2)]),
+        ("Tuyệt chiêu", "cast_ultimate", "Như dùng kỹ năng nhưng mạnh hơn: hào quang vàng bao quanh người.", [("start", 4), ("mid", 4), ("end", 2)]),
+    ]),
+}
+
+
+def motion_sheet(fname, title, rows):
+    h = HEAD_H + ROW_H * len(rows) + 20
+    img = Image.new("RGB", (W, h), BG)
+    d = ImageDraw.Draw(img)
+    d.text((24, 16), f"Nhân vật: {title}  ({fname})", font=F_T, fill=GOLD)
+    rules = [
+        "• Cùng nhân vật với sheet kiếm dài (tóc trắng, áo choàng đỏ), quay mặt sang PHẢI, chân trên vạch đất, cùng kích thước mọi khung.",
+        "• Nhân vật nằm gọn trong ô của nó; nền tối một màu, không chữ đè lên hình. Số khung đặt dưới vạch đất.",
+        "• Hàng 'Lặp lại': khung cuối phải nối mượt về khung đầu. Hàng 'Giữ': các khung cuối sẽ được giữ lâu.",
+        "• Không cần vẽ vũ khí khác nhau: vẽ với kiếm dài (vũ khí khác dùng chung khung di chuyển).",
+        "• Hình mờ trong ô là tranh hiện tại (ít khung) — chỉ để gợi ý tư thế.",
+    ]
+    for i, r in enumerate(rules):
+        d.text((24, 58 + i * 21), r, font=F_S, fill=DIM)
+    y = HEAD_H
+    for ri, (name, anim, desc, segs) in enumerate(rows, 1):
+        n = sum(c for _, c in segs)
+        d.rounded_rectangle([12, y, W - 12, y + ROW_H - 10], 8, fill=BOX, outline=(110, 80, 50), width=2)
+        d.text((26, y + 10), f"{ri}. {name}", font=F_H, fill=GOLD)
+        d.text((26, y + 36), anim, font=F_N, fill=DIM)
+        d.text((26, y + 54), f"– {n} frames", font=F_N, fill=DIM)
+        words, line, ly = desc.split(), "", y + 76
+        for wd in words:
+            if d.textlength(line + " " + wd, font=F_N) > LEFT - 40:
+                d.text((26, ly), line.strip(), font=F_N, fill=TEXT); ly += 16; line = ""
+            line += " " + wd
+        d.text((26, ly), line.strip(), font=F_N, fill=TEXT)
+        slot = min((W - LEFT - 30) / n, 150)
+        ground = y + 100
+        ghosts = ghost_frames(None, None, n, anim)
+        for i in range(n):
+            x0 = LEFT + i * slot
+            d.rectangle([x0 + 2, y + 8, x0 + slot - 2, ground + 2], outline=(70, 55, 95))
+            g = ghosts[i]
+            if g:
+                gw = min(g.width, int(slot) + 30)
+                gi = g.resize((gw, int(g.height * gw / g.width)), Image.NEAREST)
+                img.paste(gi, (int(x0 + slot / 2 - gi.width / 2), int(ground - gi.height + 2)), gi)
+            d.text((x0 + slot / 2 - 5, ground + 6), str(i + 1), font=F_N, fill=TEXT)
+        d.line([LEFT, ground, LEFT + n * slot, ground], fill=(120, 90, 150), width=2)
+        x = LEFT
+        start_i = 1
+        for key, cnt in segs:
+            col, lab = SEG[key]
+            x1 = x + cnt * slot
+            by = ground + 28
+            d.line([x + 4, by, x1 - 4, by], fill=col, width=2)
+            d.line([x + 4, by - 5, x + 4, by], fill=col, width=2)
+            d.line([x1 - 4, by - 5, x1 - 4, by], fill=col, width=2)
+            t = f"{lab} ({start_i}–{start_i + cnt - 1})" if cnt > 1 else f"{lab} ({start_i})"
+            tw = d.textlength(t, font=F_N)
+            d.rectangle([(x + x1) / 2 - tw / 2 - 4, by - 8, (x + x1) / 2 + tw / 2 + 4, by + 8], fill=BOX)
+            d.text(((x + x1) / 2 - tw / 2, by - 8), t, font=F_N, fill=col)
+            x = x1
+            start_i += cnt
+        y += ROW_H
+    img.save(os.path.join(OUT, f"hero_{fname}.png"))
+    print("template", fname, len(rows), "rows")
+
+
+for fname, (title, rows) in MOVES.items():
+    motion_sheet(fname, title, rows)
