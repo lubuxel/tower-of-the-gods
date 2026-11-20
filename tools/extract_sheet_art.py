@@ -725,6 +725,9 @@ def run_bosses():
     for g in liz_ground:
         liz_rows.append((top, g))
         top = g + 2
+    if os.path.exists(os.path.join(ROOT, "art/source/lizard_skills_v2.webp")):
+        print("bosses: ogre", sum(len(v) for v in o.values()), "(lizard: v2 sheet)")
+        return
     L = frames_from_slots(img, liz_rows, 45, 103, 10, light_bg, 1.15, body_fn=lizard_body)
     cell = (184, 64)
     clear_folder("lizard_king")
@@ -836,13 +839,45 @@ def label_centers(img, band, x0=20, x1=1100):
     return [x0 + (g[0] + g[-1]) / 2 for g in groups]
 
 
-def ogre2_frames(img, top, ground, band, W=160):
+def spaced_cuts(col, lo=36, hi=80, lam=0.35, period=(42, 63)):
+    """Frame borders for a row whose frames sit roughly evenly: dynamic
+    programming over columns, cost = pixels cut through + distance from the
+    row's period (autocorrelation of the column profile)."""
+    xs = np.nonzero(col > 1)[0]
+    x0, x1 = int(xs.min()), int(xs.max()) + 1
+    c = col[x0:x1].astype(float)
+    cc = c - c.mean()
+    T = max(range(*period), key=lambda P: (cc[:-P] * cc[P:]).sum() / (len(cc) - P))
+    n = len(c)
+    INF = 1e18
+    cost = np.full(n + 1, INF); prev = np.full(n + 1, -1)
+    cost[0] = 0
+    for x in range(1, n + 1):
+        cx = c[x] if x < n else 0
+        for g in range(lo, hi + 1):
+            p = x - g
+            if p < 0:
+                break
+            if cost[p] < INF:
+                v = cost[p] + cx + lam * abs(g - T)
+                if v < cost[x]:
+                    cost[x] = v; prev[x] = p
+    x = n if cost[n] < INF else min(range(max(0, n - hi), n + 1), key=lambda q: cost[q])
+    out = [x]
+    while prev[x] > 0:
+        x = prev[x]; out.append(x)
+    out.append(0)
+    return [x0 + q for q in sorted(set(out))]
+
+
+def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25, x1=1100, min_body=150, k=1.0, by_labels=False, period=(42, 63), min_cluster=60):
     """Frames of one row: runs of non-empty columns, a run holding several
     frame numbers is split at its emptiest columns. Each frame is anchored on
     the ogre's body; frames with only dust / fire keep the last body."""
-    x0, x1 = 25, 1100
+    bg_fn = bg_fn or ogre2_bg
+    body_fn = body_fn or ogre2_body
     a = img[top:ground, x0:x1]
-    rgba = mask_cut(a, ogre2_bg(a))
+    rgba = mask_cut(a, bg_fn(a))
     # drop the box's header leftovers: thin lines and small bits along the top
     for ys, xs in components(rgba[..., 3] > 0):
         hgt, wid = ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
@@ -857,30 +892,36 @@ def ogre2_frames(img, top, ground, band, W=160):
             runs.append((s, x)); s = None
     if s is not None:
         runs.append((s, len(occ)))
-    labels = [c - x0 for c in label_centers(img, band)]
+    labels = [c - x0 for c in label_centers(img, band, x0, x1)]
     cuts = []
-    for s, e in runs:
-        k = sum(1 for c in labels if s - 4 <= c < e + 4)
-        if e - s < 4 or k == 0:
+    if by_labels:
+        # even-ish spacing: cuts at the emptiest columns, spacing close to the
+        # row's period (labels on this sheet don't line up with the pictures)
+        cut_x = spaced_cuts((rgba[..., 3] > 0).sum(axis=0), lo=min(36, period[0] - 6), period=period)
+        cuts = [(cut_x[i], cut_x[i + 1]) for i in range(len(cut_x) - 1)
+                if (rgba[:, cut_x[i]:cut_x[i + 1], 3] > 0).sum() >= 150]
+    for s, e in ([] if by_labels else runs):
+        n_lab = sum(1 for c in labels if s - 4 <= c < e + 4)
+        if e - s < 4 or n_lab == 0:
             continue
-        if k == 1:
+        if n_lab == 1:
             cuts.append((s, e)); continue
         col = (rgba[:, s:e, 3] > 0).sum(axis=0).astype(float)
         bounds = [s]
-        for i in range(1, k):
-            target = (e - s) * i / k
-            lo, hi = int(target - (e - s) / k * 0.35), int(target + (e - s) / k * 0.35)
+        for i in range(1, n_lab):
+            target = (e - s) * i / n_lab
+            lo, hi = int(target - (e - s) / n_lab * 0.35), int(target + (e - s) / n_lab * 0.35)
             j = lo + int(np.argmin(col[lo:hi])) if hi > lo else int(target)
             bounds.append(s + j)
         bounds.append(e)
-        cuts += [(bounds[i], bounds[i + 1]) for i in range(k)]
+        cuts += [(bounds[i], bounds[i + 1]) for i in range(n_lab)]
     out, last_body = [], None
     h = ground - top
     for s, e in cuts:
         crop = rgba[:, s:e].copy()
-        body = ogre2_body(crop[..., :3].astype(int)) & (crop[..., 3] > 0)
+        body = body_fn(crop[..., :3].astype(int)) & (crop[..., 3] > 0)
         canvas = np.zeros((h, W, 4), np.uint8)
-        if body.sum() >= 150:
+        if body.sum() >= min_body:
             # whole figure = the biggest piece; anchor its body centre
             ax = int(np.nonzero(body)[1].mean())
             pieces = components(crop[..., 3] > 0)
@@ -900,6 +941,11 @@ def ogre2_frames(img, top, ground, band, W=160):
         ys, xs = np.nonzero(crop[..., 3])
         ok = (xs + off >= 0) & (xs + off < W)
         canvas[ys[ok], xs[ok] + off] = crop[ys[ok], xs[ok]]
+        if k != 1.0:
+            im = Image.fromarray(canvas, "RGBA")
+            im = im.resize((round(W * k), round(h * k)), Image.LANCZOS)
+            canvas = np.asarray(im).copy()
+            canvas[..., 3] = np.where(canvas[..., 3] > 110, 255, 0)
         out.append(outline(pad(canvas))[1:-1, 1:-1])
     return out
 
@@ -934,10 +980,80 @@ def run_ogre_v2():
     return True
 
 
+# ------------------------------------------------------------------ Lizard King v2 (artist's per-skill sheet)
+LIZ2_LABELS = [(49, 55), (113, 120), (178, 185), (239, 246), (304, 311), (364, 371),
+               (421, 427), (476, 483), (532, 538), (593, 600), (663, 670)]
+
+
+def liz2_bg(a):
+    mx = a.max(axis=2); sat = mx - a.min(axis=2)
+    return (mx < 62) & (sat < 38)
+
+
+def liz2_body(rgb):
+    """The king's gold back spikes: there in every frame he is visible."""
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    return (r > 170) & (g > 100) & (b < 110) & (r > b + 90) & (r > g + 30)
+
+
+LIZ2_WIDTH = 86
+
+
+def run_lizard_v2():
+    src = os.path.join(ROOT, "art/source/lizard_skills_v2.webp")
+    if not os.path.exists(src):
+        return False
+    img = load_rgb("lizard_skills_v2.webp")
+    rows = []
+    prev_end = -14
+    for ri, band in enumerate(LIZ2_LABELS):
+        top = max(12, prev_end + 26)
+        period = (30, 42) if ri == 8 else (42, 63)  # venom_storm row: smaller, tighter frames
+        # the sheet draws the king at different sizes per row: scale each row
+        # so his first frame is LIZ2_WIDTH px wide
+        probe = ogre2_frames(img, top, band[0] - 1, band, W=120, bg_fn=liz2_bg, body_fn=liz2_body,
+                             x0=172, x1=1104, min_body=12, k=1.0, by_labels=True, period=period)
+        xs = np.nonzero(probe[0][..., 3].any(axis=0))[0]
+        k = LIZ2_WIDTH / max(1, xs.max() - xs.min() + 1)
+        rows.append(ogre2_frames(img, top, band[0] - 1, band, W=120, bg_fn=liz2_bg, body_fn=liz2_body,
+                                 x0=172, x1=1104, min_body=12, k=k, by_labels=True, period=period))
+        prev_end = band[1]
+    h = max(f.shape[0] for r in rows for f in r)
+    w = max(f.shape[1] for r in rows for f in r)
+    cell = (w + w % 2, h)
+    clear_folder("lizard_king")
+    split = {  # attack: (row, windup end, active end) as fractions of the row (sheet's labels)
+        "claw_swipe": (0, 5 / 18, 12 / 18),
+        "tail_sweep": (1, 6 / 20, 15 / 20),
+        "venom_lunge": (2, 5 / 24, 18 / 24),
+        "acid_spit": (3, 6 / 20, 15 / 20),
+        "leap_crush": (4, 6 / 28, 23 / 28),
+        "venom_rain": (5, 6 / 26, 22 / 26),
+        "acid_volley": (6, 5 / 24, 18 / 24),
+        "summon_brood": (7, 8 / 28, 22 / 28),
+        "venom_storm": (8, 8 / 32, 24 / 32),
+        "shed_skin": (9, 6 / 24, 18 / 24),
+        "rage_roar": (10, 5 / 20, 14 / 20),
+    }
+    for aid, (r, f1, f2) in split.items():
+        fr = rows[r]
+        n = len(fr)
+        i1, i2 = round(n * f1), round(n * f2)
+        save_strip(fr[:i1], "lizard_king", aid + "_windup", cell)
+        save_strip(fr[i1:i2], "lizard_king", aid, cell)
+        save_strip(fr[i2:], "lizard_king", aid + "_recovery", cell)
+        print("lizard", aid, n, "frames:", i1, i2 - i1, n - i2)
+    save_strip([rows[0][0], rows[1][0], rows[0][1], rows[1][1]], "lizard_king", "idle", cell)
+    save_strip(rows[2][5:13], "lizard_king", "walk", cell)
+    save_strip([rows[0][1]], "lizard_king", "hurt", cell)
+    return True
+
+
 run()
 run_skills()
 run_anim_skills()
 run_bosses()
 run_ogre_v2()
+run_lizard_v2()
 run_hero_attack()
 run_death_reaper()
