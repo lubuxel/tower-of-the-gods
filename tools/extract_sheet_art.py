@@ -879,11 +879,46 @@ def soft_matte(a, hard_bg, lo, span=70):
     mx = a.max(axis=2).astype(float)
     alpha = np.clip((mx - lo) / span, 0.0, 1.0)
     alpha[hard_bg & (mx < lo)] = 0.0
-    safe = np.maximum(alpha, 1e-3)[..., None]
-    col = (a - bgc * (1 - alpha[..., None])) / safe
     out = np.zeros(a.shape[:2] + (4,), np.uint8)
-    out[..., :3] = np.clip(col, 0, 255)
+    out[..., :3] = np.clip(a, 0, 255)  # sheet colours as drawn
     out[..., 3] = np.where(alpha * 255 < 24, 0, alpha * 255).astype(np.uint8)
+    return out
+
+
+def solidify(canvas):
+    """The figure itself is never see-through: everything inside its solid
+    silhouette (dark outlines, shadows, dark clothes) becomes opaque; only
+    glow outside it stays soft."""
+    from scipy import ndimage
+    solid = canvas[..., 3] >= 110
+    if not solid.any():
+        return canvas
+    body = ndimage.binary_fill_holes(ndimage.binary_closing(solid, iterations=1))
+    out = canvas.copy()
+    out[body, 3] = 255
+    return out
+
+
+def align_frames(frames, masks, reach=8):
+    """Shift each frame sideways so its body overlaps the previous one best:
+    no jitter between frames (in-game movement comes from physics)."""
+    out = [frames[0]]
+    prev = masks[0]
+    for f, m in zip(frames[1:], masks[1:]):
+        best, best_dx = -1, 0
+        if m.sum() > 30 and prev.sum() > 30:
+            for dx in range(-reach, reach + 1):
+                score = (np.roll(m, dx, axis=1) & prev).sum() - abs(dx) * 2
+                if score > best:
+                    best, best_dx = score, dx
+        g = np.roll(f, best_dx, axis=1)
+        if best_dx > 0:
+            g[:, :best_dx] = 0
+        elif best_dx < 0:
+            g[:, best_dx:] = 0
+        out.append(g)
+        if m.sum() > 30:
+            prev = np.roll(m, best_dx, axis=1)
     return out
 
 
@@ -946,6 +981,7 @@ def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25,
         bounds.append(e)
         cuts += [(bounds[i], bounds[i + 1]) for i in range(n_lab)]
     out, last_body = [], None
+    pre, masks = [], []
     h = ground - top
     for s, e in cuts:
         crop = rgba[:, s:e].copy()
@@ -979,17 +1015,12 @@ def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25,
         okc = (cols >= 0) & (cols < W)
         fade[cols[okc]] = ramp[okc]
         canvas[..., 3] = (canvas[..., 3] * fade[None, :]).astype(np.uint8)
-        if k != 1.0:
-            im = Image.fromarray(canvas, "RGBA")
-            # resize in premultiplied space so soft edges don't pick up dark fringes
-            pm = np.asarray(im).astype(float)
-            pm[..., :3] *= pm[..., 3:4] / 255.0
-            big = [np.asarray(Image.fromarray(pm[..., i].astype(np.uint8)).resize((round(W * k), round(h * k)), Image.LANCZOS)).astype(float) for i in range(4)]
-            al = big[3]
-            col = np.stack(big[:3], axis=-1) * 255.0 / np.maximum(al, 1)[..., None]
-            canvas = np.zeros(al.shape + (4,), np.uint8)
-            canvas[..., :3] = np.clip(col, 0, 255)
-            canvas[..., 3] = np.where(al < 24, 0, np.where(al > 200, 255, al)).astype(np.uint8)
+        canvas = solidify(canvas)
+        pre.append(canvas)
+        masks.append(body_fn(canvas[..., :3].astype(int)) & (canvas[..., 3] == 255))
+    for canvas in align_frames(pre, masks):
+        if k != 1.0:  # pixel art: nearest neighbour keeps it crisp
+            canvas = np.asarray(Image.fromarray(canvas, "RGBA").resize((round(W * k), round(h * k)), Image.NEAREST)).copy()
         out.append(outline_solid(pad(canvas))[1:-1, 1:-1])
     return out
 
