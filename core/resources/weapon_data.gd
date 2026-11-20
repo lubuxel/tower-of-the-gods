@@ -17,6 +17,8 @@ enum AttackKind { MELEE, PROJECTILE }
 @export var damage_mult: float = 1.0
 ## Damage multiplier per combo hit; its size is the combo length.
 @export var combo_damage: Array[float] = [1.0, 1.1, 1.4]
+## Per-hit differences (range, lunge, speed...), see ComboStep.
+@export var combo_steps: Array[ComboStep] = []
 ## Seconds per swing at attack speed 1.0.
 @export var attack_duration: float = 0.35
 ## Part of the swing (0..1) during which the hitbox is active.
@@ -65,6 +67,14 @@ enum AttackKind { MELEE, PROJECTILE }
 
 func _init() -> void:
 	slot = Slot.WEAPON
+
+
+## Combo hit `n` (1-based); a default step when none is set.
+func combo_step(n: int) -> ComboStep:
+	var i := n - 1
+	if i >= 0 and i < combo_steps.size() and combo_steps[i]:
+		return combo_steps[i]
+	return WeaponCombos.step(weapon_type, n)
 
 
 ## Attribute needed to equip a weapon of this level (lv20 -> 15).

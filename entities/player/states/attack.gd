@@ -8,6 +8,9 @@ var _queued := false
 var _hit_done := false
 var _hit_on := false
 var _weapon: WeaponData
+var _step: ComboStep
+var _active_start := 0.3
+var _active_end := 0.6
 
 
 func enter(_msg: Dictionary = {}) -> void:
@@ -17,18 +20,23 @@ func enter(_msg: Dictionary = {}) -> void:
 	player.stamina.consume(player.get_attack_stamina_cost())
 	player.mana.consume(_weapon.mana_cost)
 	player.combo_step = player.combo_step % _weapon.combo_damage.size() + 1
+	_step = _weapon.combo_step(player.combo_step)
+	player.apply_combo_hitbox(_step)
+	_active_start = _step.active_start if _step.active_start >= 0.0 else _weapon.active_start
+	_active_end = _step.active_end if _step.active_end >= 0.0 else _weapon.active_end
 	player.update_facing(player.get_input_x())
-	_duration = _weapon.attack_duration / maxf(player.stats.get_stat(Stat.ATTACK_SPEED, 1.0), 0.1)
+	_duration = _weapon.attack_duration * _step.duration_mult / maxf(player.stats.get_stat(Stat.ATTACK_SPEED, 1.0), 0.1)
 	_elapsed = 0.0
 	_queued = false
 	_hit_done = false
 	_hit_on = false
 	if player.is_on_floor():
-		player.velocity.x = player.facing * _weapon.lunge_speed
+		player.velocity.x = player.facing * _weapon.lunge_speed * _step.lunge_mult
 
 
 func exit() -> void:
 	player.hitbox.deactivate()
+	player.apply_combo_hitbox(null)
 	player.combo_timer = player.combo_reset_time
 
 
@@ -44,12 +52,12 @@ func physics_update(delta: float) -> void:
 	var t := _elapsed / _duration
 	if _weapon.is_ranged():
 		if not _hit_done and t >= _weapon.fire_at:
-			player.fire_projectile()
+			player.fire_projectile(_step)
 			_hit_done = true
-	elif not _hit_done and not _hit_on and t >= _weapon.active_start:
+	elif not _hit_done and not _hit_on and t >= _active_start:
 		player.hitbox.activate()
 		_hit_on = true
-	if _hit_on and t >= _weapon.active_end:
+	if _hit_on and t >= _active_end:
 		player.hitbox.deactivate()
 		_hit_on = false
 		_hit_done = true

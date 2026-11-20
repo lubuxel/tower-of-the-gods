@@ -488,6 +488,34 @@ func test_all_weapons() -> void:
 		await _physics_frames(1)
 
 
+func test_weapon_combos() -> void:
+	var names := ["longsword", "sword_shield", "spear", "hammer", "bow", "staff", "great_shield", "gauntlet"]
+	for w: WeaponData in DataRegistry.weapons():
+		var n := w.combo_damage.size()
+		check(n >= 3, "%s has a combo of 3+ hits" % w.id)
+		check(WeaponCombos.TABLE[w.weapon_type].size() == n, "%s combo table matches its damage list" % w.id)
+		for i in n:
+			var path := "res://art/sprites/player/attack_%s_%d.png" % [names[w.weapon_type], i + 1]
+			check(ResourceLoader.exists(path) or FileAccess.file_exists(path), "%s hit %d has its animation" % [w.id, i + 1])
+		check(w.combo_step(n).duration_mult > 1.0, "%s finisher is slower / heavier" % w.id)
+	# chaining: three presses walk through the longsword combo
+	var world := _make_world()
+	var p := _spawn_player(world)
+	await _physics_frames(3)
+	p.equip_weapon(DataRegistry.weapon(&"longsword"))
+	var steps: Array[int] = []
+	for k in 3:
+		Input.action_press(&"attack")
+		await _physics_frames(2)
+		Input.action_release(&"attack")
+		await _physics_frames(14)
+		steps.append(p.combo_step)
+	check(steps == [1, 2, 3], "attack presses chain combo hits 1-2-3 (got %s)" % [steps])
+	_release_all()
+	world.queue_free()
+	await _physics_frames(1)
+
+
 func test_player_from_character() -> void:
 	var c := CharacterData.new()
 	c.primary = &"agi"

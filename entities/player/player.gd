@@ -339,21 +339,39 @@ func equip_weapon(w: WeaponData, slot: int = -1) -> void:
 
 
 ## Spawns the current weapon's projectile (bow, staff).
-func fire_projectile() -> void:
+func fire_projectile(step: ComboStep = null) -> void:
 	var w := current_weapon()
 	if w == null or w.projectile_scene == null:
 		return
-	var proj := w.projectile_scene.instantiate() as Projectile
-	var dir := Vector2(facing, 0)
+	if step == null:
+		step = w.combo_step(combo_step)
+	var base_dir := Vector2(facing, 0)
 	if Input.is_action_pressed(&"move_up"):
-		dir = Vector2(facing, -0.6).normalized()
-	proj.setup(self, _build_attack_damage(null), dir * w.projectile_speed, w.projectile_gravity, w.projectile_pierce, 16)
-	proj.hit.connect(func(h: HurtboxComponent, info: DamageInfo) -> void:
-		if is_instance_valid(self):
-			on_damage_dealt(info, h))
-	proj.position = global_position + w.projectile_offset * Vector2(facing, 1)
+		base_dir = Vector2(facing, -0.6).normalized()
+	var count := maxi(step.projectile_count, 1)
+	for i in count:
+		var proj := w.projectile_scene.instantiate() as Projectile
+		# several shots fan out a little (8 degrees apart)
+		var dir := base_dir.rotated(deg_to_rad((i - (count - 1) / 2.0) * 8.0) * facing)
+		proj.setup(self, _build_attack_damage(null), dir * w.projectile_speed * step.projectile_speed_mult, w.projectile_gravity, w.projectile_pierce + step.projectile_pierce_bonus, 16)
+		proj.hit.connect(func(h: HurtboxComponent, info: DamageInfo) -> void:
+			if is_instance_valid(self):
+				on_damage_dealt(info, h))
+		proj.position = global_position + w.projectile_offset * Vector2(facing, 1)
+		get_parent().add_child(proj)
 	AudioManager.play_sfx(&"magic" if w.damage_type == DamageInfo.Type.MAGIC else &"shoot", -3.0)
-	get_parent().add_child(proj)
+
+
+## Hitbox of one combo hit (null = the weapon's base hitbox).
+func apply_combo_hitbox(step: ComboStep) -> void:
+	var w := current_weapon()
+	if w == null:
+		return
+	var sc := step.hitbox_scale if step else Vector2.ONE
+	var sh := step.hitbox_shift if step else Vector2.ZERO
+	(_hit_shape.shape as RectangleShape2D).size = w.hitbox_size * sc
+	_hit_shape.position = w.hitbox_offset + sh
+	hitbox.knockback_force = w.knockback * (step.knockback_mult if step else 1.0)
 
 
 func _apply_weapon() -> void:

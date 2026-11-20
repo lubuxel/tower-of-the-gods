@@ -469,7 +469,7 @@ INV_POTIONS,Potions,Thuốc
 SK_BLESSINGS,Blessings (%d),Phước lành (%d)
 ADMIN_MENU,Admin,Admin
 ADMIN_PICK_FLOOR,Test character — pick a floor,Nhân vật test — chọn tầng
-ADMIN_MENU_HINT,"Level 20, 99999 gold, every item and skill. Saved apart from your 3 slots. In game: F1 = admin panel.","Cấp 20, 99999 vàng, đủ mọi đồ và kỹ năng. Lưu riêng, không đụng 3 ô lưu của bạn. Trong game: F1 = bảng Admin."
+ADMIN_MENU_HINT,"Immortal (F1 to turn off), level 20, 99999 gold, every item and skill. Saved apart from your 3 slots. In game: F1 = admin panel.","Bất tử (tắt bằng F1), cấp 20, 99999 vàng, đủ mọi đồ và kỹ năng. Lưu riêng, không đụng 3 ô lưu của bạn. Trong game: F1 = bảng Admin."
 ADMIN_TITLE,ADMIN (F1),ADMIN (F1)
 ADMIN_GOD,God mode (no damage),Bất tử (không mất máu)
 ADMIN_NO_CD,No skill cooldown,Không hồi chiêu
@@ -491,3 +491,4 @@ ADMIN_NO_CHAR,No character loaded.,Chưa có nhân vật.
 ADMIN_KILLED,Killed %d enemies,Đã hạ %d quái
 ADMIN_NOT_FLOOR,Not on a floor.,Không ở trong tầng.
 ADMIN_NOT_CAMPFIRE,Only before the challenge starts.,Chỉ dùng được trước khi bắt đầu thử thách.
+ADMIN_DIFFICULTY,Difficulty:,Độ khó:

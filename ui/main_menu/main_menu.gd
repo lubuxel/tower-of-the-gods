@@ -189,6 +189,20 @@ func _build_admin() -> void:
 	_admin_panel.position = Vector2(8, 32)
 	_admin_panel.visible = false
 	var v := UIKit.vbox(_admin_panel, 4)
+	var drow := UIKit.hbox(v, 6)
+	UIKit.label("ADMIN_DIFFICULTY", 9, UIKit.TEXT, drow)
+	var diff := OptionButton.new()
+	diff.add_theme_font_size_override(&"font_size", 9)
+	diff.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var diffs: Array = DataRegistry.difficulties()
+	diffs.sort_custom(func(x: DifficultyData, y: DifficultyData) -> bool: return x.order < y.order)
+	for d: DifficultyData in diffs:
+		diff.add_item(tr(d.display_name_key))
+		diff.set_item_metadata(diff.item_count - 1, d.id)
+		if d.id == Admin.difficulty_id:
+			diff.select(diff.item_count - 1)
+	diff.item_selected.connect(func(i: int) -> void: Admin.difficulty_id = diff.get_item_metadata(i))
+	drow.add_child(diff)
 	UIKit.label("ADMIN_PICK_FLOOR", 10, Color("ff7a7a"), v)
 	var grid := GridContainer.new()
 	grid.columns = 3

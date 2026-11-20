@@ -12,6 +12,8 @@ const ADMIN_SAVE_DIR := "user://admin_saves/"
 const PANEL_KEY := KEY_F1
 
 var enabled := false
+## Difficulty for the next test character (chosen on the main menu).
+var difficulty_id: StringName = &"normal"
 ## True while playing the admin test character (saves go to ADMIN_SAVE_DIR).
 var in_admin_run := false
 var _real_save_dir := ""
@@ -69,7 +71,7 @@ func make_test_character(floor_number: int = 1) -> CharacterData:
 	var c := CharacterData.new()
 	c.slot = ADMIN_SLOT
 	c.name = "Admin"
-	c.difficulty_id = &"normal"
+	c.difficulty_id = difficulty_id
 	c.primary = &"str"
 	c.roll_tier = 3
 	c.base_attributes = {&"str": 15, &"agi": 15, &"int": 15, &"luck": 10}
@@ -94,6 +96,7 @@ func start_test_run(floor_number: int, scene: String = "") -> void:
 	if not in_admin_run:
 		_real_save_dir = SaveManager.save_dir
 	in_admin_run = true
+	god_mode = true  # admin starts immortal (F1 to turn it off)
 	SaveManager.save_dir = ADMIN_SAVE_DIR  # keep the real slots untouched
 	var c := make_test_character(floor_number)
 	if scene == "":
