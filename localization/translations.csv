@@ -467,3 +467,27 @@ SHOP_OWNED,Owned: %d,Đang có: %d
 INV_BAG_TITLE,Bag %d/%d,Túi đồ %d/%d
 INV_POTIONS,Potions,Thuốc
 SK_BLESSINGS,Blessings (%d),Phước lành (%d)
+ADMIN_MENU,Admin,Admin
+ADMIN_PICK_FLOOR,Test character — pick a floor,Nhân vật test — chọn tầng
+ADMIN_MENU_HINT,"Level 20, 99999 gold, every item and skill. Saved apart from your 3 slots. In game: F1 = admin panel.","Cấp 20, 99999 vàng, đủ mọi đồ và kỹ năng. Lưu riêng, không đụng 3 ô lưu của bạn. Trong game: F1 = bảng Admin."
+ADMIN_TITLE,ADMIN (F1),ADMIN (F1)
+ADMIN_GOD,God mode (no damage),Bất tử (không mất máu)
+ADMIN_NO_CD,No skill cooldown,Không hồi chiêu
+ADMIN_ONE_HIT,One-hit kills,Một đòn hạ gục
+ADMIN_HEAL,Full heal,Hồi đầy
+ADMIN_GOLD,+1000 gold,+1000 vàng
+ADMIN_LEVEL,+1 level,+1 cấp
+ADMIN_POINTS,+10 points,+10 điểm
+ADMIN_SKILLS,All skills,Mọi kỹ năng
+ADMIN_ITEMS,Give items,Thêm đồ
+ADMIN_KILL,Kill enemies,Giết hết quái
+ADMIN_FINISH,Finish floor,Qua tầng ngay
+ADMIN_PREV,◀ Prev floor,◀ Tầng trước
+ADMIN_NEXT,Next floor ▶,Tầng sau ▶
+ADMIN_CAMPFIRE,Campfire,Lửa trại
+ADMIN_RESTART,Restart floor,Chơi lại tầng
+ADMIN_HINT,F1 closes. Only in debug / --admin / admin.txt.,F1 để đóng. Chỉ có khi debug / --admin / admin.txt.
+ADMIN_NO_CHAR,No character loaded.,Chưa có nhân vật.
+ADMIN_KILLED,Killed %d enemies,Đã hạ %d quái
+ADMIN_NOT_FLOOR,Not on a floor.,Không ở trong tầng.
+ADMIN_NOT_CAMPFIRE,Only before the challenge starts.,Chỉ dùng được trước khi bắt đầu thử thách.

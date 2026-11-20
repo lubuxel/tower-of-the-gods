@@ -25,6 +25,7 @@ InputManager="*res://autoload/input_manager.gd"
 SaveManager="*res://autoload/save_manager.gd"
 GameState="*res://autoload/game_state.gd"
 AudioManager="*res://autoload/audio_manager.gd"
+Admin="*res://autoload/admin.gd"
 
 [display]
 

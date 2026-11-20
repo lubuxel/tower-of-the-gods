@@ -25,6 +25,8 @@ func _ready() -> void:
 			player.global_position.x = float(args[4])
 	if scene is BaseFloor and demo != "":
 		_demo_floor(scene, demo)
+	elif demo == "admin_menu" and scene.has_method("_toggle_admin"):
+		scene.call("_toggle_admin")
 	elif demo == "settings" and scene.has_method("_show_settings"):
 		scene.call("_show_settings", true)
 	elif args.size() > 5 and scene.has_method("_show_step"):
@@ -107,6 +109,10 @@ func _demo_floor(f: BaseFloor, demo: String) -> void:
 				chest.interact(f.player)
 		"pause":
 			f.ui.open_pause_menu()
+		"admin":
+			GameState.character = Admin.make_test_character(f.get_floor_number())
+			f.player.setup_from_character(GameState.character)
+			Admin.toggle_panel()
 		"campfire":
 			f.open_campfire()
 		"stats":

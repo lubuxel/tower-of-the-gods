@@ -24,6 +24,7 @@ var _language_option: OptionButton
 
 func _ready() -> void:
 	AudioManager.play_music(&"menu")
+	Admin.leave_admin_run()  # back to the real save slots
 	_build_art()
 	_build_title()
 	_build_buttons()
@@ -35,6 +36,8 @@ func _ready() -> void:
 	_status.position = Vector2(0, 330)
 	_status.size = Vector2(640, 16)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if Admin.enabled:
+		_build_admin()
 	EventBus.locale_changed.connect(func(_l: String) -> void: _update_title())
 	(_play_button if _continue_button.disabled else _continue_button).grab_focus()
 
@@ -170,6 +173,39 @@ func _build_buttons() -> void:
 	_settings_button = _fancy_button("MENU_SETTINGS", "icon_settings.png", _show_settings.bind(true))
 	_buttons.add_child(_settings_button)
 	_buttons.add_child(_fancy_button("MENU_QUIT", "icon_quit.png", get_tree().quit))
+
+
+# --- Admin (debug builds / --admin / admin.txt) ------------------------------------
+
+var _admin_panel: PanelContainer
+
+
+func _build_admin() -> void:
+	var b := UIKit.button("ADMIN_MENU", _toggle_admin, self, 70)
+	b.position = Vector2(8, 8)
+	b.add_theme_font_size_override(&"font_size", 9)
+	b.add_theme_color_override(&"font_color", Color("ff7a7a"))
+	_admin_panel = UIKit.panel(self, Color(0.06, 0.04, 0.1, 0.95), 8)
+	_admin_panel.position = Vector2(8, 32)
+	_admin_panel.visible = false
+	var v := UIKit.vbox(_admin_panel, 4)
+	UIKit.label("ADMIN_PICK_FLOOR", 10, Color("ff7a7a"), v)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override(&"h_separation", 4)
+	grid.add_theme_constant_override(&"v_separation", 4)
+	v.add_child(grid)
+	for fd: FloorData in DataRegistry.floors():
+		var n := fd.floor_number
+		UIKit.button(tr("CP_FLOOR") + " %d" % n, Admin.start_test_run.bind(n), grid, 60)
+	UIKit.button("MENU_TRAINING", Admin.start_test_run.bind(1, TRAINING_ROOM), v)
+	var hint := UIKit.label("ADMIN_MENU_HINT", 8, UIKit.TEXT_DIM, v)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size.x = 200
+
+
+func _toggle_admin() -> void:
+	_admin_panel.visible = not _admin_panel.visible
 
 
 # --- Settings ------------------------------------------------------------------------
