@@ -40,6 +40,7 @@ func _ready() -> void:
 	cam.limit_right = int(room_size.x)
 	cam.limit_bottom = int(room_size.y)
 	player.global_position = spawn.global_position
+	player.reset_physics_interpolation()  # no slide from (0, 0) to the spawn
 	cam.reset_smoothing()
 
 	_apply_difficulty()

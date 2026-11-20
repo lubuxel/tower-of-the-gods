@@ -27,7 +27,10 @@ func _flash() -> void:
 
 
 func _process(_delta: float) -> void:
-	global_position = caster.global_position if is_instance_valid(caster) else global_position
+	# follows the caster where it is drawn (its interpolated position)
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	if is_instance_valid(caster):
+		global_position = caster.get_global_transform_interpolated().origin
 	queue_redraw()
 
 

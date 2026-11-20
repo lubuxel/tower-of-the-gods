@@ -15,6 +15,7 @@ func activate(p_caster: Player, p_skill: SkillData) -> void:
 	caster = p_caster
 	skill = p_skill
 	global_position = caster.global_position
+	reset_physics_interpolation()  # appear on the caster, not slide in
 	effect_sprite = SpriteAnimator.create("skills/" + String(skill.id))
 	if effect_sprite and effect_sprite.has_anim(&"effect"):
 		effect_sprite.flip_h = caster.facing < 0

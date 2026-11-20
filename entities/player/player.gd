@@ -576,6 +576,7 @@ func return_to_safe_ground() -> void:
 	if last_safe_position == Vector2.ZERO:
 		return
 	global_position = last_safe_position + Vector2(0, -2)
+	reset_physics_interpolation()
 	velocity = Vector2.ZERO
 	invuln_timer = maxf(invuln_timer, 1.0)
 
@@ -665,6 +666,7 @@ func _on_died() -> void:
 
 func respawn(at: Vector2) -> void:
 	global_position = at
+	reset_physics_interpolation()
 	velocity = Vector2.ZERO
 	status_effects.clear()
 	health.revive()
