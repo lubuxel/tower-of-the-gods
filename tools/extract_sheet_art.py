@@ -809,8 +809,8 @@ def run_death_reaper():
 
 # ------------------------------------------------------------------ Ogre v2 (artist's per-skill sheet)
 OGRE2_ROWS = [  # (top, ground, label band) per skill row
-    (38, 101, (110, 120)), (186, 250, (257, 266)), (334, 380, (386, 395)),
-    (450, 514, (521, 530)), (596, 645, (653, 663)),
+    (38, 100, (110, 120)), (186, 248, (257, 266)), (334, 379, (386, 395)),
+    (450, 512, (521, 530)), (596, 644, (653, 663)),
 ]
 
 
@@ -820,8 +820,9 @@ def ogre2_bg(a):
 
 
 def ogre2_body(rgb):
+    """Olive skin; bright fire yellow (g >= 225) or orange (r >> g) is not skin."""
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    return (g > b + 45) & (r - g < 22) & (g > 70)
+    return (g > b + 45) & (r - g < 15) & (g > 70) & (g < 225)
 
 
 def label_centers(img, band, x0=20, x1=1100):
@@ -870,20 +871,49 @@ def spaced_cuts(col, lo=36, hi=80, lam=0.35, period=(42, 63)):
     return [x0 + q for q in sorted(set(out))]
 
 
-def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25, x1=1100, min_body=150, k=1.0, by_labels=False, period=(42, 63), min_cluster=60):
+def soft_matte(a, hard_bg, lo, span=70):
+    """Glow-friendly cut-out: pixels a bit brighter than the dark panel get
+    partial alpha (colour un-mixed from the panel) instead of becoming opaque
+    dark blocks; clearly coloured pixels stay solid."""
+    bgc = np.median(a[hard_bg], axis=0) if hard_bg.any() else np.array([28, 16, 42])
+    mx = a.max(axis=2).astype(float)
+    alpha = np.clip((mx - lo) / span, 0.0, 1.0)
+    alpha[hard_bg & (mx < lo)] = 0.0
+    safe = np.maximum(alpha, 1e-3)[..., None]
+    col = (a - bgc * (1 - alpha[..., None])) / safe
+    out = np.zeros(a.shape[:2] + (4,), np.uint8)
+    out[..., :3] = np.clip(col, 0, 255)
+    out[..., 3] = np.where(alpha * 255 < 24, 0, alpha * 255).astype(np.uint8)
+    return out
+
+
+def outline_solid(rgba, color=(16, 10, 24)):
+    """1 px dark outline around the solid parts only (soft glow keeps no rim)."""
+    solid = rgba[..., 3] >= 200
+    grown = solid.copy()
+    grown[1:] |= solid[:-1]; grown[:-1] |= solid[1:]; grown[:, 1:] |= solid[:, :-1]; grown[:, :-1] |= solid[:, 1:]
+    edge = grown & ~solid & (rgba[..., 3] < 120)
+    out = rgba.copy()
+    out[edge, :3] = color
+    out[edge, 3] = 255
+    return out
+
+
+def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25, x1=1100, min_body=150, k=1.0, by_labels=False, period=(42, 63), min_cluster=60, matte_lo=78):
     """Frames of one row: runs of non-empty columns, a run holding several
     frame numbers is split at its emptiest columns. Each frame is anchored on
     the ogre's body; frames with only dust / fire keep the last body."""
     bg_fn = bg_fn or ogre2_bg
     body_fn = body_fn or ogre2_body
     a = img[top:ground, x0:x1]
-    rgba = mask_cut(a, bg_fn(a))
+    rgba = soft_matte(a, bg_fn(a), matte_lo)
     # drop the box's header leftovers: thin lines and small bits along the top
     for ys, xs in components(rgba[..., 3] > 0):
         hgt, wid = ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
         if (hgt <= 4 and wid >= 8) or (ys.max() < 14 and len(ys) < 400) or (ys.max() < 18 and xs.max() < 30):
             rgba[ys, xs, 3] = 0
-    occ = (rgba[..., 3] > 0).sum(axis=0) > 1
+    hard = rgba[..., 3] >= 96  # glow doesn't count for frame borders
+    occ = hard.sum(axis=0) > 1
     runs, s = [], None
     for x, o in enumerate(occ):
         if o and s is None:
@@ -897,16 +927,16 @@ def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25,
     if by_labels:
         # even-ish spacing: cuts at the emptiest columns, spacing close to the
         # row's period (labels on this sheet don't line up with the pictures)
-        cut_x = spaced_cuts((rgba[..., 3] > 0).sum(axis=0), lo=min(36, period[0] - 6), period=period)
+        cut_x = spaced_cuts(hard.sum(axis=0), lo=min(36, period[0] - 6), period=period)
         cuts = [(cut_x[i], cut_x[i + 1]) for i in range(len(cut_x) - 1)
-                if (rgba[:, cut_x[i]:cut_x[i + 1], 3] > 0).sum() >= 150]
+                if hard[:, cut_x[i]:cut_x[i + 1]].sum() >= 150]
     for s, e in ([] if by_labels else runs):
         n_lab = sum(1 for c in labels if s - 4 <= c < e + 4)
         if e - s < 4 or n_lab == 0:
             continue
         if n_lab == 1:
             cuts.append((s, e)); continue
-        col = (rgba[:, s:e, 3] > 0).sum(axis=0).astype(float)
+        col = hard[:, s:e].sum(axis=0).astype(float)
         bounds = [s]
         for i in range(1, n_lab):
             target = (e - s) * i / n_lab
@@ -919,7 +949,7 @@ def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25,
     h = ground - top
     for s, e in cuts:
         crop = rgba[:, s:e].copy()
-        body = body_fn(crop[..., :3].astype(int)) & (crop[..., 3] > 0)
+        body = body_fn(crop[..., :3].astype(int)) & (crop[..., 3] >= 96)
         canvas = np.zeros((h, W, 4), np.uint8)
         if body.sum() >= min_body:
             # whole figure = the biggest piece; anchor its body centre
@@ -941,12 +971,26 @@ def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25,
         ys, xs = np.nonzero(crop[..., 3])
         ok = (xs + off >= 0) & (xs + off < W)
         canvas[ys[ok], xs[ok] + off] = crop[ys[ok], xs[ok]]
+        # fade the last few columns at the cut so effects don't end in a straight edge
+        cw0 = e - s
+        ramp = np.clip(np.minimum(np.arange(cw0), np.arange(cw0)[::-1]) / 6.0 + 0.15, 0, 1)
+        fade = np.ones(W)
+        cols = np.arange(cw0) + off
+        okc = (cols >= 0) & (cols < W)
+        fade[cols[okc]] = ramp[okc]
+        canvas[..., 3] = (canvas[..., 3] * fade[None, :]).astype(np.uint8)
         if k != 1.0:
             im = Image.fromarray(canvas, "RGBA")
-            im = im.resize((round(W * k), round(h * k)), Image.LANCZOS)
-            canvas = np.asarray(im).copy()
-            canvas[..., 3] = np.where(canvas[..., 3] > 110, 255, 0)
-        out.append(outline(pad(canvas))[1:-1, 1:-1])
+            # resize in premultiplied space so soft edges don't pick up dark fringes
+            pm = np.asarray(im).astype(float)
+            pm[..., :3] *= pm[..., 3:4] / 255.0
+            big = [np.asarray(Image.fromarray(pm[..., i].astype(np.uint8)).resize((round(W * k), round(h * k)), Image.LANCZOS)).astype(float) for i in range(4)]
+            al = big[3]
+            col = np.stack(big[:3], axis=-1) * 255.0 / np.maximum(al, 1)[..., None]
+            canvas = np.zeros(al.shape + (4,), np.uint8)
+            canvas[..., :3] = np.clip(col, 0, 255)
+            canvas[..., 3] = np.where(al < 24, 0, np.where(al > 200, 255, al)).astype(np.uint8)
+        out.append(outline_solid(pad(canvas))[1:-1, 1:-1])
     return out
 
 
@@ -955,7 +999,7 @@ def run_ogre_v2():
     if not os.path.exists(src):
         return False
     img = load_rgb("ogre_skills_v2.webp")
-    rows = [ogre2_frames(img, t, g, band) for t, g, band in OGRE2_ROWS]
+    rows = [ogre2_frames(img, t, g, band, min_body=60, by_labels=True, period=(44, 66)) for t, g, band in OGRE2_ROWS]
     cell = (160, 72)
     clear_folder("ogre")
     # fraction of each row: windup | active | recovery (from the sheet's labels)
@@ -1012,11 +1056,11 @@ def run_lizard_v2():
         # the sheet draws the king at different sizes per row: scale each row
         # so his first frame is LIZ2_WIDTH px wide
         probe = ogre2_frames(img, top, band[0] - 1, band, W=120, bg_fn=liz2_bg, body_fn=liz2_body,
-                             x0=172, x1=1104, min_body=12, k=1.0, by_labels=True, period=period)
+                             x0=172, x1=1104, min_body=12, k=1.0, by_labels=True, period=period, matte_lo=60)
         xs = np.nonzero(probe[0][..., 3].any(axis=0))[0]
         k = LIZ2_WIDTH / max(1, xs.max() - xs.min() + 1)
         rows.append(ogre2_frames(img, top, band[0] - 1, band, W=120, bg_fn=liz2_bg, body_fn=liz2_body,
-                                 x0=172, x1=1104, min_body=12, k=k, by_labels=True, period=period))
+                                 x0=172, x1=1104, min_body=12, k=k, by_labels=True, period=period, matte_lo=60))
         prev_end = band[1]
     h = max(f.shape[0] for r in rows for f in r)
     w = max(f.shape[1] for r in rows for f in r)
