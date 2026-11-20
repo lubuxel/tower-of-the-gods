@@ -1124,11 +1124,225 @@ def run_lizard_v2():
     return True
 
 
+# ------------------------------------------------------------------ Ogre v3 (artist's per-skill sheets, grid layout)
+# (sheet, [(top, bottom, frame count)]) per animation part; x range 160..1772
+OGRE3 = {
+    "basic": [(110, 228, 8), (262, 381, 15), (414, 545, 10)],
+    "club_b": [(108, 222, 7), (249, 398, 15, 160, {11}, {4}), (433, 556, 7)],  # strike: 5 = rest of 4's arc (merged), 12 = flame pillar
+    "ground_slam": [(107, 234, 9), (268, 396, 8), (429, 550, 10)],
+    "charge": [(104, 201, 8), (229, 324, 15), (352, 447, 1), (472, 567, 3)],
+    "rage_slam": [(106, 232, 10), (270, 397, 8), (434, 555, 10)],
+    "leap_slam": [(108, 218, 8, 140), (264, 384, 19, 105), (430, 538, 8, 130)],  # (.., x0) narrower title column
+}
+OGRE3_HEIGHT = 44  # ogre height in game pixels (matches the other strips)
+
+
+def fixed_cuts(hard, n, lam=0.5, avoid=None):
+    """Exactly n frames: dynamic programming over cut columns; cost = pixels
+    cut through + distance from the average frame width."""
+    occ = hard.sum(axis=0).astype(float)
+    xs = np.nonzero(occ > 1)[0]
+    x0, x1 = int(xs.min()), int(xs.max()) + 1
+    if avoid is not None:  # never cut through the figure itself
+        occ = occ + avoid.sum(axis=0) * 25.0
+    L = x1 - x0
+    P = L / n
+    lo, hi = int(P * 0.5), int(P * 1.6)
+    c = occ[x0:x1 + 1]
+    INF = 1e18
+    cost = np.full((n + 1, L + 1), INF)
+    back = np.zeros((n + 1, L + 1), int)
+    cost[0, 0] = 0.0
+    for k in range(1, n + 1):
+        for x in range(L + 1):
+            g = np.arange(lo, hi + 1)
+            p = x - g
+            ok = p >= 0
+            if not ok.any():
+                continue
+            p, g = p[ok], g[ok]
+            v = cost[k - 1, p] + lam * np.abs(g - P)
+            j = int(np.argmin(v))
+            if v[j] < INF:
+                cost[k, x] = v[j] + (c[x] if x < L else 0.0)
+                back[k, x] = p[j]
+    cuts = [L]
+    x = L
+    for k in range(n, 0, -1):
+        x = back[k, x]
+        cuts.append(x)
+    return [x0 + q for q in reversed(cuts)]
+
+
+def grid_cuts(hard, n):
+    """n frames laid out evenly: borders near even spacing, nudged to the
+    emptiest column."""
+    col = hard.sum(axis=0)
+    xs = np.nonzero(col > 1)[0]
+    x0, x1 = int(xs.min()), int(xs.max()) + 1
+    P = (x1 - x0) / n
+    cuts = [x0]
+    for i in range(1, n):
+        c = x0 + P * i
+        lo, hi = int(c - P * 0.3), int(c + P * 0.3)
+        w = col[lo:hi] + np.abs(np.arange(lo, hi) - c) * 0.2
+        cuts.append(lo + int(np.argmin(w)))
+    cuts.append(x1)
+    return cuts
+
+
+def body_cuts(a, hard, n, merge=45):
+    """Frame borders from the ogre bodies: centres = clusters of skin colour,
+    borders = emptiest column between two centres. None if the count is off."""
+    skin = ogre2_body(a) & hard
+    col = skin.sum(axis=0)
+    cl, cur = [], []
+    for x in range(len(col)):
+        if col[x] > 0:
+            if cur and x - cur[-1] > 6:
+                cl.append(cur); cur = []
+            cur.append(x)
+    if cur:
+        cl.append(cur)
+    cl = [c for c in cl if col[c[0]:c[-1] + 1].sum() > 60]
+    centres = []
+    for c in cl:
+        m = float(np.average(np.arange(c[0], c[-1] + 1), weights=col[c[0]:c[-1] + 1]))
+        if centres and m - centres[-1][-1] < merge:
+            centres[-1].append(m)
+        else:
+            centres.append([m])
+    centres = [sum(c) / len(c) for c in centres]
+    if len(centres) != n:
+        return None
+    occ = hard.sum(axis=0)
+    xs = np.nonzero(occ > 1)[0]
+    cuts = [int(xs.min())]
+    for i in range(n - 1):
+        lo, hi = int(centres[i] + 20), int(centres[i + 1] - 20)
+        if hi <= lo:
+            cuts.append(int((centres[i] + centres[i + 1]) / 2)); continue
+        cuts.append(lo + int(np.argmin(occ[lo:hi])))
+    cuts.append(int(xs.max()) + 1)
+    return cuts
+
+
+def ogre3_row(img, top, bottom, n, x0=160, fx=(), merge=(), W=360):
+    a = img[top:bottom, x0:min(img.shape[1] - 8, 1772)]
+    rgba = soft_matte(a, ogre2_bg(a), 78)
+    hard = rgba[..., 3] >= 96
+    cuts = fixed_cuts(hard, n, avoid=ogre2_body(a) & hard)
+    # frames in `merge` are the tail of the previous one (an arc reaching
+    # into the next slot): drop the border between them
+    fx = {i - sum(1 for m in merge if m <= i) for i in fx}
+    cuts = [c for i, c in enumerate(cuts) if i not in merge]
+    h = bottom - top
+    # the figure of each frame = its biggest solid piece (skin colour differs
+    # between sheets, so no colour test here)
+    crops, figs = [], []
+    for s, e in zip(cuts[:-1], cuts[1:]):
+        crop = rgba[:, s:e]
+        pieces = components(crop[..., 3] >= 200)
+        big = max(pieces, key=lambda c: len(c[0])) if pieces else None
+        crops.append(crop)
+        figs.append(big)
+    sizes = [len(f[0]) if f is not None else 0 for f in figs]
+    typical = float(np.median(sizes)) if sizes else 1.0
+    pre, masks = [], []
+    last_ax = None
+    for idx, (crop, big, size) in enumerate(zip(crops, figs, sizes)):
+        effect_only = size < typical * 0.35 or idx in fx
+        if big is not None and not effect_only:
+            ax = int(big[1].mean())
+        elif last_ax is not None:
+            ax = last_ax  # effect-only: same place in its slot as the last ogre
+        else:
+            ax = crop.shape[1] // 2
+        last_ax = ax
+        canvas = np.zeros((h, W, 4), np.uint8)
+        off = W // 2 - ax
+        ys, xs = np.nonzero(crop[..., 3])
+        ok = (xs + off >= 0) & (xs + off < W)
+        canvas[ys[ok], xs[ok] + off] = crop[ys[ok], xs[ok]]
+        canvas = solidify(canvas)
+        if effect_only and pre:
+            # effect-only frame: keep the ogre of the previous frame under it
+            prev = pre[-1].copy()
+            m = canvas[..., 3] > 0
+            prev[m] = canvas[m]
+            canvas = prev
+        fig_mask = np.zeros(canvas.shape[:2], bool)
+        if big is not None:
+            yy, xx = big[0], big[1] + off
+            okm = (xx >= 0) & (xx < W)
+            fig_mask[yy[okm], xx[okm]] = True
+        pre.append(canvas)
+        masks.append(fig_mask if not effect_only else (masks[-1] if masks else fig_mask))
+    # the row's ground = lowest solid pixel of its frames: trim below it so
+    # every strip stands on the same line in game
+    ground = max((int(np.nonzero((f[..., 3] >= 200).any(axis=1))[0].max()) for f in pre if (f[..., 3] >= 200).any()), default=h - 1)
+    pre = [f[:ground + 1] for f in pre]
+    masks = [m[:ground + 1] for m in masks]
+    return align_frames(pre, masks, reach=14)
+
+
+def downscale(f, k):
+    im = Image.fromarray(f, "RGBA")
+    pm = np.asarray(im).astype(float)
+    pm[..., :3] *= pm[..., 3:4] / 255.0
+    size = (max(1, round(im.width * k)), max(1, round(im.height * k)))
+    ch = [np.asarray(Image.fromarray(pm[..., i].astype(np.uint8)).resize(size, Image.LANCZOS)).astype(float) for i in range(4)]
+    al = ch[3]
+    col = np.stack(ch[:3], axis=-1) * 255.0 / np.maximum(al, 1)[..., None]
+    out = np.zeros(al.shape + (4,), np.uint8)
+    out[..., :3] = np.clip(col, 0, 255)
+    out[..., 3] = np.where(al < 40, 0, np.where(al > 150, 255, al)).astype(np.uint8)
+    return out
+
+
+def run_ogre_v3():
+    def src(n):
+        for ext in ("webp", "png"):
+            if os.path.exists(os.path.join(ROOT, f"art/source/ogre_v3_{n}.{ext}")):
+                return f"ogre_v3_{n}.{ext}"
+        return None
+    if not all(src(n) for n in OGRE3):
+        return False
+    parts = {}
+    for name, rows in OGRE3.items():
+        img = load_rgb(src(name))
+        parts[name] = [ogre3_row(img, *r) for r in rows]
+    # scale: idle ogre body height -> OGRE3_HEIGHT
+    ys = np.nonzero((parts["basic"][0][0][..., 3] == 255).any(axis=1))[0]
+    k = OGRE3_HEIGHT / (ys.max() - ys.min() + 1)
+    small = {n: [[downscale(f, k) for f in row] for row in rows] for n, rows in parts.items()}
+    anims = {
+        "idle": small["basic"][0], "walk": small["basic"][1], "hurt": small["basic"][2],
+        "club_swing_windup": small["club_b"][0], "club_swing": small["club_b"][1], "club_swing_recovery": small["club_b"][2],
+        "ground_slam_windup": small["ground_slam"][0], "ground_slam": small["ground_slam"][1], "ground_slam_recovery": small["ground_slam"][2],
+        "charge_windup": small["charge"][0], "charge": small["charge"][1], "charge_recovery": small["charge"][2] + small["charge"][3],
+        "rage_slam_windup": small["rage_slam"][0], "rage_slam": small["rage_slam"][1], "rage_slam_recovery": small["rage_slam"][2],
+    }
+    anims.update({"leap_slam_windup": small["leap_slam"][0], "leap_slam": small["leap_slam"][1],
+                  "leap_slam_recovery": small["leap_slam"][2]})
+    # trim empty margins shared by all frames, then one cell for everything
+    cw = max(f.shape[1] for fr in anims.values() for f in fr)
+    ch = max(f.shape[0] for fr in anims.values() for f in fr)
+    clear_folder("ogre")
+    for name, fr in anims.items():
+        save_strip(fr, "ogre", name, (cw + cw % 2, ch))
+    with open(os.path.join(ART, "sprites/ogre", "sprite.cfg"), "a") as f:
+        f.write("\n[fps]\nidle=8\nwalk=14\nhurt=24\n")
+    print("ogre v3:", {n: len(f) for n, f in anims.items()}, "cell", cw, ch, "scale %.2f" % k)
+    return True
+
+
 run()
 run_skills()
 run_anim_skills()
 run_bosses()
 run_ogre_v2()
+run_ogre_v3()
 run_lizard_v2()
 run_hero_attack()
 run_death_reaper()
