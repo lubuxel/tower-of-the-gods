@@ -1300,6 +1300,56 @@ def downscale(f, k):
     return out
 
 
+# Ogre v3 skin: the artist's leap / rage slam sheets are a deep yellow, the
+# others a greener yellow. Every sheet's skin is mapped onto that deep yellow.
+OGRE3_SKIN_REF = ("leap_slam", "rage_slam")
+
+
+def _hsv(f):
+    return np.asarray(Image.fromarray(f[..., :3], "RGB").convert("HSV")).astype(float)
+
+
+def _skin_weight(hsv, alpha):
+    # soft band around the skin hues (yellow-green), saturated, opaque
+    h = hsv[..., 0] * 360.0 / 255.0
+    w = np.clip((h - 28.0) / 6.0, 0, 1) * np.clip((95.0 - h) / 10.0, 0, 1)
+    w *= np.clip((hsv[..., 1] - 45.0) / 25.0, 0, 1) * np.clip((hsv[..., 2] - 40.0) / 20.0, 0, 1)
+    return w * (alpha > 0)
+
+
+def _skin_samples(frames):
+    hs, ss, vs = [], [], []
+    for f in frames:
+        hsv = _hsv(f)
+        m = _skin_weight(hsv, f[..., 3]) > 0.5
+        hs.append(hsv[..., 0][m]); ss.append(hsv[..., 1][m]); vs.append(hsv[..., 2][m])
+    return [np.concatenate(x) for x in (hs, ss, vs)]
+
+
+def ogre3_recolour(rows, ref):
+    """Quantile-maps the skin hue / saturation / value of these frames onto `ref`."""
+    frames = [f for row in rows for f in row]
+    src = _skin_samples(frames)
+    qs = np.linspace(0, 100, 33)
+    maps = [(np.percentile(a, qs), np.percentile(b, qs)) for a, b in zip(src, ref)]
+    out = []
+    for row in rows:
+        new = []
+        for f in row:
+            hsv = _hsv(f)
+            w = _skin_weight(hsv, f[..., 3])
+            res = hsv.copy()
+            for c, (sq, rq) in enumerate(maps):
+                res[..., c] = np.interp(hsv[..., c], sq, rq)
+            res = hsv + (res - hsv) * w[..., None]
+            rgb = np.asarray(Image.fromarray(np.clip(res, 0, 255).astype(np.uint8), "HSV").convert("RGB"))
+            g = f.copy()
+            g[..., :3] = np.where(w[..., None] > 0, rgb, f[..., :3])
+            new.append(g)
+        out.append(new)
+    return out
+
+
 def run_ogre_v3():
     def src(n):
         for ext in ("webp", "png"):
@@ -1316,6 +1366,8 @@ def run_ogre_v3():
     ys = np.nonzero((parts["basic"][0][0][..., 3] == 255).any(axis=1))[0]
     k = OGRE3_HEIGHT / (ys.max() - ys.min() + 1)
     small = {n: [[downscale(f, k) for f in row] for row in rows] for n, rows in parts.items()}
+    ref = _skin_samples([f for n in OGRE3_SKIN_REF for row in small[n] for f in row])
+    small = {n: rows if n in OGRE3_SKIN_REF else ogre3_recolour(rows, ref) for n, rows in small.items()}
     anims = {
         "idle": small["basic"][0], "walk": small["basic"][1], "hurt": small["basic"][2],
         "club_swing_windup": small["club_b"][0], "club_swing": small["club_b"][1], "club_swing_recovery": small["club_b"][2],
