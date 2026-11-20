@@ -516,6 +516,32 @@ func test_weapon_combos() -> void:
 	await _physics_frames(1)
 
 
+func test_every_skill_casts() -> void:
+	var world := _make_world()
+	var p := _spawn_player(world)
+	var c := Admin.make_test_character(1)
+	var old_dir := SaveManager.save_dir
+	SaveManager.save_dir = "user://test_saves_skills/"
+	await _physics_frames(3)
+	for s: SkillData in DataRegistry.skills():
+		var slot := SkillComponent.ULTIMATE_SLOT if s.is_ultimate else 0
+		c.set_skill_slot(slot, s.id)
+		p.setup_from_character(c)
+		p.mana.refill()
+		p.stamina.refill()
+		p.health.refill()
+		p.skills._cooldowns[slot] = 0.0
+		if p.state_machine.is_in(&"castskill") or p.state_machine.is_in(&"attack"):
+			await _physics_frames(40)
+		check(p.try_cast_skill(slot), "skill %s can be cast" % s.id)
+		await _physics_frames(30)
+		check(is_instance_valid(p) and not p.health.is_dead, "player fine after %s" % s.id)
+	SaveManager.save_dir = old_dir
+	_release_all()
+	world.queue_free()
+	await _physics_frames(1)
+
+
 func test_player_from_character() -> void:
 	var c := CharacterData.new()
 	c.primary = &"agi"

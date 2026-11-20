@@ -17,20 +17,53 @@ const WEAPON_NAMES := ["longsword", "sword_shield", "spear", "hammer", "bow", "s
 ## Artist sprites (res://art/sprites/player/), null = draw placeholder shapes.
 var sprite: SpriteAnimator
 var _combo_seen := -1
+## Smooth 60 FPS squash / lean / afterimages on top of the frames.
+var juice: SpriteJuice
+var _was_on_floor := true
+var _last_vy := 0.0
+var _last_state: StringName = &""
+var _hit_seen := false
 
 
 func _ready() -> void:
 	sprite = SpriteAnimator.create("player")
 	if sprite:
 		add_child(sprite)
+		juice = SpriteJuice.new(sprite)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	# Flicker during i-frames after a hit.
 	visible = not (player.invuln_timer > 0.0 and int(player.invuln_timer * 20.0) % 2 == 0)
 	if sprite:
 		_update_sprite()
+		_update_juice(delta)
 	queue_redraw()
+
+
+func _update_juice(delta: float) -> void:
+	var state := player.state_machine.get_current_name()
+	var on_floor := player.is_on_floor()
+	if on_floor and not _was_on_floor and _last_vy > 120.0:
+		juice.punch(Vector2(0.22, -0.2) * clampf(_last_vy / 400.0, 0.4, 1.0))  # landing squash
+	if state == &"jump" and _last_state != &"jump":
+		juice.punch(Vector2(-0.12, 0.16))  # take-off stretch
+	if state == &"hurt" and _last_state != &"hurt":
+		juice.shake(0.18)
+		juice.punch(Vector2(0.1, -0.08))
+	var hit_on := state == &"attack" and player.hitbox.monitoring
+	if hit_on and not _hit_seen:
+		juice.punch(Vector2(0.1, -0.07))  # weight of the blow
+	_hit_seen = hit_on
+	var ghosts := state == &"dash" or (state == &"attack" and absf(player.velocity.x) > 70.0) \
+		or (state == &"castskill" and absf(player.velocity.x) > 150.0)
+	var mood: StringName = state
+	if state == &"run" and absf(player.velocity.x) < 5.0:
+		mood = &"idle"
+	juice.update(delta, mood, player.velocity, player.facing, ghosts, player.get_parent())
+	_was_on_floor = on_floor
+	_last_vy = player.velocity.y
+	_last_state = state
 
 
 ## Animation names (first existing one is used), see docs/ART_GUIDE.md.

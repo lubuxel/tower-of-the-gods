@@ -14,6 +14,9 @@ var _dead_time := 0.0
 ## Artist sprites (res://art/sprites/<stats id>/), null = placeholder shapes.
 var sprite: SpriteAnimator
 var _phase_seen := -1
+## Smooth 60 FPS breathing / bob / squash / afterimages on top of the frames.
+var juice: SpriteJuice
+var _last_state: StringName = &""
 
 
 func _ready() -> void:
@@ -21,6 +24,9 @@ func _ready() -> void:
 		sprite = SpriteAnimator.create(String(enemy.stats.id))
 		if sprite:
 			add_child(sprite)
+			juice = SpriteJuice.new(sprite)
+			juice.ghost_color = Color(1.0, 0.6, 0.6, 0.45)
+			juice.strength = 0.6 if enemy.stats.max_hp >= 300.0 else 1.0  # bosses move heavier
 
 
 func _process(delta: float) -> void:
@@ -29,7 +35,23 @@ func _process(delta: float) -> void:
 		modulate.a = clampf(1.0 - _dead_time / 1.2, 0.0, 1.0)
 	if sprite:
 		_update_sprite()
+		_update_juice(delta)
 	queue_redraw()
+
+
+func _update_juice(delta: float) -> void:
+	if enemy.health.is_dead:
+		return
+	var state := enemy.state_machine.get_current_name()
+	if state == &"hurt" and _last_state != &"hurt":
+		juice.shake(0.15)
+		juice.punch(Vector2(0.08, -0.06))
+	_last_state = state
+	var mood := state
+	if state == &"attack":
+		mood = &"other"
+	var ghosts := state == &"attack" and absf(enemy.velocity.x) > 180.0  # charges, lunges
+	juice.update(delta, mood, enemy.velocity, enemy.facing, ghosts, enemy.get_parent())
 
 
 ## Animation names (first existing one is used), see docs/ART_GUIDE.md.
@@ -65,6 +87,8 @@ func _update_sprite() -> void:
 		if enemy.attack_phase != _phase_seen:
 			_phase_seen = enemy.attack_phase
 			sprite.restart()
+			if juice and enemy.attack_phase == Enemy.AttackPhase.ACTIVE:
+				juice.punch(Vector2(0.1, -0.08))  # the blow lands
 	else:
 		_phase_seen = -1
 	sprite.modulate = Color(1.0, 0.75, 0.7) if enemy.enraged else Color.WHITE

@@ -7,7 +7,7 @@ extends CanvasLayer
 ## In game: F1 opens the cheat panel (god mode, gold, levels, skills, items,
 ## kill enemies, finish / skip floors...).
 
-const ADMIN_SLOT := 9
+const ADMIN_SLOT := SaveManager.ADMIN_SLOT
 const ADMIN_SAVE_DIR := "user://admin_saves/"
 const PANEL_KEY := KEY_F1
 

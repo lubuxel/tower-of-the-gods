@@ -18,7 +18,7 @@ func has_save(slot: int) -> bool:
 
 
 func save_character(c: CharacterData) -> bool:
-	if c.slot < 0 or c.slot >= SLOT_COUNT:
+	if (c.slot < 0 or c.slot >= SLOT_COUNT) and c.slot != ADMIN_SLOT:
 		push_error("SaveManager: invalid slot %d" % c.slot)
 		return false
 	DirAccess.make_dir_recursive_absolute(save_dir)
@@ -56,6 +56,10 @@ func delete_slot(slot: int) -> void:
 	if has_save(slot):
 		DirAccess.remove_absolute(slot_path(slot))
 		slot_changed.emit(slot)
+
+
+## Extra slot for the admin test character (outside the 3 player slots).
+const ADMIN_SLOT := 9
 
 
 ## Slot with the most recently updated save, or -1.

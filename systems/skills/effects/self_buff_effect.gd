@@ -26,11 +26,13 @@ func _flash() -> void:
 	tween.tween_callback(queue_free)
 
 
-func _process(_delta: float) -> void:
-	# follows the caster where it is drawn (its interpolated position)
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+## Follows the caster on physics ticks, so it is interpolated exactly like him.
+func _physics_process(_delta: float) -> void:
 	if is_instance_valid(caster):
-		global_position = caster.get_global_transform_interpolated().origin
+		global_position = caster.global_position
+
+
+func _process(_delta: float) -> void:
 	queue_redraw()
 
 
