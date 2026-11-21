@@ -11,8 +11,12 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 DIR = os.path.join(ROOT, "art/sprites/player")
-CW, CH = 128, 64
-SS = 4  # supersampling for effects
+CW, CH = 128, 64  # game pixels (all coordinates below)
+# the hero strips are stored HI x bigger (see sprite.cfg scale)
+_cfg = open(os.path.join(DIR, "sprite.cfg")).read() if os.path.exists(os.path.join(DIR, "sprite.cfg")) else ""
+HI = int(_cfg.split("cell_w=")[1].split()[0]) // CW if "cell_w=" in _cfg else 1
+PW, PH = CW * HI, CH * HI  # stored cell size
+SS = 4 * HI  # supersampling for effects (coordinate -> layer pixel)
 
 PURPLE = [(255, 245, 255), (214, 150, 255), (130, 70, 220)]
 GOLD = [(255, 250, 220), (255, 200, 90), (220, 110, 30)]
@@ -22,7 +26,7 @@ CYAN = [(240, 255, 255), (140, 220, 255), (60, 120, 230)]
 
 def frames_of(name):
     im = Image.open(os.path.join(DIR, name + ".png")).convert("RGBA")
-    return [im.crop((i * CW, 0, i * CW + CW, CH)) for i in range(im.width // CW)]
+    return [im.crop((i * PW, 0, i * PW + PW, PH)) for i in range(im.width // PW)]
 
 
 def layer():
@@ -31,7 +35,7 @@ def layer():
 
 def down(big):
     """Supersampled effect layer -> cell size, crisp-ish alpha."""
-    im = big.resize((CW, CH), Image.LANCZOS)
+    im = big.resize((PW, PH), Image.LANCZOS)
     a = np.asarray(im).copy()
     a[..., 3] = np.where(a[..., 3] < 40, 0, np.minimum(255, a[..., 3] * 1.15)).astype(np.uint8)
     return Image.fromarray(a, "RGBA")
@@ -102,7 +106,7 @@ def build(body, plan):
     """plan: list of (body frame index, dx, dy, [effect callables taking `big`])."""
     out = []
     for idx, dx, dy, fx in plan:
-        cell = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
+        cell = Image.new("RGBA", (PW, PH), (0, 0, 0, 0))
         big = layer()
         behind = [f for f in fx if getattr(f, "behind", False)]
         front = [f for f in fx if not getattr(f, "behind", False)]
@@ -111,7 +115,7 @@ def build(body, plan):
         if behind:
             cell.alpha_composite(down(big))
             big = layer()
-        cell.alpha_composite(body[idx], (dx, dy))
+        cell.alpha_composite(body[idx], (dx * HI, dy * HI))
         for f in front:
             f(big)
         cell.alpha_composite(down(big))
@@ -120,9 +124,9 @@ def build(body, plan):
 
 
 def save(frames, name):
-    img = Image.new("RGBA", (CW * len(frames), CH), (0, 0, 0, 0))
+    img = Image.new("RGBA", (PW * len(frames), PH), (0, 0, 0, 0))
     for i, f in enumerate(frames):
-        img.alpha_composite(f, (i * CW, 0))
+        img.alpha_composite(f, (i * PW, 0))
     img.save(os.path.join(DIR, name + ".png"))
     print(name, len(frames), "frames")
 

@@ -17,6 +17,15 @@ ART = os.path.join(ROOT, "art")
 PREVIEW = os.path.join(ROOT, "build/extract")
 os.makedirs(PREVIEW, exist_ok=True)
 SHEET = np.asarray(Image.open(SRC).convert("RGB")).astype(int)
+# Every strip is written HI x bigger than it is drawn in game; sprite.cfg
+# says scale=1/HI + filter=linear, so the art is drawn at the window's real
+# resolution (sharp) instead of being blown up from tiny pixels (blurry).
+# Sizes in the tables below stay in game pixels; px() converts.
+HI = 2
+
+
+def px(v):
+    return tuple(int(x * HI) for x in v)
 
 
 def cutout(box, t_step=16, t_bg=62, img=None, hole=None):
@@ -153,7 +162,8 @@ def trim(rgba):
     return rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
-def scale(rgba, k):
+def scale(rgba, k, hi=True):
+    k = k * HI if hi else k
     img = Image.fromarray(rgba, "RGBA")
     w, h = max(1, round(img.width * k)), max(1, round(img.height * k))
     small = img.resize((w, h), Image.LANCZOS)
@@ -188,14 +198,20 @@ def strip(frames, cell, anchor="feet"):
     return out
 
 
-def save(img, path, cell=None, origin=None):
+def save(img, path, cell=None, origin=None, draw_scale=None):
+    """cell / origin in the image's own pixels; draw_scale = in-game size
+    of one image pixel (default 1/HI)."""
     full = os.path.join(ART, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
     img.save(full)
-    if cell and (cell[0] != cell[1] or origin):
-        cfg = os.path.join(os.path.dirname(full), "sprite.cfg")
-        ox, oy = origin or (cell[0] // 2, cell[1])
-        open(cfg, "w").write(f"[sheet]\ncell_w={cell[0]}\ncell_h={cell[1]}\norigin_x={ox}\norigin_y={oy}\n")
+    cell = cell or (img.height, img.height)
+    ds = 1.0 / HI if draw_scale is None else draw_scale
+    cfg = os.path.join(os.path.dirname(full), "sprite.cfg")
+    ox, oy = origin or (cell[0] // 2, cell[1])
+    text = f"[sheet]\ncell_w={cell[0]}\ncell_h={cell[1]}\norigin_x={ox}\norigin_y={oy}\n"
+    if ds != 1.0:
+        text += f"scale={ds:.4f}\nfilter=\"linear\"\n"
+    open(cfg, "w").write(text)
     return full
 
 
@@ -258,17 +274,17 @@ def run():
     TOUCHING = {"run": 3, "dash": 2, "hurt": 2, "stunned": 3, "dead": 2}  # figures that touch
     for anim, box in PLAYER.items():
         fr = frames_of(box, PK, components=anim in ("jump", "fall"), count=TOUCHING.get(anim, 0))
-        s = strip(fr, PLAYER_CELL)
-        save(s, f"sprites/player/{anim}.png", PLAYER_CELL, (64, 64))
+        s = strip(fr, px(PLAYER_CELL))
+        save(s, f"sprites/player/{anim}.png", px(PLAYER_CELL), px((64, 64)))
         previews.append((f"player/{anim} ({len(fr)})", s))
     # weapon attacks: all frames of the row = one strip used for every combo hit
     for wname, box in WEAPON_ROWS.items():
         fr = frames_of(box, PK)
-        s = strip(fr, PLAYER_CELL)
-        save(s, f"sprites/player/attack_{wname}.png", PLAYER_CELL, (64, 64))
+        s = strip(fr, px(PLAYER_CELL))
+        save(s, f"sprites/player/attack_{wname}.png", px(PLAYER_CELL), px((64, 64)))
         previews.append((f"attack_{wname} ({len(fr)})", s))
         if wname == "longsword":
-            save(s, "sprites/player/attack.png", PLAYER_CELL, (64, 64))  # generic fallback
+            save(s, "sprites/player/attack.png", px(PLAYER_CELL), px((64, 64)))  # generic fallback
         if wname == "sword_shield":
             pass
     # the block pose with a shield also for the great shield
@@ -276,6 +292,7 @@ def run():
     for eid, (box, k, cell) in ROSTER.items():
         fr = frames_of(box, k, min_gap=6)
         f = max(fr, key=lambda a: a.shape[0] * a.shape[1])
+        cell = px(cell)
         s = strip([f], cell)
         save(s, f"sprites/{eid}/idle.png", cell, (cell[0] // 2, cell[1]))
         previews.append((f"{eid}/idle", s))
@@ -283,7 +300,7 @@ def run():
     # frames given one by one (effects join them together in the sheet)
     club = [scale(trim(cutout(b)), 0.95) for b in [(955, 146, 1027, 226), (1050, 146, 1107, 226), (1120, 146, 1242, 226), (1248, 146, 1317, 226)]]
     slam = [scale(trim(cutout(b)), 0.95) for b in [(958, 268, 1035, 331), (1050, 262, 1102, 331), (1115, 270, 1235, 331), (1238, 268, 1310, 331)]]
-    cell = (128, 96)
+    cell = px((128, 96))
     if len(club) >= 4:
         save(strip([club[0]], cell), "sprites/ogre/walk.png", cell)
         save(strip([club[1]], cell), "sprites/ogre/club_swing_windup.png", cell)
@@ -302,7 +319,7 @@ def run():
     # Lizard King sequences
     lunge = frames_of(BOSS_ROWS["liz_lunge"], 0.95, min_gap=6)
     spit = frames_of(BOSS_ROWS["liz_spit"], 0.95, min_gap=6)
-    cell = (192, 96)
+    cell = px((192, 96))
     if lunge:
         save(strip([lunge[0]], cell), "sprites/lizard_king/venom_lunge_windup.png", cell)
         save(strip(lunge[1:] or lunge, cell), "sprites/lizard_king/venom_lunge.png", cell)
@@ -336,7 +353,7 @@ def run():
     # props
     for name, (box, height) in PROPS.items():
         f = trim(cutout(box))
-        f = scale(f, height / f.shape[0])
+        f = scale(f, height / f.shape[0], hi=False)  # props: plain textures, drawn 1:1
         out = os.path.join(ART, "sprites/objects")
         os.makedirs(out, exist_ok=True)
         Image.fromarray(f, "RGBA").save(os.path.join(out, name + ".png"))
@@ -641,14 +658,15 @@ def frames_from_slots(img, rows, x0, slot, count, bg_fn, k, body_fn=None, outlin
                     frames[i] = comp
         out = []
         for f in frames:
-            if k != 1.0:
+            if k * HI != 1.0:
                 im = Image.fromarray(f, "RGBA")
-                im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+                im = im.resize((max(1, round(im.width * k * HI)), max(1, round(im.height * k * HI))), Image.LANCZOS)
                 f = np.asarray(im).copy()
                 if not soft:
                     f[..., 3] = np.where(f[..., 3] > 110, 255, 0)
             if outline_px:
-                f = outline(pad(f))[1:-1, 1:-1]
+                for _ in range(HI):
+                    f = outline(pad(f))[1:-1, 1:-1]
             out.append(f)
         result[ri] = out
     return result
@@ -664,13 +682,13 @@ def lizard_body(rgb):
     return (b > g + 25) & (r > g + 10) & (rgb.max(axis=2) < 200)
 
 
-def save_strip(frames, folder, name, cell):
+def save_strip(frames, folder, name, cell, draw_scale=None):
     cw, ch = cell
     img = Image.new("RGBA", (cw * len(frames), ch), (0, 0, 0, 0))
     for i, f in enumerate(frames):
         fi = Image.fromarray(f, "RGBA")
         img.alpha_composite(fi, (i * cw + (cw - fi.width) // 2, ch - fi.height))
-    save(img, f"sprites/{folder}/{name}.png", cell, (cw // 2, ch))
+    save(img, f"sprites/{folder}/{name}.png", cell, (cw // 2, ch), draw_scale)
     return img
 
 
@@ -700,7 +718,7 @@ def run_bosses():
     ogre_rows = [(14, 73), (75, 128), (130, 178), (180, 239), (241, 301)]
     o = frames_from_slots(img, ogre_rows, 45, 85.5, 12, light_bg, 1.0, body_fn=ogre_body)
     ogre_v2 = os.path.exists(os.path.join(ROOT, "art/source/ogre_skills_v2.webp"))
-    cell = (128, 72)
+    cell = px((128, 72))
     ogre = {} if ogre_v2 else {  # row: (attack id, windup frames, active frames, recovery frames)
         0: ("club_swing", range(1, 4), range(4, 7), range(7, 12)),
         1: ("ground_slam", range(1, 5), range(5, 7), range(7, 12)),
@@ -729,7 +747,7 @@ def run_bosses():
         print("bosses: ogre", sum(len(v) for v in o.values()), "(lizard: v2 sheet)")
         return
     L = frames_from_slots(img, liz_rows, 45, 103, 10, light_bg, 1.15, body_fn=lizard_body)
-    cell = (184, 64)
+    cell = px((184, 64))
     clear_folder("lizard_king")
     names = ["claw_swipe", "tail_sweep", "venom_lunge", "acid_spit", "leap_crush", "venom_rain",
              "acid_volley", "summon_brood", "venom_storm", "shed_skin", "rage_roar"]
@@ -753,7 +771,7 @@ def run_hero_attack():
     # row 4: first/last frames are covered by the viewer's Edit / share buttons
     h = frames_from_slots(img, rows, 15, 124, 6, dark_checker_bg, 0.62,
                           outline_px=True, skip={(3, 0), (3, 5)}, widen=1.6)
-    cell = (128, 64)
+    cell = px((128, 64))
     a1 = h[0] + h[1]
     a2 = h[2] + h[3]
     a3 = h[1][2:] + h[2]
@@ -1019,9 +1037,11 @@ def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25,
         pre.append(canvas)
         masks.append(body_fn(canvas[..., :3].astype(int)) & (canvas[..., 3] == 255))
     for canvas in align_frames(pre, masks):
-        if k != 1.0:  # pixel art: nearest neighbour keeps it crisp
-            canvas = np.asarray(Image.fromarray(canvas, "RGBA").resize((round(W * k), round(h * k)), Image.NEAREST)).copy()
-        out.append(outline_solid(pad(canvas))[1:-1, 1:-1])
+        if k * HI != 1.0:  # premultiplied resample, clean alpha edge
+            canvas = crisp(downscale(canvas, k * HI))
+        for _ in range(HI):
+            canvas = outline_solid(pad(canvas))[1:-1, 1:-1]
+        out.append(canvas)
     return out
 
 
@@ -1089,7 +1109,7 @@ def run_lizard_v2():
         probe = ogre2_frames(img, top, band[0] - 1, band, W=120, bg_fn=liz2_bg, body_fn=liz2_body,
                              x0=172, x1=1104, min_body=12, k=1.0, by_labels=True, period=period, matte_lo=60)
         xs = np.nonzero(probe[0][..., 3].any(axis=0))[0]
-        k = LIZ2_WIDTH / max(1, xs.max() - xs.min() + 1)
+        k = LIZ2_WIDTH * HI / max(1, xs.max() - xs.min() + 1)
         rows.append(ogre2_frames(img, top, band[0] - 1, band, W=120, bg_fn=liz2_bg, body_fn=liz2_body,
                                  x0=172, x1=1104, min_body=12, k=k, by_labels=True, period=period, matte_lo=60))
         prev_end = band[1]
@@ -1416,9 +1436,9 @@ def run_ogre_v3():
     ch = max(f.shape[0] for fr in anims.values() for f in fr)
     clear_folder("ogre")
     for name, fr in anims.items():
-        save_strip(fr, "ogre", name, (cw + cw % 2, ch))
+        save_strip(fr, "ogre", name, (cw + cw % 2, ch), draw_scale=k)
     with open(os.path.join(ART, "sprites/ogre", "sprite.cfg"), "a") as f:
-        f.write("scale=%.4f\nfilter=\"linear\"\n\n[fps]\nidle=8\nwalk=14\nhurt=24\n" % k)
+        f.write("\n[fps]\nidle=8\nwalk=14\nhurt=24\n")
     print("ogre v3:", {n: len(f) for n, f in anims.items()}, "cell", cw, ch, "scale %.2f" % k)
     return True
 

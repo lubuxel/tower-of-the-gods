@@ -74,11 +74,12 @@ def ghost_frames(weapon, hit, n, anim=None):
     if not os.path.exists(p):
         return [None] * n
     im = Image.open(p).convert("RGBA")
-    k = im.width // 128
+    s = im.height // 64  # strips may be stored at 2x (sprite.cfg scale)
+    k = im.width // (128 * s)
     out = []
     for i in range(n):
         j = min(k - 1, round(i * (k - 1) / max(1, n - 1)))
-        f = im.crop((j * 128 + 24, 8, j * 128 + 120, 64)).resize((96 * 2, 56 * 2), Image.NEAREST)
+        f = im.crop(((j * 128 + 24) * s, 8 * s, (j * 128 + 120) * s, 64 * s)).resize((96 * 2, 56 * 2), Image.LANCZOS)
         a = f.getchannel("A").point(lambda v: int(v * 0.38))
         f.putalpha(a)
         out.append(f)

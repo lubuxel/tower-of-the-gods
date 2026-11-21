@@ -22,7 +22,7 @@ func activate(p_caster: Player, p_skill: SkillData) -> void:
 		effect_sprite.centered = true  # effects are drawn around their centre
 		effect_sprite.offset = Vector2.ZERO
 		var tex := effect_sprite.sprite_frames.get_frame_texture(&"effect", 0)
-		effect_sprite.position.y = _effect_anchor_y(tex.get_height() if tex else 0.0)
+		effect_sprite.position.y = _effect_anchor_y(tex.get_height() * effect_sprite.scale.y if tex else 0.0)
 		add_child(effect_sprite)
 		effect_sprite.play_first(["effect"], _effect_length())
 	else:
