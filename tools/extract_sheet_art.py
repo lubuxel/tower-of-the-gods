@@ -1227,10 +1227,31 @@ def body_cuts(a, hard, n, merge=45):
     return cuts
 
 
+def ogre3_matte(a):
+    """Cut-out by colour distance from the dark purple panel (not by
+    brightness): the ogre's dark trousers, legs and outlines stay; only the
+    panel and its faint halo go."""
+    bg = ogre2_bg(a)
+    bgc = np.median(a[bg], axis=0) if bg.any() else np.array([33, 21, 44])
+    d = np.sqrt(((a.astype(float) - bgc) ** 2).sum(axis=2))
+    alpha = np.clip((d - 16.0) / 30.0, 0.0, 1.0)
+    out = np.zeros(a.shape[:2] + (4,), np.uint8)
+    out[..., :3] = a
+    out[..., 3] = np.where(alpha < 0.12, 0, alpha * 255).astype(np.uint8)
+    return out
+
+
 def ogre3_row(img, top, bottom, n, x0=160, fx=(), merge=(), W=360):
     a = img[top:bottom, x0:min(img.shape[1] - 8, 1772)]
-    rgba = soft_matte(a, ogre2_bg(a), 78)
-    hard = rgba[..., 3] >= 96
+    old = soft_matte(a, ogre2_bg(a), 78)
+    hard = old[..., 3] >= 96  # frame cuts: by the bright parts only
+    rgba = ogre3_matte(a)
+    # keep only the dark parts joined to something bright (trousers, legs,
+    # outlines), not faint marks elsewhere on the panel
+    from scipy import ndimage
+    lab, _ = ndimage.label(rgba[..., 3] > 0)
+    keep = np.unique(lab[hard & (lab > 0)])
+    rgba[..., 3] = np.where(np.isin(lab, keep), rgba[..., 3], 0)
     cuts = fixed_cuts(hard, n, avoid=ogre2_body(a) & hard)
     # frames in `merge` are the tail of the previous one (an arc reaching
     # into the next slot): drop the border between them
@@ -1350,6 +1371,18 @@ def ogre3_recolour(rows, ref):
     return out
 
 
+def crisp(f):
+    """Light unsharp mask on the colours (the sheets are soft webp) and a
+    clean alpha edge: no half-transparent fringe."""
+    from PIL import ImageFilter
+    rgb = Image.fromarray(np.ascontiguousarray(f[..., :3]), "RGB").filter(ImageFilter.UnsharpMask(radius=1.2, percent=70, threshold=2))
+    out = f.copy()
+    out[..., :3] = np.asarray(rgb)
+    a = out[..., 3].astype(int)
+    out[..., 3] = np.where(a < 60, 0, np.where(a > 150, 255, a)).astype(np.uint8)
+    return out
+
+
 def run_ogre_v3():
     def src(n):
         for ext in ("webp", "png"):
@@ -1365,7 +1398,8 @@ def run_ogre_v3():
     # scale: idle ogre body height -> OGRE3_HEIGHT
     ys = np.nonzero((parts["basic"][0][0][..., 3] == 255).any(axis=1))[0]
     k = OGRE3_HEIGHT / (ys.max() - ys.min() + 1)
-    small = {n: [[downscale(f, k) for f in row] for row in rows] for n, rows in parts.items()}
+    # full source resolution (sharp at any window size); sprite.cfg scale = k
+    small = {n: [[crisp(f) for f in row] for row in rows] for n, rows in parts.items()}
     ref = _skin_samples([f for n in OGRE3_SKIN_REF for row in small[n] for f in row])
     small = {n: rows if n in OGRE3_SKIN_REF else ogre3_recolour(rows, ref) for n, rows in small.items()}
     anims = {
@@ -1384,7 +1418,7 @@ def run_ogre_v3():
     for name, fr in anims.items():
         save_strip(fr, "ogre", name, (cw + cw % 2, ch))
     with open(os.path.join(ART, "sprites/ogre", "sprite.cfg"), "a") as f:
-        f.write("\n[fps]\nidle=8\nwalk=14\nhurt=24\n")
+        f.write("scale=%.4f\nfilter=\"linear\"\n\n[fps]\nidle=8\nwalk=14\nhurt=24\n" % k)
     print("ogre v3:", {n: len(f) for n, f in anims.items()}, "cell", cw, ch, "scale %.2f" % k)
     return True
 

@@ -5,6 +5,7 @@ extends AnimatedSprite2D
 ##   res://art/sprites/<set>/<anim>.png   one horizontal strip per animation
 ## Frames are square (cell = image height) unless <set>/sprite.cfg says:
 ##   [sheet] cell_w=48  cell_h=48  origin_x=24  origin_y=46   (origin = feet)
+##           scale=0.5  filter="linear"   (hi-res art drawn smaller, smooth)
 ##   [fps]   attack_longsword_1=16
 ##   [loop]  idle=true
 ## Missing set / animation -> play_first() returns &"" and hides itself; the
@@ -30,9 +31,10 @@ static func create(p_set: String) -> SpriteAnimator:
 	var a := SpriteAnimator.new()
 	a.set_id = p_set
 	a.sprite_frames = frames
-	a.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	a.centered = false
 	var info: Dictionary = _cache[p_set + "#cfg"]
+	a.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if info.filter == "linear" else CanvasItem.TEXTURE_FILTER_NEAREST
+	a.scale = Vector2.ONE * float(info.scale)
 	a.offset = -Vector2(info.origin_x, info.origin_y)
 	return a
 
@@ -44,7 +46,10 @@ static func load_frames(p_set: String) -> SpriteFrames:
 	var frames: SpriteFrames = null
 	var cfg := ConfigFile.new()
 	var has_cfg := cfg.load(dir + "sprite.cfg") == OK
-	var info := {"origin_x": 0.0, "origin_y": 0.0}
+	var info := {"origin_x": 0.0, "origin_y": 0.0, "scale": 1.0, "filter": "nearest"}
+	if has_cfg:
+		info.scale = float(cfg.get_value("sheet", "scale", 1.0))
+		info.filter = String(cfg.get_value("sheet", "filter", "nearest"))
 	var files: PackedStringArray = DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else ResourceLoader.list_directory(dir)
 	for file in files:
 		if not file.ends_with(".png"):

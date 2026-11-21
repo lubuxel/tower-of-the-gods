@@ -21,10 +21,12 @@ var _imp := Vector2.ZERO
 var _imp_v := Vector2.ZERO
 var _shake := 0.0
 var _ghost_wait := 0.0
+var _base := Vector2.ONE  # the sprite's own scale (hi-res art drawn smaller)
 
 
 func _init(sprite: AnimatedSprite2D) -> void:
 	_sprite = sprite
+	_base = sprite.scale
 
 
 ## Quick squash / stretch: (+x, -y) = squash, (-x, +y) = stretch.
@@ -78,7 +80,7 @@ func update(delta: float, state: StringName, vel: Vector2, facing: int, ghosts: 
 	if _shake > 0.0:
 		_shake -= delta
 		shake_off = Vector2(randf_range(-1.0, 1.0), randf_range(-0.5, 0.5)) * 1.5 * s
-	_sprite.scale = (_scale + _imp).max(Vector2(0.6, 0.6))
+	_sprite.scale = (_scale + _imp).max(Vector2(0.6, 0.6)) * _base
 	_sprite.rotation = _rot
 	_sprite.position = _off + shake_off
 	if ghosts and ghost_parent:
@@ -101,7 +103,7 @@ func _spawn_ghost(parent: Node) -> void:
 	g.centered = _sprite.centered
 	g.offset = _sprite.offset
 	g.flip_h = _sprite.flip_h
-	g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	g.texture_filter = _sprite.texture_filter
 	g.modulate = ghost_color
 	g.z_index = -1
 	parent.add_child(g)
