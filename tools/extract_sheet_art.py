@@ -1001,8 +1001,27 @@ def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25,
     out, last_body = [], None
     pre, masks = [], []
     h = ground - top
-    for s, e in cuts:
-        crop = rgba[:, s:e].copy()
+    # whole pieces: each piece goes to the frame its centre is in (a cut
+    # never slices a tail or a claw); pieces wider than a frame are split
+    from scipy import ndimage
+    lab, nlab = ndimage.label(rgba[..., 3] > 0, structure=np.ones((3, 3)))
+    owner = np.full(nlab + 1, -1)
+    slot_w = float(np.median([e - s for s, e in cuts])) if cuts else W
+    for li, sl in enumerate(ndimage.find_objects(lab), start=1):
+        if sl is None or sl[1].stop - sl[1].start > slot_w * 1.2:
+            continue
+        cx = (sl[1].start + sl[1].stop) / 2.0
+        d = [0 if s <= cx < e else min(abs(cx - s), abs(cx - e)) for s, e in cuts]
+        if d and min(d) < slot_w * 0.5:
+            owner[li] = int(np.argmin(d))
+    pad_w = int(slot_w * 0.6)
+    for fi, (s, e) in enumerate(cuts):
+        x0c, x1c = max(0, s - pad_w), min(rgba.shape[1], e + pad_w)
+        crop = rgba[:, x0c:x1c].copy()
+        own = owner[lab[:, x0c:x1c]]
+        xs_ = np.arange(x0c, x1c)[None, :]
+        split_px = (own == -1) & (xs_ >= s) & (xs_ < e)
+        crop[~((own == fi) | split_px)] = 0
         body = body_fn(crop[..., :3].astype(int)) & (crop[..., 3] >= 96)
         canvas = np.zeros((h, W, 4), np.uint8)
         if body.sum() >= min_body:
@@ -1014,7 +1033,7 @@ def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25,
             fig[big[0], big[1]] = crop[big[0], big[1]]
             last_body = (fig, ax)
         else:
-            ax = (e - s) // 2
+            ax = (e - s) // 2 + (s - x0c)
             if last_body is not None:  # effect only: keep the ogre on screen
                 fig, fax = last_body
                 off = W // 2 - fax
@@ -1025,14 +1044,14 @@ def ogre2_frames(img, top, ground, band, W=160, bg_fn=None, body_fn=None, x0=25,
         ys, xs = np.nonzero(crop[..., 3])
         ok = (xs + off >= 0) & (xs + off < W)
         canvas[ys[ok], xs[ok] + off] = crop[ys[ok], xs[ok]]
-        # fade the last few columns at the cut so effects don't end in a straight edge
+        # pieces that had to be split: fade them out near the cut so they
+        # don't end in a straight edge
         cw0 = e - s
         ramp = np.clip(np.minimum(np.arange(cw0), np.arange(cw0)[::-1]) / 6.0 + 0.15, 0, 1)
-        fade = np.ones(W)
-        cols = np.arange(cw0) + off
-        okc = (cols >= 0) & (cols < W)
-        fade[cols[okc]] = ramp[okc]
-        canvas[..., 3] = (canvas[..., 3] * fade[None, :]).astype(np.uint8)
+        ys2, xs2 = np.nonzero(split_px)
+        cx2 = xs2 + off
+        ok2 = (cx2 >= 0) & (cx2 < W)
+        canvas[ys2[ok2], cx2[ok2], 3] = (canvas[ys2[ok2], cx2[ok2], 3] * ramp[xs2[ok2] - (s - x0c)]).astype(np.uint8)
         canvas = solidify(canvas)
         pre.append(canvas)
         masks.append(body_fn(canvas[..., :3].astype(int)) & (canvas[..., 3] == 255))
@@ -1110,9 +1129,19 @@ def run_lizard_v2():
                              x0=172, x1=1104, min_body=12, k=1.0, by_labels=True, period=period, matte_lo=60)
         xs = np.nonzero(probe[0][..., 3].any(axis=0))[0]
         k = LIZ2_WIDTH * HI / max(1, xs.max() - xs.min() + 1)
-        rows.append(ogre2_frames(img, top, band[0] - 1, band, W=120, bg_fn=liz2_bg, body_fn=liz2_body,
+        rows.append(ogre2_frames(img, top, band[0] - 1, band, W=240, bg_fn=liz2_bg, body_fn=liz2_body,
                                  x0=172, x1=1104, min_body=12, k=k, by_labels=True, period=period, matte_lo=60))
         prev_end = band[1]
+    # trim the empty sides: keep each frame's centre (the anchor), cut to
+    # the widest reach any frame has from it
+    reach = 0
+    for r in rows:
+        for f in r:
+            xs = np.nonzero(f[..., 3].any(axis=0))[0]
+            if len(xs):
+                c = f.shape[1] // 2
+                reach = max(reach, c - xs.min(), xs.max() - c + 1)
+    rows = [[f[:, max(0, f.shape[1] // 2 - reach - 2):f.shape[1] // 2 + reach + 2] for f in r] for r in rows]
     h = max(f.shape[0] for r in rows for f in r)
     w = max(f.shape[1] for r in rows for f in r)
     cell = (w + w % 2, h)
@@ -1280,9 +1309,27 @@ def ogre3_row(img, top, bottom, n, x0=160, fx=(), merge=(), W=360):
     h = bottom - top
     # the figure of each frame = its biggest solid piece (skin colour differs
     # between sheets, so no colour test here)
+    # whole pieces: a piece goes entirely to the frame its centre is in, so
+    # a cut line never slices a head, a fist or a flame (pieces wider than a
+    # frame - figures touching each other - are still split at the cuts)
+    lab, nlab = ndimage.label(rgba[..., 3] > 0, structure=np.ones((3, 3)))
+    owner = np.full(nlab + 1, -1)
+    slot_w = float(np.median(np.diff(cuts))) if len(cuts) > 1 else rgba.shape[1]
+    for li, sl in enumerate(ndimage.find_objects(lab), start=1):
+        if sl is None or sl[1].stop - sl[1].start > slot_w * 1.2:
+            continue
+        cx = (sl[1].start + sl[1].stop) / 2.0
+        owner[li] = int(np.clip(np.searchsorted(cuts, cx, side="right") - 1, 0, len(cuts) - 2))
+    pad_w = int(slot_w * 0.6)
     crops, figs = [], []
-    for s, e in zip(cuts[:-1], cuts[1:]):
-        crop = rgba[:, s:e]
+    for fi, (s, e) in enumerate(zip(cuts[:-1], cuts[1:])):
+        x0c, x1c = max(0, s - pad_w), min(rgba.shape[1], e + pad_w)
+        crop = rgba[:, x0c:x1c].copy()
+        own = owner[lab[:, x0c:x1c]]
+        xs_ = np.arange(x0c, x1c)[None, :]
+        inside = (xs_ >= s) & (xs_ < e)
+        mine = (own == fi) | ((own == -1) & inside)
+        crop[~mine] = 0
         pieces = components(crop[..., 3] >= 200)
         big = max(pieces, key=lambda c: len(c[0])) if pieces else None
         crops.append(crop)
