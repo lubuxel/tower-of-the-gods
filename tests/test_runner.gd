@@ -1504,6 +1504,142 @@ func test_frost_bats() -> void:
 	await _unload_floor(f)
 
 
+# --- Floor 7: Frozen Crypt -----------------------------------------------------
+
+func test_floor7_darkness_and_warmth() -> void:
+	var f: BaseFloor = await _load_floor(7)
+	var p := f.player
+	check(f.floor_data.scene_path.ends_with("floor_007.tscn"), "floor 7 uses its own scene")
+	var dark: ColdDarkness = f.get_node("ColdDarkness")
+	await _physics_frames(2)
+	check(not f.find_children("*", "CanvasModulate", true, false).is_empty(), "the crypt is dark")
+	check(not p.find_children("*", "Lantern", true, false).is_empty() and near(dark.lantern_light(), 90.0), "the player carries a lantern (90 px on normal)")
+	f.start_challenge()
+	p.global_position = Vector2(1300, 318)
+	p.reset_physics_interpolation()
+	await _physics_frames(60)
+	check(dark.warmth < 1.0, "warmth drains in the dark")
+	check(dark.lantern_light() < 90.0, "the lantern dims with it")
+	dark.warmth = 0.0
+	p.status_effects.clear()
+	await _physics_frames(130)
+	check(p.status_effects.has_effect(&"chill") or p.status_effects.has_effect(&"frozen"), "no warmth = chill")
+	# touching a cold brazier lights it and warms up
+	var br: Brazier = f.get_node("Hazards/BrazierA")
+	check(not br.lit, "braziers start cold")
+	p.global_position = br.global_position + Vector2(4, -2)
+	p.reset_physics_interpolation()
+	await _physics_frames(80)
+	check(br.lit and br.get_light_radius() > 0.0, "touching it lights it")
+	check(dark.warmth > 0.5, "warms the player back up")
+	await _unload_floor(f)
+
+
+func test_floor7_crypt_hazards() -> void:
+	var f: BaseFloor = await _load_floor(7)
+	var p := f.player
+	p.health.max_value = 99999.0
+	p.health.refill()
+	f.start_challenge()
+	# cracking ice
+	var ice: CrackingIce = f.get_node("World/C1")
+	p.global_position = ice.global_position + Vector2(30, -2)
+	p.reset_physics_interpolation()
+	var broke := false
+	for i in 90:
+		await get_tree().physics_frame
+		if ice.is_broken():
+			broke = true
+			break
+	check(broke, "cracking ice breaks under the player (%.2fs)" % ice.break_time)
+	await _physics_frames(int(ice.regrow_time * 60.0) + 10)
+	check(not ice.is_broken(), "and grows back")
+	# hanging lantern: hit -> falls and burns
+	var lan: HangingLantern = f.get_node("Hazards/Lantern1")
+	var r0 := lan.get_light_radius()
+	lan._hurtbox.receive_hit(DamageInfo.create(5.0, p))
+	await _physics_frames(60)
+	check(lan.state == HangingLantern.LState.BURNING and lan.get_light_radius() > r0, "hit lantern falls and lights the floor")
+	# beacons
+	var obj: LightBeaconsObjective = f.get_node("Objectives/LightBeacons")
+	check(obj.needed() == 3 and not obj.is_complete, "normal: light 3 great braziers")
+	for b in ["Beacon1", "Beacon2", "Beacon3"]:
+		f.get_node("Hazards/" + b).light()
+	await _physics_frames(2)
+	check(obj.is_complete, "all lit -> objective done")
+	await _unload_floor(f)
+
+
+func test_frost_sentinel_and_wraith() -> void:
+	var f: BaseFloor = await _load_floor(7)
+	var p := f.player
+	p.health.max_value = 99999.0
+	p.health.refill()
+	f.start_challenge()
+	var s: Enemy = f.get_node("Enemies/Sentinel0")
+	s.set_facing(-1)
+	var hp0 := s.health.value
+	var front := Node2D.new()
+	f.add_child(front)
+	front.global_position = s.global_position + Vector2(-30, 0)
+	s.hurtbox.receive_hit(DamageInfo.create(20.0, front))
+	check(near(s.health.value, hp0), "sentinel's shield blocks hits from the front")
+	front.global_position = s.global_position + Vector2(30, 0)
+	s.hurtbox.receive_hit(DamageInfo.create(20.0, front))
+	check(s.health.value < hp0, "hits from behind go through")
+	var hp1 := s.health.value
+	var stun := StatusEffectData.new()
+	stun.id = &"test_stun"
+	stun.stuns = true
+	stun.duration = 1.0
+	s.status_effects.apply(stun)
+	front.global_position = s.global_position + Vector2(-30, 0)
+	s.hurtbox.receive_hit(DamageInfo.create(20.0, front))
+	check(s.health.value < hp1, "stunned (parried): the shield is down")
+	check(load("res://data/enemies/frost_crypt/sentinel_thrust.tres").can_be_parried, "the thrust can be parried")
+	front.queue_free()
+	# wraith: faint in the dark, blinks behind the player
+	var w: FrostWraith = f.get_node("Enemies/Wraith0")
+	p.global_position = Vector2(1100, 318)
+	p.reset_physics_interpolation()
+	p.set_facing(1)
+	await _physics_frames(20)
+	w.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/frost_crypt/wraith_blink.tres")})
+	await get_tree().physics_frame
+	check(w.global_position.x < p.global_position.x, "wraith blinks behind the player")
+	var dark_lit := w.lit
+	f.get_node("Hazards/BrazierC").light()
+	w.global_position = f.get_node("Hazards/BrazierC").global_position + Vector2(0, -20)
+	w.reset_physics_interpolation()
+	await _physics_frames(30)
+	check(w.lit > dark_lit + 0.3, "wraith shows up in the light (%.2f -> %.2f)" % [dark_lit, w.lit])
+	await _unload_floor(f)
+
+
+func test_floor7_difficulty() -> void:
+	var counts := {}
+	for diff in [&"easy", &"normal", &"hard", &"hell"]:
+		var f: BaseFloor = await _load_floor(7, diff)
+		await _physics_frames(2)
+		var en := f.get_node("Enemies").get_children()
+		var sentinels := en.filter(func(n: Node) -> bool: return n.name.begins_with("Sentinel")).size()
+		var wraiths := en.filter(func(n: Node) -> bool: return n is FrostWraith).size()
+		var braziers := f.get_node("Hazards").get_children().filter(func(n: Node) -> bool: return n is Brazier and not n.beacon).size()
+		var dark: ColdDarkness = f.get_node("ColdDarkness")
+		var ice: CrackingIce = f.get_node("World/C1")
+		f.start_challenge()
+		var obj: LightBeaconsObjective = f.get_node("Objectives/LightBeacons")
+		counts[diff] = [sentinels, wraiths, braziers, dark.lantern_light(), ice.break_time, obj.needed()]
+		await _unload_floor(f)
+	var col := func(i: int) -> Array: return counts.values().map(func(c: Array) -> Variant: return c[i])
+	check(col.call(0) == [1, 2, 3, 4], "sentinels 1 / 2 / 3 / 4 (%s)" % str(col.call(0)))
+	check(col.call(1) == [1, 2, 3, 4], "wraiths 1 / 2 / 3 / 4")
+	check(col.call(2) == [5, 4, 3, 2], "braziers 5 / 4 / 3 / 2 (%s)" % str(col.call(2)))
+	check(col.call(3) == [120.0, 90.0, 75.0, 60.0], "lantern 120 / 90 / 75 / 60 px")
+	check(near(counts[&"easy"][4], 1.2) and near(counts[&"hell"][4], 0.45), "cracking ice 1.2 s .. 0.45 s")
+	check(col.call(5) == [2, 3, 3, 3], "great braziers to light 2 / 3 / 3 / 3")
+
+
 func test_rarities_and_luck() -> void:
 	var rs := DataRegistry.rarities()
 	check(rs.size() == 5 and rs[0].id == &"junk" and rs[4].id == &"divine", "5 rarities, junk..divine")

@@ -16,6 +16,15 @@ func enter(msg: Dictionary = {}) -> void:
 	enemy.configure_hitbox(a)
 	enemy.start_cooldown(a)
 	enemy.attack_started.emit(a)
+	if a.teleport_behind != Vector2.ZERO:
+		var t := enemy.get_target()
+		if t:
+			enemy.global_position = t.global_position + Vector2(-t.facing * a.teleport_behind.x, -a.teleport_behind.y)
+			if enemy.test_move(enemy.global_transform, Vector2.ZERO):  # inside a wall: the other side
+				enemy.global_position = t.global_position + Vector2(t.facing * a.teleport_behind.x, -a.teleport_behind.y)
+			enemy.reset_physics_interpolation()
+			enemy.velocity = Vector2.ZERO
+			enemy.face_target()
 	AudioManager.play_sfx(&"warn", -10.0 if not enemy.is_boss else -6.0)
 	_set_phase(Enemy.AttackPhase.WINDUP, a.windup)
 

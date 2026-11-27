@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sentinel_thrust"
+weight = 2.0
+cooldown = 2.2
+max_range = 70.0
+windup = 0.6
+active = 0.25
+recovery = 0.7
+knockback = 220.0
+hitbox_size = Vector2(34, 10)
+hitbox_offset = Vector2(24, -22)
+lunge_speed = 150.0

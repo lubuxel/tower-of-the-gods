@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_wraith"
+display_name_key = "ENEMY_FROST_WRAITH"
+max_hp = 40.0
+damage = 9.0
+move_speed = 75.0
+aggro_range = 280.0
+gold = 4
+exp = 10

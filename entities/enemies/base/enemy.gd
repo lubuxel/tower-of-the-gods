@@ -24,6 +24,14 @@ enum AttackPhase { NONE, WINDUP, ACTIVE, RECOVERY }
 @export var keep_distance: float = 0.0
 ## Flyers: no gravity, brake on both axes, ranges measured in 2D.
 @export var flying: bool = false
+## Shield: blocks every hit from the front (not while stunned or attacking).
+@export var front_shield: bool = false
+## Turns around only after the player stayed behind it this long (s).
+@export var turn_delay: float = 0.0
+
+## Hits stopped by the shield (for effects / tests).
+signal shield_blocked(info: DamageInfo)
+var _behind_time := 0.0
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var status_effects: StatusEffectComponent = $StatusEffectComponent
@@ -58,6 +66,8 @@ func _ready() -> void:
 	hitbox.damage_provider = _make_damage
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
+	if front_shield:
+		hurtbox.guard = _shield_guard
 	set_facing(facing)
 
 
@@ -118,8 +128,32 @@ func face_target() -> void:
 	var t := get_target()
 	if t:
 		var d := int(signf(t.global_position.x - global_position.x))
+		if d != 0 and d != facing and turn_delay > 0.0:
+			# slow to turn: the player can slip behind it
+			_behind_time += get_physics_process_delta_time()
+			if _behind_time < turn_delay:
+				return
+		_behind_time = 0.0
 		if d != 0:
 			set_facing(d)
+
+
+## True when `pos` is in front of the shield.
+func is_in_front(pos: Vector2) -> bool:
+	return signf(pos.x - global_position.x) == float(facing)
+
+
+func _shield_guard(info: DamageInfo) -> DamageInfo:
+	if info.type == DamageInfo.Type.TRUE or info.type == DamageInfo.Type.POISON:
+		return info
+	if status_effects.is_stunned() or attack_phase == AttackPhase.ACTIVE or attack_phase == AttackPhase.RECOVERY:
+		return info
+	var src := info.source as Node2D
+	if src == null or not is_in_front(src.global_position):
+		return info
+	shield_blocked.emit(info)
+	AudioManager.play_sfx(&"block", -6.0)
+	return null
 
 
 func set_facing(d: int) -> void:

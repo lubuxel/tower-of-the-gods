@@ -1,0 +1,414 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://floors/base/base_floor.tscn" id="base"]
+[ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="block"]
+[ext_resource type="Script" path="res://entities/hazards/cracking_ice.gd" id="crack"]
+[ext_resource type="Script" path="res://entities/hazards/brazier.gd" id="brazier"]
+[ext_resource type="Script" path="res://entities/hazards/hanging_lantern.gd" id="lantern"]
+[ext_resource type="Script" path="res://entities/hazards/fall_zone.gd" id="fall"]
+[ext_resource type="Script" path="res://entities/hazards/wind_zone.gd" id="wind"]
+[ext_resource type="Script" path="res://entities/hazards/enemy_spawner.gd" id="spawner"]
+[ext_resource type="Script" path="res://systems/light/cold_darkness.gd" id="dark"]
+[ext_resource type="Script" path="res://floors/floor_006/ice_shaft_background.gd" id="bg"]
+[ext_resource type="Script" path="res://entities/interactables/exit_portal/exit_portal.gd" id="exit"]
+[ext_resource type="Script" path="res://floors/base/objectives/reach_exit_objective.gd" id="reach"]
+[ext_resource type="Script" path="res://floors/base/objectives/light_beacons_objective.gd" id="beacons"]
+[ext_resource type="PackedScene" path="res://entities/enemies/frost_crypt/frost_sentinel.tscn" id="sentinel"]
+[ext_resource type="PackedScene" path="res://entities/enemies/frost_crypt/frost_wraith.tscn" id="wraith"]
+[ext_resource type="PackedScene" path="res://entities/enemies/frost_bat/frost_bat.tscn" id="bat"]
+[ext_resource type="Script" path="res://entities/interactables/chest/chest.gd" id="chest"]
+
+[node name="Floor007" instance=ExtResource("base")]
+room_size = Vector2(2040, 360)
+room_top = -800.0
+
+[node name="Background" parent="."]
+visible = false
+
+[node name="Parallax" parent="."]
+visible = false
+
+[node name="Crypt" type="Node2D" parent="."]
+script = ExtResource("bg")
+area = Rect2(-200, -900, 2400, 1400)
+
+[node name="ColdDarkness" type="Node2D" parent="."]
+script = ExtResource("dark")
+
+[node name="CampGround" parent="World"]
+frosty = true
+
+[node name="G0" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(240, 320)
+size = Vector2(460, 40)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="LeftMass" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(240, -800)
+size = Vector2(360, 900)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="HallWall" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(600, 100)
+size = Vector2(100, 100)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="P1" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(380, 262)
+size = Vector2(70, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="P2" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(520, 214)
+size = Vector2(70, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="G1" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(700, 320)
+size = Vector2(200, 40)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="G2" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(980, 320)
+size = Vector2(740, 40)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="CorrCeilA" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(700, 200)
+size = Vector2(800, 20)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="CorrCeilB" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1560, 200)
+size = Vector2(140, 20)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="GapPlank" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1505, 262)
+size = Vector2(50, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="AlcoveCeil" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1300, 60)
+size = Vector2(400, 20)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="ShaftWallL" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1700, -360)
+size = Vector2(20, 560)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="G3" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1720, 320)
+size = Vector2(320, 40)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="C1" type="StaticBody2D" parent="World"]
+script = ExtResource("crack")
+position = Vector2(1880, 262)
+size = Vector2(70, 8)
+
+[node name="C2" type="StaticBody2D" parent="World"]
+script = ExtResource("crack")
+position = Vector2(1760, 205)
+size = Vector2(70, 8)
+
+[node name="C3" type="StaticBody2D" parent="World"]
+script = ExtResource("crack")
+position = Vector2(1920, 150)
+size = Vector2(70, 8)
+
+[node name="C4" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1780, 95)
+size = Vector2(80, 10)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="C5" type="StaticBody2D" parent="World"]
+script = ExtResource("crack")
+position = Vector2(1940, 40)
+size = Vector2(70, 8)
+
+[node name="C6" type="StaticBody2D" parent="World"]
+script = ExtResource("crack")
+position = Vector2(1790, -15)
+size = Vector2(70, 8)
+
+[node name="C7" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1930, -70)
+size = Vector2(70, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="C8" type="StaticBody2D" parent="World"]
+script = ExtResource("crack")
+position = Vector2(1780, -125)
+size = Vector2(70, 8)
+
+[node name="C9" type="StaticBody2D" parent="World"]
+script = ExtResource("crack")
+position = Vector2(1920, -180)
+size = Vector2(70, 8)
+
+[node name="C10" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1790, -235)
+size = Vector2(70, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="C11" type="StaticBody2D" parent="World"]
+script = ExtResource("crack")
+position = Vector2(1930, -290)
+size = Vector2(70, 8)
+
+[node name="C12" type="StaticBody2D" parent="World"]
+script = ExtResource("crack")
+position = Vector2(1800, -345)
+size = Vector2(80, 8)
+
+[node name="ShaftCeil" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1720, -440)
+size = Vector2(320, 20)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="TowerFloor" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(600, -380)
+size = Vector2(1120, 20)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="T1" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1400, -440)
+size = Vector2(80, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="T2" type="StaticBody2D" parent="World"]
+script = ExtResource("crack")
+position = Vector2(1220, -495)
+size = Vector2(90, 8)
+
+[node name="T3" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1000, -555)
+size = Vector2(140, 14)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="T4" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(830, -610)
+size = Vector2(70, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="T5" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(600, -665)
+size = Vector2(180, 14)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="TowerCeil" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(600, -820)
+size = Vector2(1440, 20)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="WallRight" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(2040, -820)
+size = Vector2(16, 1180)
+color = Color(0.33, 0.37, 0.52, 1)
+frosty = true
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="Pit0" type="Area2D" parent="Hazards"]
+script = ExtResource("fall")
+position = Vector2(900, 372)
+size = Vector2(80, 40)
+
+[node name="BrazierA" type="Node2D" parent="Hazards"]
+script = ExtResource("brazier")
+position = Vector2(560, 320)
+lit = false
+cast_light = true
+
+[node name="BrazierB" type="Node2D" parent="Hazards"]
+script = ExtResource("brazier")
+position = Vector2(1815, 95)
+lit = false
+cast_light = true
+
+[node name="BrazierC" type="Node2D" parent="Hazards"]
+script = ExtResource("brazier")
+position = Vector2(1250, 320)
+lit = false
+cast_light = true
+metadata/max_difficulty = 2
+
+[node name="BrazierD" type="Node2D" parent="Hazards"]
+script = ExtResource("brazier")
+position = Vector2(1150, -380)
+lit = false
+cast_light = true
+metadata/max_difficulty = 1
+
+[node name="BrazierE" type="Node2D" parent="Hazards"]
+script = ExtResource("brazier")
+position = Vector2(850, 320)
+lit = false
+cast_light = true
+metadata/max_difficulty = 0
+
+[node name="Beacon1" type="Node2D" parent="Hazards"]
+script = ExtResource("brazier")
+position = Vector2(1560, -380)
+lit = false
+beacon = true
+cast_light = true
+
+[node name="Beacon2" type="Node2D" parent="Hazards"]
+script = ExtResource("brazier")
+position = Vector2(1060, -555)
+lit = false
+beacon = true
+cast_light = true
+
+[node name="Beacon3" type="Node2D" parent="Hazards"]
+script = ExtResource("brazier")
+position = Vector2(680, -665)
+lit = false
+beacon = true
+cast_light = true
+
+[node name="Lantern0" type="Node2D" parent="Hazards"]
+script = ExtResource("lantern")
+position = Vector2(400, 100)
+drop = 40.0
+
+[node name="Lantern1" type="Node2D" parent="Hazards"]
+script = ExtResource("lantern")
+position = Vector2(940, 220)
+drop = 26.0
+
+[node name="Lantern2" type="Node2D" parent="Hazards"]
+script = ExtResource("lantern")
+position = Vector2(1200, 220)
+drop = 26.0
+
+[node name="Lantern3" type="Node2D" parent="Hazards"]
+script = ExtResource("lantern")
+position = Vector2(1400, 220)
+drop = 26.0
+
+[node name="Lantern4" type="Node2D" parent="Hazards"]
+script = ExtResource("lantern")
+position = Vector2(1450, -820)
+drop = 370.0
+
+[node name="Lantern5" type="Node2D" parent="Hazards"]
+script = ExtResource("lantern")
+position = Vector2(900, -820)
+drop = 240.0
+
+[node name="ShaftWind" type="Node2D" parent="Hazards"]
+script = ExtResource("wind")
+position = Vector2(1720, -260)
+size = Vector2(320, 140)
+strength = 90.0
+alternate = true
+metadata/min_difficulty = 1
+
+[node name="TowerWraiths" type="Node2D" parent="Hazards"]
+script = ExtResource("spawner")
+position = Vector2(600, -820)
+scene = ExtResource("wraith")
+area = Vector2(1120, 440)
+
+[node name="Sentinel0" parent="Enemies" instance=ExtResource("sentinel")]
+position = Vector2(1050, 318)
+
+[node name="Sentinel1" parent="Enemies" instance=ExtResource("sentinel")]
+position = Vector2(1450, 318)
+metadata/min_difficulty = 1
+
+[node name="Sentinel2" parent="Enemies" instance=ExtResource("sentinel")]
+position = Vector2(1300, -382)
+metadata/min_difficulty = 2
+
+[node name="Sentinel3" parent="Enemies" instance=ExtResource("sentinel")]
+position = Vector2(900, -382)
+metadata/min_difficulty = 3
+
+[node name="Wraith0" parent="Enemies" instance=ExtResource("wraith")]
+position = Vector2(1150, 260)
+
+[node name="Wraith1" parent="Enemies" instance=ExtResource("wraith")]
+position = Vector2(1350, 260)
+metadata/min_difficulty = 1
+
+[node name="Wraith2" parent="Enemies" instance=ExtResource("wraith")]
+position = Vector2(800, 260)
+metadata/min_difficulty = 2
+
+[node name="Wraith3" parent="Enemies" instance=ExtResource("wraith")]
+position = Vector2(1600, 260)
+metadata/min_difficulty = 3
+
+[node name="Bat0" parent="Enemies" instance=ExtResource("bat")]
+position = Vector2(1860, 120)
+
+[node name="Bat1" parent="Enemies" instance=ExtResource("bat")]
+position = Vector2(1860, -200)
+metadata/min_difficulty = 2
+
+[node name="Chest0" type="Area2D" parent="."]
+script = ExtResource("chest")
+position = Vector2(1440, 200)
+
+[node name="ExitPortal" type="Area2D" parent="."]
+script = ExtResource("exit")
+position = Vector2(755, -665)
+
+[node name="LightBeacons" type="Node" parent="Objectives"]
+script = ExtResource("beacons")
+
+[node name="ReachExit" type="Node" parent="Objectives" node_paths=PackedStringArray("exit_zone")]
+script = ExtResource("reach")
+exit_zone = NodePath("../../ExitPortal")

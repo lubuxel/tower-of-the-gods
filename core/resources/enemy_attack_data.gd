@@ -37,6 +37,9 @@ extends Resource
 @export var lunge_speed: float = 0.0
 ## The lunge flies straight at the player (dives of flyers), not sideways.
 @export var lunge_aimed: bool = false
+## At the start of the wind-up, blink to this offset behind the player
+## (x away from where they face, y up). Zero = no teleport.
+@export var teleport_behind: Vector2 = Vector2.ZERO
 ## Stops when hitting a wall and stuns itself this long (0 = no).
 @export var wall_stun: float = 0.0
 ## Jumps at the player; the active phase lasts until landing.

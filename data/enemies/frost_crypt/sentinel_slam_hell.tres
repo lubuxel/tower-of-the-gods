@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/shockwave.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"sentinel_slam_hell"
+cooldown = 3.5
+max_range = 160.0
+min_difficulty = 3
+max_difficulty = 3
+windup = 0.8
+active = 0.12
+recovery = 0.8
+damage_mult = 1.1
+knockback = 180.0
+can_be_parried = false
+hitbox_size = Vector2(30, 14)
+hitbox_offset = Vector2(16, -7)
+spawn_scene = ExtResource("2")
+spawn_both_sides = true
+spawn_speed = 220.0
+spawn_damage_mult = 0.7
+spawn_offset = Vector2(16, 0)

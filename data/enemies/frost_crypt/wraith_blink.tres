@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/status_effects/chill.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"wraith_blink"
+weight = 1.2
+cooldown = 4.0
+min_range = 60.0
+max_range = 260.0
+windup = 0.55
+active = 0.3
+recovery = 0.6
+knockback = 120.0
+status_effect = ExtResource("2")
+hitbox_size = Vector2(18, 18)
+hitbox_offset = Vector2(6, -14)
+lunge_speed = 170.0
+lunge_aimed = true
+teleport_behind = Vector2(34, 8)
