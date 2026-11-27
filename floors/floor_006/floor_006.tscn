@@ -18,16 +18,16 @@
 room_size = Vector2(880, 360)
 room_top = -1520.0
 
-[node name="Background" parent="."]
+[node name="Background" parent="." index="0"]
 visible = false
 
-[node name="Parallax" parent="."]
+[node name="Parallax" parent="." index="1"]
 visible = false
 
-[node name="IceShaft" type="Node2D" parent="."]
+[node name="IceShaft" type="Node2D" parent="." index="2"]
 script = ExtResource("bg")
 
-[node name="CampGround" parent="World"]
+[node name="CampGround" parent="World" index="0"]
 frosty = true
 
 [node name="Ground0" type="StaticBody2D" parent="World"]
@@ -363,16 +363,31 @@ length = 22.0
 script = ExtResource("icicle")
 position = Vector2(670, -55)
 length = 14.0
+metadata/min_difficulty = 0
 
 [node name="Icicle1" type="Node2D" parent="Hazards"]
 script = ExtResource("icicle")
 position = Vector2(480, -420)
 length = 14.0
+metadata/min_difficulty = 0
 
 [node name="Icicle2" type="Node2D" parent="Hazards"]
 script = ExtResource("icicle")
 position = Vector2(660, -575)
 length = 14.0
+metadata/min_difficulty = 0
+
+[node name="Icicle3" type="Node2D" parent="Hazards"]
+script = ExtResource("icicle")
+position = Vector2(470, -854)
+length = 14.0
+metadata/min_difficulty = 3
+
+[node name="Icicle4" type="Node2D" parent="Hazards"]
+script = ExtResource("icicle")
+position = Vector2(460, -1070)
+length = 14.0
+metadata/min_difficulty = 3
 
 [node name="Wind0" type="Node2D" parent="Hazards"]
 script = ExtResource("wind")
@@ -401,6 +416,12 @@ position = Vector2(290, -165)
 [node name="Brazier1" type="Node2D" parent="Hazards"]
 script = ExtResource("brazier")
 position = Vector2(290, -485)
+metadata/max_difficulty = 2
+
+[node name="BrazierEasy" type="Node2D" parent="Hazards"]
+script = ExtResource("brazier")
+position = Vector2(300, -805)
+metadata/max_difficulty = 0
 
 [node name="Brazier2" type="Node2D" parent="Hazards"]
 script = ExtResource("brazier")
@@ -416,15 +437,27 @@ width = 900.0
 
 [node name="Bat0" parent="Enemies" instance=ExtResource("bat")]
 position = Vector2(560, -630)
+metadata/min_difficulty = 0
 
 [node name="Bat1" parent="Enemies" instance=ExtResource("bat")]
 position = Vector2(380, -840)
+metadata/min_difficulty = 1
 
 [node name="Bat2" parent="Enemies" instance=ExtResource("bat")]
 position = Vector2(650, -1010)
+metadata/min_difficulty = 0
 
 [node name="Bat3" parent="Enemies" instance=ExtResource("bat")]
 position = Vector2(400, -1170)
+metadata/min_difficulty = 1
+
+[node name="Bat4" parent="Enemies" instance=ExtResource("bat")]
+position = Vector2(700, -760)
+metadata/min_difficulty = 2
+
+[node name="Bat5" parent="Enemies" instance=ExtResource("bat")]
+position = Vector2(330, -520)
+metadata/min_difficulty = 3
 
 [node name="BatAlpha" parent="Enemies" groups=["floor_target"] instance=ExtResource("leader")]
 position = Vector2(520, -1360)
@@ -436,6 +469,8 @@ position = Vector2(850, -395)
 [node name="ExitPortal" type="Area2D" parent="."]
 script = ExtResource("exit")
 position = Vector2(845, -1300)
+lock_group = &"floor_target"
+lock_min_difficulty = 2
 
 [node name="ReachExit" type="Node" parent="Objectives" node_paths=PackedStringArray("exit_zone")]
 script = ExtResource("reach")

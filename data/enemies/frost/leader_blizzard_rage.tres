@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/ice_shard.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/status_effects/chill.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"leader_blizzard_rage"
+cooldown = 5.0
+min_difficulty = 2
+rage_only = true
+min_range = 60.0
+max_range = 260.0
+windup = 0.8
+active = 0.1
+recovery = 0.6
+can_be_parried = false
+status_effect = ExtResource("3")
+hitbox_size = Vector2(0, 0)
+spawn_scene = ExtResource("2")
+spawn_count = 7
+spawn_speed = 180.0
+spawn_offset = Vector2(8, -16)
+spawn_damage_mult = 0.6
+spawn_aimed = true
+spawn_spread_deg = 70.0
+spawn_pierce = 1

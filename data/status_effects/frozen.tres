@@ -7,5 +7,6 @@ script = ExtResource("1")
 id = &"frozen"
 display_name_key = "EFFECT_FROZEN"
 duration = 1.4
+duration_by_difficulty = Array[float]([1.0, 1.4, 1.6, 2.0])
 stuns = true
 mash_to_break = 0.12

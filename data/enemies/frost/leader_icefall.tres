@@ -10,6 +10,7 @@ id = &"leader_icefall"
 cooldown = 6.0
 max_range = 320.0
 min_difficulty = 1
+max_difficulty = 2
 rage_only = true
 windup = 0.9
 active = 0.1

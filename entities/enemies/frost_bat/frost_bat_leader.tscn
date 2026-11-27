@@ -7,6 +7,9 @@
 [ext_resource type="Resource" path="res://data/enemies/frost/leader_blizzard.tres" id="a1"]
 [ext_resource type="Resource" path="res://data/enemies/frost/leader_icefall.tres" id="a2"]
 [ext_resource type="Resource" path="res://data/enemies/frost/leader_call.tres" id="a3"]
+[ext_resource type="Resource" path="res://data/enemies/frost/leader_call_hell.tres" id="a4"]
+[ext_resource type="Resource" path="res://data/enemies/frost/leader_icefall_hell.tres" id="a5"]
+[ext_resource type="Resource" path="res://data/enemies/frost/leader_blizzard_rage.tres" id="a6"]
 [ext_resource type="Script" path="res://entities/enemies/frost_bat/frost_bat_visual.gd" id="4"]
 [ext_resource type="Script" path="res://core/components/health_component.gd" id="5"]
 [ext_resource type="Script" path="res://core/components/status_effect_component.gd" id="6"]
@@ -28,7 +31,7 @@ collision_layer = 4
 collision_mask = 1
 script = ExtResource("1")
 stats = ExtResource("2")
-attacks = Array[ExtResource("3")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
+attacks = Array[ExtResource("3")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6")])
 flinch_on_hit = false
 body_height = 32.0
 display_name_key = "ENEMY_FROST_BAT_LEADER"

@@ -149,7 +149,7 @@ func choose_attack() -> EnemyAttackData:
 	var options: Array[EnemyAttackData] = []
 	var total := 0.0
 	for a in attacks:
-		if _cooldowns.get(a.id, 0.0) > 0.0 or a.min_difficulty > difficulty_order:
+		if _cooldowns.get(a.id, 0.0) > 0.0 or a.min_difficulty > difficulty_order or a.max_difficulty < difficulty_order:
 			continue
 		if a.rage_only and not enraged:
 			continue
@@ -219,7 +219,7 @@ func start_cooldown(a: EnemyAttackData) -> void:
 func preferred_range() -> float:
 	var best := INF
 	for a in attacks:
-		if _cooldowns.get(a.id, 0.0) <= 0.0 and a.min_difficulty <= difficulty_order and (not a.rage_only or enraged):
+		if _cooldowns.get(a.id, 0.0) <= 0.0 and a.min_difficulty <= difficulty_order and a.max_difficulty >= difficulty_order and (not a.rage_only or enraged):
 			best = minf(best, a.max_range)
 	return 30.0 if best == INF else best * 0.8
 

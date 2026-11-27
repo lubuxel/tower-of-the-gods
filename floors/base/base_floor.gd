@@ -211,6 +211,7 @@ func _on_player_died() -> void:
 
 func _apply_difficulty() -> void:
 	var d := GameState.difficulty
+	_prune_by_difficulty(d.order if d else 1)
 	if d == null:
 		return
 	# Enemies, traps, spawners, platforms... anything with apply_difficulty().
@@ -220,3 +221,14 @@ func _apply_difficulty() -> void:
 		if not done.has(e) and is_ancestor_of(e) and e.has_method(&"apply_difficulty"):
 			done[e] = true
 			e.apply_difficulty(d)
+
+
+## Nodes with metadata min_difficulty / max_difficulty (0 Easy .. 3 Hell)
+## only exist on those difficulties (extra enemies, fewer braziers...).
+func _prune_by_difficulty(order: int) -> void:
+	for n in find_children("*", "", true, false):
+		var lo := int(n.get_meta(&"min_difficulty", 0))
+		var hi := int(n.get_meta(&"max_difficulty", 3))
+		if order < lo or order > hi:
+			n.get_parent().remove_child(n)
+			n.queue_free()

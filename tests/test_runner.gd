@@ -1402,6 +1402,32 @@ func test_floor6_frozen_ascent() -> void:
 	await _unload_floor(f)
 
 
+func test_floor6_difficulty() -> void:
+	var counts := {}
+	for diff in [&"easy", &"normal", &"hard", &"hell"]:
+		var f: BaseFloor = await _load_floor(6, diff)
+		await _physics_frames(2)
+		var bats := f.get_node("Enemies").get_children().filter(func(n: Node) -> bool: return n is Enemy and n != f.get_node("Enemies/BatAlpha") and not n.is_queued_for_deletion())
+		var braziers := f.get_node("Hazards").get_children().filter(func(n: Node) -> bool: return n is Brazier and not n.is_queued_for_deletion())
+		var mist: FrostMist = f.get_node("Hazards/FrostMist")
+		var frozen: StatusEffectData = load("res://data/status_effects/frozen.tres")
+		var alpha: Enemy = f.get_node("Enemies/BatAlpha")
+		var calls := alpha.attacks.filter(func(a: EnemyAttackData) -> bool: return a.summon_scene and a.min_difficulty <= alpha.difficulty_order and a.max_difficulty >= alpha.difficulty_order)
+		var portal: ExitPortal = f.get_node("ExitPortal")
+		counts[diff] = [bats.size(), braziers.size(), mist.start_delay, frozen.get_duration(), calls.size(), portal.is_open()]
+		if diff == &"hell":
+			alpha.health.take_damage(DamageInfo.create(alpha.health.value + 1.0, null, DamageInfo.Type.TRUE))
+			await _physics_frames(2)
+			check(portal.is_open(), "hell: the exit opens once the Alpha dies")
+		await _unload_floor(f)
+	check(counts[&"easy"][0] == 2 and counts[&"normal"][0] == 4 and counts[&"hard"][0] == 5 and counts[&"hell"][0] == 6, "frost bats 2 / 4 / 5 / 6 (%s)" % str(counts.values().map(func(c: Array) -> int: return c[0])))
+	check(counts[&"easy"][1] == 4 and counts[&"normal"][1] == 3 and counts[&"hard"][1] == 3 and counts[&"hell"][1] == 2, "braziers 4 / 3 / 3 / 2")
+	check(near(counts[&"easy"][2], 20.0) and near(counts[&"hell"][2], 6.0), "mist starts later on easy, sooner on hell")
+	check(near(counts[&"easy"][3], 1.0) and near(counts[&"normal"][3], 1.4) and near(counts[&"hell"][3], 2.0), "frozen 1.0s easy .. 2.0s hell")
+	check(counts[&"easy"][4] == 0 and counts[&"normal"][4] == 1 and counts[&"hell"][4] == 1, "the Alpha calls bats from normal up")
+	check(counts[&"normal"][5] and not counts[&"hard"][5] and not counts[&"hell"][5], "exit sealed by the Alpha on hard / hell only")
+
+
 func test_frost_hazards() -> void:
 	var f: BaseFloor = await _load_floor(6)
 	var p := f.player

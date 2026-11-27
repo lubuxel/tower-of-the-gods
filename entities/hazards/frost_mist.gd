@@ -10,6 +10,8 @@ extends Node2D
 @export var top_y: float = -1400.0
 @export var speed: float = 12.0
 @export var start_delay: float = 8.0
+## Start delay per difficulty (Easy .. Hell), replaces start_delay.
+@export var start_delays: Array[float] = [20.0, 10.0, 8.0, 6.0]
 @export var width: float = 1000.0
 @export var chill_interval: float = 0.9
 @export var damage_per_second: float = 4.0
@@ -30,6 +32,8 @@ func _ready() -> void:
 
 
 func apply_difficulty(d: DifficultyData) -> void:
+	if start_delays.size() > d.order:
+		start_delay = start_delays[d.order]
 	speed *= lerpf(1.0, d.enemy_speed_mult, 0.7)
 	damage_per_second *= d.enemy_damage_mult
 

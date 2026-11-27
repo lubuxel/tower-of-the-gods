@@ -11,6 +11,8 @@ extends Resource
 @export var max_range: float = 50.0
 ## Only used on this difficulty or harder (0 Easy .. 3 Hell).
 @export_range(0, 3) var min_difficulty: int = 0
+## Not used above this difficulty (a stronger version takes over).
+@export_range(0, 3) var max_difficulty: int = 3
 ## Only used while enraged.
 @export var rage_only: bool = false
 

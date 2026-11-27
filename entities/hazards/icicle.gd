@@ -41,6 +41,12 @@ func _ready() -> void:
 func apply_difficulty(d: DifficultyData) -> void:
 	damage *= d.enemy_damage_mult
 	warn_time /= maxf(d.enemy_speed_mult, 0.5)
+	# Easy: only falls when you walk under it; Hard / Hell: faster rhythm
+	if interval > 0.0:
+		if d.order == 0 and trigger_width > 0.0:
+			interval = 0.0
+		else:
+			interval *= [1.0, 1.0, 0.8, 0.7][clampi(d.order, 0, 3)]
 
 
 func _find_ground() -> float:

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/frost_bat/frost_bat.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"leader_call_hell"
+weight = 0.8
+cooldown = 9.0
+min_difficulty = 3
+max_range = 320.0
+windup = 0.8
+active = 0.1
+recovery = 0.5
+hitbox_size = Vector2(0, 0)
+summon_scene = ExtResource("2")
+summon_count = 3
+summon_max = 4

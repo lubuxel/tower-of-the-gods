@@ -20,12 +20,12 @@ func _process(delta: float) -> void:
 func apply(effect: StatusEffectData, source: Node = null) -> void:
 	var entry: Dictionary = _active.get(effect.id, {})
 	if entry.is_empty():
-		entry = { "data": effect, "remaining": effect.duration, "tick_timer": effect.tick_interval, "stacks": 1, "source": source }
+		entry = { "data": effect, "remaining": effect.get_duration(), "tick_timer": effect.tick_interval, "stacks": 1, "source": source }
 		_active[effect.id] = entry
 	else:
 		entry.stacks = mini(entry.stacks + 1, effect.max_stacks)
 		if effect.refresh_duration:
-			entry.remaining = effect.duration
+			entry.remaining = effect.get_duration()
 	_refresh_modifiers(effect.id)
 	effect_applied.emit(effect, entry.stacks)
 	if effect.on_max_stacks and entry.stacks >= effect.max_stacks:
