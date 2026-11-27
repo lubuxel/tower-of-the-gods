@@ -1177,7 +1177,9 @@ def run_lizard_v2():
 # (sheet, [(top, bottom, frame count)]) per animation part; x range 160..1772
 OGRE3 = {
     "basic": [(110, 228, 8), (262, 381, 15), (414, 545, 10)],
-    "club_b": [(108, 222, 7), (249, 398, 15, 160, {11}, {4}), (433, 556, 7)],  # strike: 5 = rest of 4's arc (merged), 12 = flame pillar
+    # strike: cut by the artist's numbers (1-4, 6-15; 5 is the tail of 4's arc);
+    # 12 (flame pillar) is drawn over 11 (impact): one picture, held 2 frames
+    "club_b": [(108, 222, 7), (249, 398, 15, 160, (), (), ((396, 412), {10})), (433, 556, 7)],  # strike: 5 = rest of 4's arc (merged), 12 = flame pillar
     "ground_slam": [(107, 234, 9), (268, 396, 8), (429, 550, 10)],
     "charge": [(104, 201, 8), (229, 324, 15), (352, 447, 1), (472, 567, 3)],
     "rage_slam": [(106, 232, 10), (270, 397, 8), (434, 555, 10)],
@@ -1290,7 +1292,7 @@ def ogre3_matte(a):
     return out
 
 
-def ogre3_row(img, top, bottom, n, x0=160, fx=(), merge=(), W=360):
+def ogre3_row(img, top, bottom, n, x0=160, fx=(), merge=(), numbers=None, W=360):
     a = img[top:bottom, x0:min(img.shape[1] - 8, 1772)]
     old = soft_matte(a, ogre2_bg(a), 78)
     hard = old[..., 3] >= 96  # frame cuts: by the bright parts only
@@ -1306,6 +1308,19 @@ def ogre3_row(img, top, bottom, n, x0=160, fx=(), merge=(), W=360):
     # into the next slot): drop the border between them
     fx = {i - sum(1 for m in merge if m <= i) for i in fx}
     cuts = [c for i, c in enumerate(cuts) if i not in merge]
+    join = ()
+    if numbers:
+        # cut by the frame numbers the artist wrote under the row: frame i
+        # spans half way to its neighbours. `join`: numbers drawn on top of
+        # the previous one (one picture) -> shared, shown twice.
+        band, join = numbers
+        x1 = min(img.shape[1] - 8, 1772)
+        lc = [c - x0 for c in label_centers(img, band, x0, x1)]
+        b = [lc[0] - (lc[1] - lc[0]) / 2] + [(lc[i] + lc[i + 1]) / 2 for i in range(len(lc) - 1)] \
+            + [lc[-1] + (lc[-1] - lc[-2]) / 2]
+        b = [int(np.clip(round(v), 0, a.shape[1])) for v in b]
+        cuts = [v for i, v in enumerate(b) if i not in join]
+        fx = set()
     h = bottom - top
     # the figure of each frame = its biggest solid piece (skin colour differs
     # between sheets, so no colour test here)
@@ -1321,6 +1336,33 @@ def ogre3_row(img, top, bottom, n, x0=160, fx=(), merge=(), W=360):
         cx = (sl[1].start + sl[1].stop) / 2.0
         owner[li] = int(np.clip(np.searchsorted(cuts, cx, side="right") - 1, 0, len(cuts) - 2))
     pad_w = int(slot_w * 0.6)
+    if numbers:
+        # pieces holding ogre body -> frame of their centre; effect-only
+        # pieces (slashes, flames: drawn to the right of their ogre) -> the
+        # frame whose ogre stands nearest on their left
+        body = ogre2_body(a) & hard
+        objs = ndimage.find_objects(lab)
+        nb = ndimage.sum(body, lab, index=range(1, nlab + 1))
+        npx = ndimage.sum(np.ones_like(lab), lab, index=range(1, nlab + 1))
+        region = lambda cx: int(np.clip(np.searchsorted(cuts, cx, side="right") - 1, 0, len(cuts) - 2))
+        centre = lambda sl: (sl[1].start + sl[1].stop) / 2.0
+        ogre_x = {}
+        for li, sl in enumerate(objs, start=1):
+            if sl is not None and nb[li - 1] >= 40:
+                r = region(centre(sl))
+                if npx[li - 1] > ogre_x.get(r, (0, 0))[0]:
+                    ogre_x[r] = (npx[li - 1], centre(sl))
+        owner = np.full(nlab + 1, -1)
+        for li, sl in enumerate(objs, start=1):
+            if sl is None:
+                continue
+            cx = centre(sl)
+            if nb[li - 1] >= 40 or not ogre_x:
+                owner[li] = region(cx)
+            else:
+                left = [(cx - ox, r) for r, (_, ox) in ogre_x.items() if ox <= cx + 10]
+                owner[li] = min(left)[1] if left and min(left)[0] < slot_w * 1.4 else region(cx)
+        pad_w = int(slot_w * 1.3)
     crops, figs = [], []
     for fi, (s, e) in enumerate(zip(cuts[:-1], cuts[1:])):
         x0c, x1c = max(0, s - pad_w), min(rgba.shape[1], e + pad_w)
@@ -1371,7 +1413,10 @@ def ogre3_row(img, top, bottom, n, x0=160, fx=(), merge=(), W=360):
     ground = max((int(np.nonzero((f[..., 3] >= 200).any(axis=1))[0].max()) for f in pre if (f[..., 3] >= 200).any()), default=h - 1)
     pre = [f[:ground + 1] for f in pre]
     masks = [m[:ground + 1] for m in masks]
-    return align_frames(pre, masks, reach=14)
+    out = align_frames(pre, masks, reach=14)
+    for j in sorted(join):
+        out.insert(j, out[j - 1].copy())
+    return out
 
 
 def downscale(f, k):
