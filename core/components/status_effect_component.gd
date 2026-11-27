@@ -28,6 +28,17 @@ func apply(effect: StatusEffectData, source: Node = null) -> void:
 			entry.remaining = effect.duration
 	_refresh_modifiers(effect.id)
 	effect_applied.emit(effect, entry.stacks)
+	if effect.on_max_stacks and entry.stacks >= effect.max_stacks:
+		remove(effect.id)
+		apply(effect.on_max_stacks, source)
+
+
+## Takes `seconds` off an active effect (struggling out of a freeze...).
+func shorten(effect_id: StringName, seconds: float) -> void:
+	if _active.has(effect_id):
+		_active[effect_id].remaining -= seconds
+		if _active[effect_id].remaining <= 0.0:
+			remove(effect_id)
 
 
 func remove(effect_id: StringName) -> void:

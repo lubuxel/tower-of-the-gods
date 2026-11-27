@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_bat_leader"
+display_name_key = "ENEMY_FROST_BAT_LEADER"
+max_hp = 220.0
+armor = 5.0
+damage = 11.0
+move_speed = 95.0
+aggro_range = 300.0
+gold = 25
+exp = 45
+rage_threshold = 0.5

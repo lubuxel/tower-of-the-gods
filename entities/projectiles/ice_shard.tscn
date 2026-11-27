@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://entities/projectiles/projectile.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="s"]
+size = Vector2(7, 4)
+
+[node name="IceShard" type="Area2D"]
+collision_layer = 0
+collision_mask = 9
+script = ExtResource("1")
+lifetime = 3.0
+color = Color(0.75, 0.92, 1, 1)
+length = 9
+thickness = 3
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(-2, 0)
+shape = SubResource("s")

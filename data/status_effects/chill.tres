@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="StatusEffectData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/status_effect_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/stat_modifier.gd" id="2"]
+[ext_resource type="Resource" path="res://data/status_effects/frozen.tres" id="3"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"move_speed"
+type = 1
+value = -0.12
+
+[resource]
+script = ExtResource("1")
+id = &"chill"
+display_name_key = "EFFECT_CHILL"
+duration = 4.0
+max_stacks = 3
+modifiers = Array[ExtResource("2")]([SubResource("m0")])
+on_max_stacks = ExtResource("3")

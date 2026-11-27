@@ -29,6 +29,9 @@ const CROUCH_SIZE := Vector2(12, 13)
 @export var ground_friction: float = 1800.0
 @export var air_accel: float = 1000.0
 @export var crouch_speed_mult: float = 0.4
+## On icy ground: acceleration / friction kept (low = slides).
+@export var ice_accel_mult: float = 0.3
+@export var ice_friction_mult: float = 0.1
 
 @export_group("Jump")
 @export var jump_velocity: float = -330.0
@@ -51,6 +54,11 @@ const CROUCH_SIZE := Vector2(12, 13)
 @export var parry_whiff_time: float = 0.3
 @export var combo_reset_time: float = 0.5
 @export var guard_break_stun: float = 0.6
+
+## Standing on icy ground (slides).
+var on_ice := false
+var _wind := 0.0
+var _wind_frame := -10
 
 @onready var stats: StatsComponent = $StatsComponent
 @onready var health: HealthComponent = $HealthComponent
@@ -125,6 +133,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	# Runs before the StateMachine child, so states see fresh timers/input.
+	on_ice = _floor_is_icy()
 	if is_on_floor():
 		_record_safe_ground()
 		coyote_timer = coyote_time
@@ -420,15 +429,40 @@ func move_horizontal(delta: float, speed_mult: float = 1.0, allow_turn: bool = t
 	var input_x := get_input_x()
 	if allow_turn:
 		update_facing(input_x)
-	var target := input_x * get_move_speed() * speed_mult
+	var target := input_x * get_move_speed() * speed_mult + get_wind()
 	var accel := ground_accel if is_on_floor() else air_accel
 	if is_on_floor() and (input_x == 0.0 or speed_mult == 0.0):
-		accel = ground_friction
+		accel = ground_friction * (ice_friction_mult if on_ice else 1.0)
+	elif on_ice and is_on_floor():
+		accel *= ice_accel_mult
 	velocity.x = move_toward(velocity.x, target, accel * delta)
 
 
 func brake(delta: float) -> void:
-	velocity.x = move_toward(velocity.x, 0.0, ground_friction * delta)
+	var friction := ground_friction * (ice_friction_mult if on_ice and is_on_floor() else 1.0)
+	velocity.x = move_toward(velocity.x, get_wind() * 0.5, friction * delta)
+
+
+## Wind zones call this every physics frame the player is inside a gust.
+func push_wind(speed_x: float) -> void:
+	_wind = speed_x
+	_wind_frame = Engine.get_physics_frames()
+
+
+## Current wind speed added to the movement target (0 outside gusts).
+func get_wind() -> float:
+	return _wind if Engine.get_physics_frames() - _wind_frame <= 1 else 0.0
+
+
+func _floor_is_icy() -> bool:
+	if not is_on_floor():
+		return false
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		var block := col.get_collider() as TerrainBlock
+		if block and block.icy and col.get_normal().y < -0.7:
+			return true
+	return false
 
 
 ## Consumes the jump buffer and jumps (ground/coyote first, then double jump).

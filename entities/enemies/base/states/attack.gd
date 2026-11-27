@@ -6,6 +6,7 @@ var a: EnemyAttackData
 var _timer := 0.0
 var _left_ground := false
 var _spawned := false
+var _dive := Vector2.ZERO
 
 
 func enter(msg: Dictionary = {}) -> void:
@@ -31,6 +32,9 @@ func _set_phase(p: Enemy.AttackPhase, time: float) -> void:
 		Enemy.AttackPhase.ACTIVE:
 			_spawned = false
 			_left_ground = false
+			if a.lunge_aimed:
+				var t := enemy.get_target()
+				_dive = (t.global_position + Vector2(0, -10) - enemy.global_position).normalized() if t else Vector2(enemy.facing, 0)
 			if a.hitbox_size != Vector2.ZERO:
 				enemy.hitbox.activate()
 			if a.heal_allies > 0.0:
@@ -74,7 +78,9 @@ func physics_update(delta: float) -> void:
 					enemy.velocity.x = 0.0
 					_set_phase(Enemy.AttackPhase.RECOVERY, a.recovery)
 			else:
-				if a.lunge_speed > 0.0:
+				if a.lunge_speed > 0.0 and a.lunge_aimed:
+					enemy.velocity = _dive * a.lunge_speed * enemy.speed_mult
+				elif a.lunge_speed > 0.0:
 					enemy.velocity.x = enemy.facing * a.lunge_speed * enemy.speed_mult
 				else:
 					enemy.brake(delta)

@@ -22,6 +22,8 @@ enum AttackPhase { NONE, WINDUP, ACTIVE, RECOVERY }
 @export var rage_attack: EnemyAttackData
 ## Ranged enemies back away when the player is closer than this (0 = never).
 @export var keep_distance: float = 0.0
+## Flyers: no gravity, brake on both axes, ranges measured in 2D.
+@export var flying: bool = false
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var status_effects: StatusEffectComponent = $StatusEffectComponent
@@ -96,7 +98,11 @@ func get_target() -> Player:
 
 func distance_to_target() -> float:
 	var t := get_target()
-	return absf(t.global_position.x - global_position.x) if t else INF
+	if t == null:
+		return INF
+	if flying:
+		return global_position.distance_to(t.global_position + Vector2(0, -12))
+	return absf(t.global_position.x - global_position.x)
 
 
 func is_target_in_aggro() -> bool:
@@ -126,11 +132,15 @@ func get_move_speed() -> float:
 
 
 func apply_gravity(delta: float) -> void:
+	if flying and not health.is_dead:
+		return
 	velocity.y = minf(velocity.y + gravity * delta, 600.0)
 
 
 func brake(delta: float, rate: float = 900.0) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, rate * delta)
+	if flying and not health.is_dead:
+		velocity.y = move_toward(velocity.y, 0.0, rate * delta)
 
 
 ## Picks a usable attack for the current distance (weighted), or null.

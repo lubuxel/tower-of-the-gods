@@ -101,13 +101,41 @@ func _update_sprite() -> void:
 	else:
 		_combo_seen = -1
 	sprite.flip_h = player.facing < 0
-	sprite.modulate = Color("9cffa0") if player.status_effects.is_poisoned() else Color.WHITE
+	sprite.modulate = _tint()
 	sprite.play_first(animation_candidates(), length)
+
+
+## Poison green, chill blue, frozen icy white.
+func _tint() -> Color:
+	var se := player.status_effects
+	if se.has_effect(&"frozen"):
+		return Color("bfeaff")
+	if se.has_effect(&"chill"):
+		return Color.WHITE.lerp(Color("9fd8ff"), 0.25 * se.get_stacks(&"chill"))
+	if se.is_poisoned():
+		return Color("9cffa0")
+	return Color.WHITE
+
+
+## Ice block around a frozen player, frost specks when chilled.
+func _draw_frost() -> void:
+	var size := Player.CROUCH_SIZE if player.is_crouching else Player.STAND_SIZE
+	var se := player.status_effects
+	if se.has_effect(&"frozen"):
+		var r := Rect2(Vector2(-size.x / 2.0 - 4, -size.y - 4), size + Vector2(8, 4))
+		draw_rect(r, Color(0.7, 0.9, 1.0, 0.45))
+		draw_rect(r, Color(0.9, 0.97, 1.0, 0.9), false, 1.0)
+		draw_line(r.position + Vector2(3, 3), r.position + Vector2(7, 10), Color(1, 1, 1, 0.8), 1.0)
+	elif se.has_effect(&"chill"):
+		for i in se.get_stacks(&"chill") * 2:
+			var p := Vector2(sin(i * 2.3 + Time.get_ticks_msec() * 0.002) * 7.0, -size.y * (0.2 + 0.13 * i))
+			draw_rect(Rect2(p, Vector2(2, 2)), Color("dff4ff"))
 
 
 func _draw() -> void:
 	if sprite and sprite.visible:
 		_draw_overlays()
+		_draw_frost()
 		return
 	var sm := player.state_machine
 	var f := float(player.facing)
@@ -152,6 +180,7 @@ func _draw() -> void:
 		draw_line(hand, hand + Vector2(f * 10.0, -6.0), BLADE, 2.0)
 
 	_draw_overlays()
+	_draw_frost()
 
 
 ## Parry flash / stun stars (also drawn over the artist sprites).

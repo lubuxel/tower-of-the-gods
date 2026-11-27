@@ -115,7 +115,7 @@ func _draw() -> void:
 				draw_string(font, Vector2(-3, -h - 6), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c)
 		Enemy.AttackPhase.ACTIVE:
 			# hitbox flash only for placeholder shapes: with art the swing shows it
-			if a and a.hitbox_size != Vector2.ZERO and not (sprite and sprite.visible):
+			if a and a.hitbox_size != Vector2.ZERO and not (sprite and sprite.visible) and not enemy.flying:
 				var shape := enemy.hit_shape.shape as RectangleShape2D
 				var center := enemy.hit_shape.position * Vector2(f, 1)
 				draw_rect(Rect2(center - shape.size / 2.0, shape.size), Color(WARN if a.can_be_parried else DANGER, 0.35))

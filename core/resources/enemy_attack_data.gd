@@ -33,6 +33,8 @@ extends Resource
 @export_group("Movement")
 ## Forward speed during the active phase (charges, lunges).
 @export var lunge_speed: float = 0.0
+## The lunge flies straight at the player (dives of flyers), not sideways.
+@export var lunge_aimed: bool = false
 ## Stops when hitting a wall and stuns itself this long (0 = no).
 @export var wall_stun: float = 0.0
 ## Jumps at the player; the active phase lasts until landing.

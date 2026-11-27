@@ -17,6 +17,16 @@ extends StaticBody2D
 	set(v):
 		one_way = v
 		_rebuild()
+## Slippery ice: the player slides on it (drawn as clear blue ice).
+@export var icy: bool = false:
+	set(v):
+		icy = v
+		queue_redraw()
+## Frozen stone: snow on top instead of moss and grass.
+@export var frosty: bool = false:
+	set(v):
+		frosty = v
+		queue_redraw()
 
 var _shape: CollisionShape2D
 
@@ -42,6 +52,9 @@ func _rebuild() -> void:
 
 
 func _draw() -> void:
+	if icy:
+		_draw_ice()
+		return
 	if one_way:
 		_draw_planks()
 		return
@@ -68,6 +81,9 @@ func _draw() -> void:
 			x += bw
 		y += bh
 		r += 1
+	if frosty:
+		_draw_snow_cap()
+		return
 	# lit top edge, moss and grass tufts (2px pixels)
 	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, 2)), color.lightened(0.35))
 	var mx := 0.0
@@ -98,3 +114,34 @@ func _draw_planks() -> void:
 	# little supports at both ends
 	draw_rect(Rect2(1, size.y, 3, 4), wood.darkened(0.3))
 	draw_rect(Rect2(size.x - 4, size.y, 3, 4), wood.darkened(0.3))
+
+
+func _draw_snow_cap() -> void:
+	draw_rect(Rect2(Vector2(0, -2), Vector2(size.x, 4)), Color("e8f4ff"))
+	var x := 0.0
+	while x < size.x:
+		var hsh := hash(Vector2i(int(x + position.x), 7)) % 100
+		if hsh < 30:
+			draw_rect(Rect2(x, -4, 4, 2), Color("f4faff"))
+		if hsh > 85 and size.y > 12:  # little icicle under the edge
+			draw_colored_polygon(PackedVector2Array([Vector2(x, size.y), Vector2(x + 4, size.y), Vector2(x + 2, size.y + 5 + hsh % 4)]), Color("bfe6ff"))
+		x += 4.0
+
+
+func _draw_ice() -> void:
+	var ice := Color("8fd0f0")
+	draw_rect(Rect2(Vector2.ZERO, size), ice.darkened(0.25))
+	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, minf(size.y, 3))), Color("dff4ff"))
+	draw_rect(Rect2(0, size.y - 2, size.x, 2), ice.darkened(0.5))
+	var x := 6.0
+	while x < size.x - 6:  # shiny streaks
+		var hsh := hash(Vector2i(int(x + position.x), 3)) % 100
+		if hsh < 40 and size.y > 6:
+			draw_line(Vector2(x, size.y * 0.6), Vector2(x + 6, size.y * 0.3), Color(1, 1, 1, 0.55), 1.0)
+		x += 10.0
+	x = 3.0
+	while x < size.x - 3:  # icicles hanging under it
+		var hsh := hash(Vector2i(int(x + position.x), 9)) % 100
+		if hsh < 35:
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 2, size.y), Vector2(x + 2, size.y), Vector2(x, size.y + 4 + hsh % 6)]), Color("bfe6ff"))
+		x += 7.0

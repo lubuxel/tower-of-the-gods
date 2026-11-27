@@ -305,6 +305,8 @@ ENEMY_GOBLIN_MAGE,Goblin Mage,Goblin Pháp Sư
 CC_TELEX,Telex,Gõ Telex
 CC_TELEX_HINT,"Vietnamese typing: aa=â, ow=ơ, dd=đ, s/f/r/x/j = tone marks. No need for Unikey/ibus.","aa=â, ow=ơ, dd=đ, s/f/r/x/j = dấu. Không cần bật Unikey/ibus."
 FLOOR_5_DESC,"Defeat the Lizard King. Jump its low tail sweep, block acid, parry claws and the lunge. Below 50% HP it roars: venom rains from above!","Hạ Vua Thằn Lằn. Nhảy qua cú quét đuôi, đỡ axit, parry vuốt và cú lao cắn. Dưới 50% máu nó gầm lên: mưa độc rơi từ trên xuống!"
+FLOOR_6_NAME,Frozen Ascent,Đỉnh Băng
+FLOOR_6_DESC,"Climb the frozen shaft. Ice is slippery; icicles fall when the ceiling shakes. Freezing mist rises from below: keep climbing! 3 Chill = Frozen (mash buttons to break free). Braziers thaw you. Parry the bats' dives (yellow !).","Leo lên giếng băng. Băng trơn; nhũ băng rơi khi trần rung. Sương lạnh dâng từ dưới: đừng dừng lại! Lạnh 3 tầng = Đóng băng (bấm liên tục để thoát). Lò sưởi giúp tan băng. Parry cú lao của dơi (! vàng)."
 ENEMY_LIZARD_KING,Lizard King,Vua Thằn Lằn
 ENEMY_LIZARD_HATCHLING,Lizard Hatchling,Thằn Lằn Con
 EFFECT_VENOM,Venom,Nọc độc
@@ -492,3 +494,7 @@ ADMIN_KILLED,Killed %d enemies,Đã hạ %d quái
 ADMIN_NOT_FLOOR,Not on a floor.,Không ở trong tầng.
 ADMIN_NOT_CAMPFIRE,Only before the challenge starts.,Chỉ dùng được trước khi bắt đầu thử thách.
 ADMIN_DIFFICULTY,Difficulty:,Độ khó:
+EFFECT_CHILL,Chill,Lạnh
+EFFECT_FROZEN,Frozen,Đóng băng
+ENEMY_FROST_BAT,Frost Bat,Dơi Băng
+ENEMY_FROST_BAT_LEADER,Frost Bat Alpha,Dơi Băng Đầu Đàn

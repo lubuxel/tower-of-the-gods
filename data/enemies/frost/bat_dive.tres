@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bat_dive"
+weight = 1.5
+cooldown = 2.4
+min_range = 20.0
+max_range = 130.0
+windup = 0.55
+active = 0.45
+recovery = 0.55
+knockback = 140.0
+hitbox_size = Vector2(20, 16)
+hitbox_offset = Vector2(4, -10)
+lunge_speed = 250.0
+lunge_aimed = true

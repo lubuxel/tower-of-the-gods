@@ -12,6 +12,9 @@ const MAIN_MENU := "res://ui/main_menu/main_menu.tscn"
 enum Phase { CAMPFIRE, CHALLENGE, RESULTS, DEAD }
 
 @export var room_size: Vector2 = Vector2(1600, 360)
+## Climbing floors: the room goes up to this y (negative). The camera scrolls
+## up and progress is measured by height instead of distance.
+@export var room_top: float = 0.0
 
 var phase: Phase = Phase.CAMPFIRE
 var floor_data: FloorData
@@ -36,7 +39,7 @@ func _ready() -> void:
 
 	var cam: Camera2D = player.get_node("Camera2D")
 	cam.limit_left = 0
-	cam.limit_top = 0
+	cam.limit_top = int(room_top)
 	cam.limit_right = int(room_size.x)
 	cam.limit_bottom = int(room_size.y)
 	player.global_position = spawn.global_position
@@ -92,8 +95,10 @@ func get_elapsed() -> float:
 	return tracker.elapsed
 
 
-## 0 at the start line .. 1 at the right end of the room.
+## 0 at the start line .. 1 at the right end of the room (or the top of a climb).
 func get_progress() -> float:
+	if room_top < 0.0:
+		return clampf((spawn.global_position.y - player.global_position.y) / maxf(spawn.global_position.y - room_top, 1.0), 0.0, 1.0)
 	return clampf((player.global_position.x - start_line.global_position.x) / maxf(room_size.x - start_line.global_position.x, 1.0), 0.0, 1.0)
 
 

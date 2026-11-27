@@ -1334,6 +1334,150 @@ func _inst(id: StringName, rarity := 0, level := 1) -> ItemInstance:
 	return ItemInstance.create(DataRegistry.item(id), rarity, level)
 
 
+# --- Floor 6: Frozen Ascent ---------------------------------------------------
+
+func test_chill_and_freeze() -> void:
+	var world := _make_world()
+	var p := _spawn_player(world)
+	await _physics_frames(3)
+	var chill: StatusEffectData = load("res://data/status_effects/chill.tres")
+	var speed0 := p.get_move_speed()
+	p.status_effects.apply(chill)
+	p.status_effects.apply(chill)
+	check(p.status_effects.get_stacks(&"chill") == 2 and p.get_move_speed() < speed0, "chill stacks and slows")
+	p.status_effects.apply(chill)
+	check(p.status_effects.has_effect(&"frozen") and not p.status_effects.has_effect(&"chill"), "3 chill = frozen")
+	await _physics_frames(2)
+	check(p.state_machine.is_in(&"stunned"), "frozen player can't act")
+	var left0: float = p.status_effects.get_active()[0].remaining
+	for i in 4:
+		Input.action_press(&"jump")
+		await get_tree().physics_frame
+		Input.action_release(&"jump")
+		await get_tree().physics_frame
+	var still := p.status_effects.has_effect(&"frozen")
+	var left1: float = p.status_effects.get_active()[0].remaining if still else 0.0
+	check(not still or left1 < left0 - 0.4, "mashing breaks the ice faster")
+	await _physics_frames(100)
+	check(not p.status_effects.has_effect(&"frozen") and not p.state_machine.is_in(&"stunned"), "thaws out")
+	world.queue_free()
+	await _physics_frames(1)
+
+
+func test_floor6_frozen_ascent() -> void:
+	var f: BaseFloor = await _load_floor(6)
+	var p := f.player
+	check(f.floor_data.scene_path.ends_with("floor_006.tscn"), "floor 6 uses its own scene")
+	check(f.room_top < -1000.0 and int(p.get_node("Camera2D").limit_top) == int(f.room_top), "climbing floor: camera goes up")
+	var alpha: Enemy = f.get_node("Enemies/BatAlpha")
+	check(alpha.is_in_group(&"floor_target") and alpha.flying, "the Bat Alpha guards the exit")
+	check(f.get_node("Enemies/Bat0").flying, "frost bats fly")
+	# Ice: sliding farther than on stone
+	f.start_challenge()
+	var stop_dist := func(x: float) -> float:
+		p.global_position = Vector2(x, 318)
+		p.reset_physics_interpolation()
+		p.velocity = Vector2.ZERO
+		await _physics_frames(4)
+		p.velocity.x = 140.0
+		await _physics_frames(1)
+		var x0 := p.global_position.x
+		await _physics_frames(40)
+		return p.global_position.x - x0
+	var on_stone: float = await stop_dist.call(660.0)
+	var on_ice: float = await stop_dist.call(420.0)
+	check(on_ice > on_stone * 2.0, "ice slides (%.0f px vs %.0f px on stone)" % [on_ice, on_stone])
+	# Progress is measured by height
+	p.global_position = Vector2(300, -480)
+	p.reset_physics_interpolation()
+	await _physics_frames(2)
+	check(f.get_progress() > 0.3, "progress = height climbed")
+	# Brazier thaws
+	var chill: StatusEffectData = load("res://data/status_effects/chill.tres")
+	p.status_effects.apply(chill)
+	p.global_position = f.get_node("Hazards/Brazier1").global_position + Vector2(10, -2)
+	p.reset_physics_interpolation()
+	await _physics_frames(10)
+	check(not p.status_effects.has_effect(&"chill"), "braziers melt the chill")
+	await _unload_floor(f)
+
+
+func test_frost_hazards() -> void:
+	var f: BaseFloor = await _load_floor(6)
+	var p := f.player
+	p.health.max_value = 99999.0
+	p.health.refill()
+	f.start_challenge()
+	# Icicle above the player falls, hurts and chills
+	var ic: Icicle = f.get_node("Hazards/Icicle0")
+	p.global_position = ic.global_position + Vector2(0, 10 + ic._ground_y)
+	p.reset_physics_interpolation()
+	p.invuln_timer = 0.0
+	var hp0 := p.health.value
+	var shaken := false
+	for i in 90:
+		await get_tree().physics_frame
+		p.global_position.x = ic.global_position.x
+		shaken = shaken or ic.state == Icicle.Fall.SHAKING
+	check(shaken, "icicle shakes before falling")
+	check(p.health.value < hp0 and p.status_effects.has_effect(&"chill"), "falling icicle hurts and chills")
+	# Wind pushes the player in the air
+	var wind: WindZone = f.get_node("Hazards/Wind0")
+	p.status_effects.clear()
+	for i in 400:
+		if wind.is_blowing():
+			break
+		await get_tree().physics_frame
+	p.global_position = wind.global_position + wind.size / 2.0
+	p.reset_physics_interpolation()
+	p.velocity = Vector2.ZERO
+	await _physics_frames(1)
+	check(not near(p.get_wind(), 0.0), "wind pushes the player while blowing")
+	# Rising mist
+	var mist: FrostMist = f.get_node("Hazards/FrostMist")
+	var y0 := mist.surface_y
+	mist._started = mist.start_delay
+	await _physics_frames(60)
+	check(mist.surface_y < y0, "mist rises after the challenge starts")
+	p.status_effects.clear()
+	mist.surface_y = 200.0  # well above the ground: the player is in the mist
+	p.global_position = Vector2(500, 318)
+	p.reset_physics_interpolation()
+	await _physics_frames(80)
+	check(p.status_effects.has_effect(&"chill") or p.status_effects.has_effect(&"frozen"), "mist chills the player")
+	await _unload_floor(f)
+
+
+func test_frost_bats() -> void:
+	var f: BaseFloor = await _load_floor(6, &"hard")
+	var p := f.player
+	p.health.max_value = 99999.0
+	p.health.refill()
+	f.start_challenge()
+	var bat: Enemy = f.get_node("Enemies/Bat0")
+	p.global_position = bat.global_position + Vector2(-60, 90)
+	p.reset_physics_interpolation()
+	var y0 := bat.global_position.y
+	await _physics_frames(30)
+	check(not bat.state_machine.is_in(&"idle"), "bat notices the player")
+	check(absf(bat.global_position.y - y0) < 120.0, "bat doesn't fall (flies)")
+	bat.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/frost/bat_dive.tres")})
+	await _physics_frames(int(0.56 / bat.speed_mult * 60.0) + 3)
+	check(bat.velocity.y > 30.0, "dive goes down at the player (vy %.0f)" % bat.velocity.y)
+	check(load("res://data/enemies/frost/bat_dive.tres").can_be_parried, "dives can be parried")
+	check(not load("res://data/enemies/frost/bat_frost_spit.tres").can_be_parried, "ice spit: block only")
+	var alpha: Enemy = f.get_node("Enemies/BatAlpha")
+	alpha.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/frost/leader_call.tres")})
+	await _physics_frames(int(0.8 / alpha.speed_mult * 60.0) + 3)
+	check(alpha.get_summons().size() == 2, "the Alpha calls 2 bats (%d)" % alpha.get_summons().size())
+	alpha.health.take_damage(DamageInfo.create(alpha.health.value + 1.0, null, DamageInfo.Type.TRUE))
+	await _physics_frames(2)
+	check(alpha.get_summons().is_empty(), "its bats die with it")
+	await _physics_frames(30)
+	check(alpha.global_position.y > -1360.0, "a dead bat falls")
+	await _unload_floor(f)
+
+
 func test_rarities_and_luck() -> void:
 	var rs := DataRegistry.rarities()
 	check(rs.size() == 5 and rs[0].id == &"junk" and rs[4].id == &"divine", "5 rarities, junk..divine")

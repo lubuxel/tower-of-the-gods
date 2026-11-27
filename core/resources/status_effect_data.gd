@@ -18,3 +18,7 @@ extends Resource
 @export var max_stacks: int = 1
 ## When re-applied: true = reset duration, false = keep remaining time.
 @export var refresh_duration: bool = true
+## Reaching max_stacks turns this effect into that one (Chill x3 -> Frozen).
+@export var on_max_stacks: StatusEffectData
+## Stuns: each button press while it lasts takes this many seconds off.
+@export var mash_to_break: float = 0.0

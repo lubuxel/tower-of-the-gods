@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_bat"
+display_name_key = "ENEMY_FROST_BAT"
+max_hp = 26.0
+damage = 8.0
+move_speed = 110.0
+aggro_range = 240.0
+gold = 3
+exp = 6
