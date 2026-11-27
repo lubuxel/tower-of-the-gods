@@ -7,6 +7,7 @@ var _timer := 0.0
 var _left_ground := false
 var _spawned := false
 var _dive := Vector2.ZERO
+var _trail_x := 0.0
 
 
 func enter(msg: Dictionary = {}) -> void:
@@ -48,6 +49,15 @@ func _set_phase(p: Enemy.AttackPhase, time: float) -> void:
 				enemy.hitbox.activate()
 			if a.heal_allies > 0.0:
 				enemy.heal_allies(a)
+			if a.buff_allies_speed > 0.0:
+				enemy.buff_allies(a)
+				AudioManager.play_sfx(&"roar", -8.0)
+			if a.frost_patch_width > 0.0:
+				_ice_patch(enemy.global_position, a.frost_patch_width, true, 6.0)
+			if a.call_blizzard:
+				for b in enemy.get_tree().get_nodes_in_group(&"arena_blizzard"):
+					b.start_now()
+			_trail_x = enemy.global_position.x
 			if a.summon_scene:
 				enemy.summon(a)
 			if a.leap:
@@ -87,6 +97,9 @@ func physics_update(delta: float) -> void:
 					enemy.velocity.x = 0.0
 					_set_phase(Enemy.AttackPhase.RECOVERY, a.recovery)
 			else:
+				if a.ice_trail and absf(enemy.global_position.x - _trail_x) >= 24.0 and enemy.is_on_floor():
+					_trail_x = enemy.global_position.x
+					_ice_patch(enemy.global_position, 30.0, false, 5.0)
 				if a.lunge_speed > 0.0 and a.lunge_aimed:
 					enemy.velocity = _dive * a.lunge_speed * enemy.speed_mult
 				elif a.lunge_speed > 0.0:
@@ -106,5 +119,17 @@ func physics_update(delta: float) -> void:
 		Enemy.AttackPhase.RECOVERY:
 			enemy.brake(delta)
 			if _timer <= 0.0:
-				transition_to(&"chase")
+				if a.chain and enemy.get_target():
+					transition_to(&"attack", {"attack": a.chain})
+				else:
+					transition_to(&"chase")
 	enemy.move_and_slide()
+
+
+func _ice_patch(at: Vector2, width: float, chilling: bool, life: float) -> void:
+	var patch := IcePatch.new()
+	patch.width = width
+	patch.chilling = chilling
+	patch.lifetime = life
+	enemy.get_parent().add_child(patch)
+	patch.global_position = at

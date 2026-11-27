@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_alpha"
+display_name_key = "ENEMY_FROST_ALPHA"
+max_hp = 420.0
+armor = 10.0
+damage = 13.0
+move_speed = 130.0
+aggro_range = 320.0
+gold = 40
+exp = 80
+rage_threshold = 0.5

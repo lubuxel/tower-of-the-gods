@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/snow_wolf/snow_wolf.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"alpha_call"
+weight = 0.8
+cooldown = 11.0
+max_range = 400.0
+min_difficulty = 2
+max_difficulty = 2
+windup = 0.9
+active = 0.1
+recovery = 0.5
+can_be_parried = false
+hitbox_size = Vector2(0, 0)
+summon_scene = ExtResource("2")
+summon_count = 2
+summon_max = 3

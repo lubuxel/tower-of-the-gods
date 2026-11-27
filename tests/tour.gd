@@ -19,6 +19,13 @@ const STOPS := {
 		[Vector2(1880, 260), 3.0, &""],
 		[Vector2(1480, -382), 4.0, &"move_right"],
 	],
+	8: [
+		[Vector2(470, 318), 3.0, &"move_right"],
+		[Vector2(1100, 310), 3.0, &"attack"],
+		[Vector2(1880, 298), 2.5, &"attack"],
+		[Vector2(2505, 118), 4.5, &""],
+		[Vector2(3420, 298), 7.0, &""],
+	],
 }
 
 

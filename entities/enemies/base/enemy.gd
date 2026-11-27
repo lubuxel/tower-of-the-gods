@@ -32,6 +32,8 @@ enum AttackPhase { NONE, WINDUP, ACTIVE, RECOVERY }
 ## Hits stopped by the shield (for effects / tests).
 signal shield_blocked(info: DamageInfo)
 var _behind_time := 0.0
+var _haste := 1.0
+var _haste_time := 0.0
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var status_effects: StatusEffectComponent = $StatusEffectComponent
@@ -85,6 +87,10 @@ func apply_difficulty(d: DifficultyData) -> void:
 func _physics_process(delta: float) -> void:
 	for id in _cooldowns.keys():
 		_cooldowns[id] = maxf(_cooldowns[id] - delta, 0.0)
+	if _haste_time > 0.0:
+		_haste_time -= delta
+		if _haste_time <= 0.0:
+			_haste = 1.0
 	if health.is_dead:
 		return
 	if not enraged and stats and stats.rage_threshold > 0.0 and health.get_ratio() < stats.rage_threshold:
@@ -162,7 +168,18 @@ func set_facing(d: int) -> void:
 
 
 func get_move_speed() -> float:
-	return (stats.move_speed if stats else 80.0) * speed_mult
+	return (stats.move_speed if stats else 80.0) * speed_mult * _haste
+
+
+## Howl: allies nearby (and itself) run faster for a while.
+func buff_allies(a: EnemyAttackData) -> void:
+	for e in get_allies_in(a.heal_radius):
+		e._haste = maxf(e._haste, a.buff_allies_speed)
+		e._haste_time = a.buff_time
+
+
+func is_hasted() -> bool:
+	return _haste_time > 0.0
 
 
 func apply_gravity(delta: float) -> void:

@@ -45,8 +45,17 @@ func _rebuild() -> void:
 	queue_redraw()
 
 
+## Extra offset on top of the travel (sinking floes...).
+func _extra_offset(_delta: float) -> Vector2:
+	return Vector2.ZERO
+
+
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint() or travel == Vector2.ZERO:
+	if Engine.is_editor_hint():
+		return
+	var extra := _extra_offset(delta)
+	if travel == Vector2.ZERO:
+		position = _start + extra
 		return
 	var leg := travel.length() / maxf(speed, 1.0)
 	var cycle := 2.0 * (leg + pause)
@@ -60,7 +69,7 @@ func _physics_process(delta: float) -> void:
 		k = 1.0 - (_t - leg - pause) / leg
 	else:
 		k = 0.0
-	position = _start + travel * smoothstep(0.0, 1.0, k)
+	position = _start + travel * smoothstep(0.0, 1.0, k) + extra
 
 
 func _draw() -> void:

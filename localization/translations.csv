@@ -309,6 +309,8 @@ FLOOR_6_NAME,Frozen Ascent,Đỉnh Băng
 FLOOR_6_DESC,"Climb the frozen shaft. Ice is slippery; icicles fall when the ceiling shakes. Freezing mist rises from below: keep climbing! 3 Chill = Frozen (mash buttons to break free). Braziers thaw you. Parry the bats' dives (yellow !).","Leo lên giếng băng. Băng trơn; nhũ băng rơi khi trần rung. Sương lạnh dâng từ dưới: đừng dừng lại! Lạnh 3 tầng = Đóng băng (bấm liên tục để thoát). Lò sưởi giúp tan băng. Parry cú lao của dơi (! vàng)."
 FLOOR_7_NAME,Frozen Crypt,Hầm Mộ Băng
 FLOOR_7_DESC,"Dark and freezing: your lantern dims as your Warmth runs out. Touch cold braziers to light them and warm up. Hit hanging lanterns to light the way. Sentinels block from the front: slip behind or parry their thrust. Wraiths hide in the dark. Light the great braziers to open the way!","Tối và lạnh: đèn lồng mờ dần khi cạn Hơi ấm. Chạm lò sưởi tắt để thắp và sưởi ấm. Đánh rơi đèn treo để soi đường. Lính Gác đỡ đòn phía trước: lướt ra sau hoặc parry cú đâm. Hồn Băng ẩn trong bóng tối. Thắp các lò lớn để mở đường!"
+FLOOR_8_NAME,Frozen Lake,Hồ Băng Bão Tuyết
+FLOOR_8_DESC,"Cross the frozen lake: floes sink while you stand on them and the water is freezing. Bubbles = an ice pike is about to leap. Slide down the ice run: jump the spikes, crouch under the pillars. When the wind whistles, take cover from the blizzard! Wolves hunt in packs: parry their pounce, hit a howling wolf to stop it. Hard / Hell: the Frost Alpha guards the gate.","Băng qua hồ băng: tảng băng chìm khi đứng lên, nước lạnh cóng. Bong bóng = cá băng sắp nhảy lên. Trượt dốc băng: nhảy qua gai, cúi dưới cột băng. Khi gió rít, tìm chỗ trú bão tuyết! Sói săn theo bầy: parry cú vồ, đánh con đang hú để ngắt. Hard / Hell: Sói Tuyết Đầu Đàn canh cổng."
 ENEMY_LIZARD_KING,Lizard King,Vua Thằn Lằn
 ENEMY_LIZARD_HATCHLING,Lizard Hatchling,Thằn Lằn Con
 EFFECT_VENOM,Venom,Nọc độc
@@ -504,3 +506,6 @@ OBJ_EXIT_SEALED,Exit sealed: defeat its guardian,Cổng bị phong ấn: hạ k�
 OBJ_LIGHT_BEACONS,Light the great braziers %d/%d,Thắp lò lớn %d/%d
 ENEMY_FROST_SENTINEL,Frost Sentinel,Lính Gác Băng
 ENEMY_FROST_WRAITH,Frost Wraith,Hồn Băng
+BLIZZARD_WARN,Blizzard coming - take cover!,Bão tuyết sắp tới - tìm chỗ trú!
+ENEMY_SNOW_WOLF,Snow Wolf,Sói Tuyết
+ENEMY_FROST_ALPHA,Frost Alpha,Sói Tuyết Đầu Đàn

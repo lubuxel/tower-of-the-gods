@@ -59,6 +59,8 @@ const CROUCH_SIZE := Vector2(12, 13)
 var on_ice := false
 var _wind := 0.0
 var _wind_frame := -10
+var _slide := 0.0
+var _slide_frame := -10
 
 @onready var stats: StatsComponent = $StatsComponent
 @onready var health: HealthComponent = $HealthComponent
@@ -426,6 +428,11 @@ func apply_gravity(delta: float, mult: float = 1.0) -> void:
 
 ## Accelerates toward input * speed. Pass speed_mult 0 to brake.
 func move_horizontal(delta: float, speed_mult: float = 1.0, allow_turn: bool = true) -> void:
+	var slide := get_slide()
+	if slide != 0.0:  # ice slope: carried along whatever you press
+		update_facing(signf(slide))
+		velocity.x = move_toward(velocity.x, slide, 900.0 * delta)
+		return
 	var input_x := get_input_x()
 	if allow_turn:
 		update_facing(input_x)
@@ -454,9 +461,28 @@ func get_wind() -> float:
 	return _wind if Engine.get_physics_frames() - _wind_frame <= 1 else 0.0
 
 
+## Slide zones call this every physics frame: the player is carried along
+## at `speed_x` (jump and crouch still work).
+func push_slide(speed_x: float) -> void:
+	_slide = speed_x
+	_slide_frame = Engine.get_physics_frames()
+	floor_snap_length = 10.0  # stay glued to the slope
+
+
+func get_slide() -> float:
+	if Engine.get_physics_frames() - _slide_frame <= 1:
+		return _slide
+	if floor_snap_length != 1.0:
+		floor_snap_length = 1.0
+	return 0.0
+
+
 func _floor_is_icy() -> bool:
 	if not is_on_floor():
 		return false
+	for patch in get_tree().get_nodes_in_group(&"ice_patch"):
+		if patch.covers(global_position):
+			return true
 	for i in get_slide_collision_count():
 		var col := get_slide_collision(i)
 		var block := col.get_collider() as TerrainBlock

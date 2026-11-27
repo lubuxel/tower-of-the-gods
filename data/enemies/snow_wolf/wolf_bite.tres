@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wolf_bite"
+cooldown = 1.4
+max_range = 34.0
+windup = 0.35
+active = 0.12
+recovery = 0.4
+knockback = 120.0
+hitbox_size = Vector2(18, 12)
+hitbox_offset = Vector2(12, -8)

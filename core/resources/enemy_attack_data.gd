@@ -72,7 +72,22 @@ extends Resource
 ## Not chosen while this many summons are still alive.
 @export var summon_max: int = 4
 
+@export_group("Combo")
+## Starts right after this attack's recovery (pounce -> pounce -> pounce).
+@export var chain: EnemyAttackData
+
+@export_group("Frost")
+## Leaves slippery ice (IcePatch) along the lunge.
+@export var ice_trail: bool = false
+## Freezes the ground around it at the active phase: chilling ice this wide.
+@export var frost_patch_width: float = 0.0
+## Calls up the arena blizzard (group "arena_blizzard").
+@export var call_blizzard: bool = false
+
 @export_group("Support")
+## Allies in `heal_radius` move this much faster for `buff_time` s (howl).
+@export var buff_allies_speed: float = 0.0
+@export var buff_time: float = 4.0
 ## Heals allies (and itself) in `heal_radius` by this fraction of their max
 ## HP when the active phase starts. Only chosen while someone is hurt.
 @export_range(0.0, 1.0) var heal_allies: float = 0.0

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wolf_howl_hell"
+weight = 0.7
+cooldown = 9.0
+max_range = 300.0
+min_difficulty = 3
+max_difficulty = 3
+windup = 0.7
+active = 0.1
+recovery = 0.4
+can_be_parried = false
+hitbox_size = Vector2(0, 0)
+heal_radius = 200.0
+buff_allies_speed = 1.55
+buff_time = 5.0

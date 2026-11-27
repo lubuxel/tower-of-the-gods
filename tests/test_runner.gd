@@ -1640,6 +1640,171 @@ func test_floor7_difficulty() -> void:
 	check(col.call(5) == [2, 3, 3, 3], "great braziers to light 2 / 3 / 3 / 3")
 
 
+# --- Floor 8: Frozen Lake ------------------------------------------------------
+
+func test_floor8_lake() -> void:
+	var f: BaseFloor = await _load_floor(8)
+	var p := f.player
+	p.health.max_value = 99999.0
+	p.health.refill()
+	check(f.floor_data.scene_path.ends_with("floor_008.tscn"), "floor 8 uses its own scene")
+	f.start_challenge()
+	# a floe sinks under the player and floats back up
+	var floe: IceFloe = f.get_node("World/F4")
+	p.global_position = floe.global_position + Vector2(40, -2)
+	p.reset_physics_interpolation()
+	await _physics_frames(60)
+	var sunk := floe.sink_ratio()
+	check(sunk > 0.3, "floe sinks while stood on (%.2f)" % sunk)
+	p.global_position = Vector2(1200, 310)
+	p.reset_physics_interpolation()
+	await _physics_frames(90)
+	check(floe.sink_ratio() < sunk, "and floats back up")
+	# freezing water: back to safe ground, chilled
+	await _physics_frames(30)
+	var safe := p.last_safe_position
+	p.invuln_timer = 0.0
+	p.status_effects.clear()
+	p.global_position = Vector2(950, 340)
+	p.reset_physics_interpolation()
+	await _physics_frames(4)
+	check(p.global_position.distance_to(safe) < 10.0, "falling in the water: back to safe ground")
+	check(p.status_effects.get_stacks(&"chill") >= 2 or p.status_effects.has_effect(&"frozen"), "and chilled")
+	# ice pike
+	var hole: IcePikeHole = f.get_node("Hazards/Hole0")
+	p.status_effects.clear()
+	p.invuln_timer = 0.0
+	p.global_position = hole.global_position + Vector2(30, -40)
+	p.reset_physics_interpolation()
+	var bubbled := false
+	var leapt := false
+	for i in 400:
+		await get_tree().physics_frame
+		p.global_position = hole.global_position + Vector2(25, -40)
+		p.velocity = Vector2.ZERO
+		bubbled = bubbled or hole.state == IcePikeHole.PState.BUBBLES
+		if hole.state == IcePikeHole.PState.LEAP:
+			leapt = true
+			break
+	check(bubbled and leapt, "bubbles warn, then the pike leaps")
+	await _physics_frames(40)
+	check(p.status_effects.has_effect(&"chill"), "the pike's hit chills")
+	await _unload_floor(f)
+
+
+func test_floor8_slide_and_storm() -> void:
+	var f: BaseFloor = await _load_floor(8)
+	var p := f.player
+	p.health.max_value = 99999.0
+	p.health.refill()
+	f.start_challenge()
+	p.global_position = Vector2(2668, 156)  # between the first spikes and the first pillar
+	p.reset_physics_interpolation()
+	await _physics_frames(8)
+	var x0 := p.global_position.x
+	await _physics_frames(20)
+	check(p.global_position.x - x0 > 45.0, "the ice run carries the player down (%.0f px / 0.33 s)" % (p.global_position.x - x0))
+	# standing up you hit the low ice pillar; crouching slides under it
+	p.global_position = Vector2(2740, 180)
+	p.reset_physics_interpolation()
+	await _physics_frames(40)
+	check(p.global_position.x < 2782.0, "a standing player is stopped by the pillar")
+	Input.action_press(&"crouch")
+	await _physics_frames(40)
+	Input.action_release(&"crouch")
+	check(p.global_position.x > 2800.0, "crouching slides under it")
+	# blizzard
+	var bz: Blizzard = f.get_node("Hazards/Blizzard")
+	p.status_effects.clear()
+	p.global_position = Vector2(3500, 298)
+	p.reset_physics_interpolation()
+	bz._cycle = bz.period - bz.duration + 0.1
+	await _physics_frames(80)
+	check(bz.is_blowing() and (p.status_effects.has_effect(&"chill") or p.status_effects.has_effect(&"frozen")), "caught in the blizzard: chilled")
+	p.status_effects.clear()
+	var sh: Shelter = f.get_node("Hazards/Shelter0")
+	p.global_position = sh.global_position + Vector2(30, sh.size.y - 2)
+	p.reset_physics_interpolation()
+	bz._cycle = bz.period - bz.duration + 0.1
+	await _physics_frames(80)
+	check(Shelter.covers(p) and not p.status_effects.has_effect(&"chill"), "safe in a shelter")
+	await _unload_floor(f)
+
+
+func test_snow_wolves_and_alpha() -> void:
+	var f: BaseFloor = await _load_floor(8, &"hell")
+	var p := f.player
+	p.health.max_value = 99999.0
+	p.health.refill()
+	f.start_challenge()
+	var w: Enemy = f.get_node("Enemies/Wolf2a")
+	var mate: Enemy = f.get_node("Enemies/Wolf2b")
+	p.global_position = Vector2(3420, 298)
+	p.reset_physics_interpolation()
+	await _physics_frames(40)
+	check(w.state_machine.is_in(&"chase") or w.state_machine.is_in(&"attack"), "wolf hunts the player")
+	check(load("res://data/enemies/snow_wolf/wolf_pounce.tres").leap and load("res://data/enemies/snow_wolf/wolf_pounce.tres").can_be_parried, "pounce: a leap you can parry")
+	w.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/snow_wolf/wolf_howl_hell.tres")})
+	await _physics_frames(int(0.7 / w.speed_mult * 60.0) + 4)
+	check(w.is_hasted() and mate.is_hasted(), "howl hastes the pack")
+	var alpha: Enemy = f.get_node("Enemies/FrostAlpha")
+	p.global_position = Vector2(4560, 298)
+	p.reset_physics_interpolation()
+	await _physics_frames(2)
+	alpha.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/snow_wolf/alpha_pounce.tres")})
+	var seen := {}
+	for i in 240:
+		await get_tree().physics_frame
+		if alpha.state_machine.is_in(&"attack") and alpha.current_attack:
+			seen[alpha.current_attack.id] = true
+	check(seen.has(&"alpha_pounce_2") and seen.has(&"alpha_pounce_3"), "the Alpha pounces three times in a row")
+	alpha.global_position = Vector2(4760, 298)  # clear run to the left (columns stop a dash)
+	alpha.reset_physics_interpolation()
+	p.global_position = Vector2(4690, 298)
+	p.reset_physics_interpolation()
+	await get_tree().physics_frame
+	alpha.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/snow_wolf/alpha_dash.tres")})
+	await _physics_frames(int(0.75 / alpha.speed_mult * 60.0) + 25)
+	var patches := f.get_tree().get_nodes_in_group(&"ice_patch")
+	check(patches.size() >= 2, "its dash leaves slippery ice (%d patches)" % patches.size())
+	var arena: Blizzard = f.get_node("Hazards/ArenaBlizzard")
+	check(not arena.enabled, "arena storm waits")
+	alpha.health.take_damage(DamageInfo.create(alpha.health.value * 0.55, null, DamageInfo.Type.TRUE))
+	await _physics_frames(90)
+	check(alpha.enraged and arena.enabled, "below 50%: the Alpha calls the blizzard")
+	await _unload_floor(f)
+
+
+func test_floor8_difficulty() -> void:
+	var counts := {}
+	for diff in [&"easy", &"normal", &"hard", &"hell"]:
+		var f: BaseFloor = await _load_floor(8, diff)
+		await _physics_frames(2)
+		var en := f.get_node("Enemies").get_children()
+		var hz := f.get_node("Hazards").get_children()
+		var wolves := en.filter(func(n: Node) -> bool: return n.name.begins_with("Wolf")).size()
+		var holes := hz.filter(func(n: Node) -> bool: return n is IcePikeHole).size()
+		var shelters := hz.filter(func(n: Node) -> bool: return n is Shelter and n.name.begins_with("Shelter")).size()
+		var sentinels := en.filter(func(n: Node) -> bool: return n.name.begins_with("Sentinel")).size()
+		var alpha := f.get_node_or_null("Enemies/FrostAlpha") != null
+		var floe: IceFloe = f.get_node("World/F4")
+		var bz: Blizzard = f.get_node("Hazards/Blizzard")
+		var slide: SlideZone = f.get_node("Hazards/Slide")
+		var portal: ExitPortal = f.get_node("ExitPortal")
+		counts[diff] = [wolves, holes, shelters, sentinels, alpha, floe.sink_time, bz.period, slide.speed, portal.is_open()]
+		await _unload_floor(f)
+	var col := func(i: int) -> Array: return counts.values().map(func(c: Array) -> Variant: return c[i])
+	check(col.call(0) == [4, 6, 9, 12], "wolves 2x2 / 3x2 / 3x3 / 4x3 (%s)" % str(col.call(0)))
+	check(col.call(1) == [2, 4, 5, 6], "ice pike holes 2 / 4 / 5 / 6")
+	check(col.call(2) == [4, 3, 3, 2], "shelters 4 / 3 / 3 / 2")
+	check(col.call(3) == [1, 1, 2, 2], "bridge sentinels 1 / 1 / 2 / 2")
+	check(col.call(4) == [false, false, true, true], "the Frost Alpha only on hard / hell")
+	check(col.call(8) == [true, true, false, false], "its gate sealed on hard / hell")
+	check(col.call(5) == [4.0, 2.5, 1.8, 1.3], "floes sink in 4 / 2.5 / 1.8 / 1.3 s")
+	check(col.call(6) == [20.0, 15.0, 13.0, 11.0], "blizzard every 20 / 15 / 13 / 11 s")
+	check(col.call(7) == [150.0, 190.0, 220.0, 250.0], "ice run 150 .. 250 px/s")
+
+
 func test_rarities_and_luck() -> void:
 	var rs := DataRegistry.rarities()
 	check(rs.size() == 5 and rs[0].id == &"junk" and rs[4].id == &"divine", "5 rarities, junk..divine")
