@@ -4,7 +4,7 @@ extends Node
 ## flatpak run org.godotengine.Godot --path . --resolution 1280x720 res://tests/giant_moves_shot.tscn -- <out_dir>
 
 const MOVES := [[&"club", 1, 2.2], [&"slam", 1, 3.6], [&"stomp", 1, 2.0], [&"kneel", 1, 3.0],
-	[&"breath", 1, 3.0], [&"boulder", 2, 2.6], [&"ultimate", 3, 6.0], [&"death", 3, 3.5]]
+	[&"breath", 1, 3.0], [&"boulder", 2, 2.6], [&"ultimate", 3, 6.0], [&"death", 3, 4.6]]
 
 
 func _ready() -> void:

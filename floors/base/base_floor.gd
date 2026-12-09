@@ -15,6 +15,9 @@ enum Phase { CAMPFIRE, CHALLENGE, RESULTS, DEAD }
 ## Climbing floors: the room goes up to this y (negative). The camera scrolls
 ## up and progress is measured by height instead of distance.
 @export var room_top: float = 0.0
+## Seconds between the last objective done and the results screen (a boss
+## floor waits for the death animation).
+@export var results_delay: float = 0.6
 
 var phase: Phase = Phase.CAMPFIRE
 var floor_data: FloorData
@@ -164,7 +167,7 @@ func _finish() -> void:
 		if gained > 0:
 			EventBus.level_up.emit(c0.level)
 	EventBus.floor_completed.emit(get_floor_number(), result.total)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(results_delay).timeout
 	await ui.show_results(result)
 
 	var c := GameState.character

@@ -11,6 +11,9 @@ const HEAL := Color("7ad86a")
 
 @onready var enemy: Enemy = owner
 var _dead_time := 0.0
+## Dead enemies fade out over 1.2 s, starting this long after death (a boss
+## with a death animation waits for it to play).
+var death_fade_after := 0.0
 ## Artist sprites (res://art/sprites/<stats id>/), null = placeholder shapes.
 var sprite: SpriteAnimator
 var _phase_seen := -1
@@ -32,7 +35,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if enemy.health.is_dead:
 		_dead_time += delta
-		modulate.a = clampf(1.0 - _dead_time / 1.2, 0.0, 1.0)
+		modulate.a = clampf(1.0 - (_dead_time - death_fade_after) / 1.2, 0.0, 1.0)
 	if sprite:
 		_update_sprite()
 		_update_juice(delta)

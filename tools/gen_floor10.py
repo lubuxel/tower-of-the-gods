@@ -56,6 +56,7 @@ n('''[gd_scene format=3]
 
 [node name="Floor010" instance=ExtResource("base")]
 room_size = Vector2(909, 420)
+results_delay = 4.0
 
 [node name="Background" parent="."]
 visible = false

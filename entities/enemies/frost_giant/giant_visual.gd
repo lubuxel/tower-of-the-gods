@@ -39,6 +39,7 @@ static func strip(spec: Array) -> FrameStrip:
 func _ready() -> void:
 	super._ready()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	death_fade_after = FrostGiant.DEATH_END - 0.3
 	(func() -> void: enemy.health.damaged.connect(func(_i: DamageInfo, _a: float) -> void: _hurt = 0.15)).call_deferred()
 
 
@@ -74,8 +75,11 @@ func _update_arms(g: FrostGiant, delta: float) -> void:
 ## The pose to show now: [body strip, frame].
 func _pose_now(g: FrostGiant) -> Array:
 	if g.health.is_dead:
-		var k := int(_dead_time * 10.0)
-		return [KNEEL, k] if k < KNEEL[1] else [DEATH, k - KNEEL[1]]
+		# sink to the ground (the whole kneel strip), then break into ice
+		var t := g.dead_time
+		if t < FrostGiant.DEATH_FALL:
+			return [KNEEL, int(t / FrostGiant.DEATH_FALL * 12.99)]
+		return [DEATH, int((t - FrostGiant.DEATH_FALL) / (FrostGiant.DEATH_END - FrostGiant.DEATH_FALL) * 11.99)]
 	if _kneel_k > 0.0:
 		return [KNEEL, roundi(_kneel_k * KNEEL_HOLD)]
 	match g.anim:
@@ -114,7 +118,10 @@ func draw_body(_f: float) -> void:
 		c.a = _blend
 		_body(_prev_pose[0], _prev_pose[1], c, Vector2.ZERO)
 	if g.health.is_dead:
-		_draw_heart_shatter(g, _dead_time)
+		if g.dead_time < FrostGiant.DEATH_FALL:
+			_draw_heart(g)  # still glowing, cracked, as it goes down
+		else:
+			_draw_heart_shatter(g, g.dead_time - FrostGiant.DEATH_FALL)
 		return
 	if g.heart_open():
 		_draw_heart(g)

@@ -16,6 +16,11 @@ const SCALE := 0.85
 ## Ice Heart position (from the feet), standing / kneeling.
 const HEART_STAND := Vector2(-2, -48)
 const HEART_KNEEL := Vector2(-18, -40)
+## Death: it sinks to the ground (DEATH_FALL s), the heart bursts, the body
+## breaks into ice (DEATH_END s in all); the floor's results wait for it.
+const DEATH_FALL := 1.3
+const DEATH_END := 2.9
+const HEART_DOWN := Vector2(-10, -28)
 
 ## Damage taken on the body / the open heart / the heart in phase 3.
 @export var body_mult: float = 0.12
@@ -36,6 +41,8 @@ var hands: Array[GiantHand] = []
 var anim: StringName = &"idle"  # what the visual shows
 var anim_t := 0.0
 var ultimates_done := 0
+var dead_time := 0.0
+var _burst_done := false
 
 
 func _ready() -> void:
@@ -50,6 +57,7 @@ func _ready() -> void:
 		add_child(h)
 		hands.append(h)
 	EventBus.player_parried.connect(_on_player_parried)
+	health.died.connect(_on_giant_died)
 	status_effects.effect_applied.connect(func(e: StatusEffectData, _s: int) -> void:
 		if e.stuns and e.id != &"giant_kneel":
 			status_effects.remove(e.id))  # too big to be stunned
@@ -156,12 +164,13 @@ func _physics_process(delta: float) -> void:
 		if kneel_left <= 0.0:
 			for h in hands:
 				h.restore()
-	heart.position = HEART_KNEEL if is_kneeling() else HEART_STAND
 	var glow := heart.get_node_or_null(^"HeartLight") as PointLight2D
-	if glow:
-		glow.enabled = phase == 3 and not health.is_dead  # only the night needs it
 	if health.is_dead:
+		_dying(delta, glow)
 		return
+	heart.position = HEART_KNEEL if is_kneeling() else HEART_STAND
+	if glow:
+		glow.enabled = phase == 3  # only the night needs it
 	var r := health.get_ratio()
 	var want := 1 if r > 0.66 else (2 if r > 0.33 else 3)
 	if want > phase:
@@ -173,6 +182,38 @@ func _physics_process(delta: float) -> void:
 		var stage := get_tree().get_first_node_in_group(&"throne_stage")
 		if stage:
 			stage.set_phase(phase)
+
+
+func _on_giant_died() -> void:
+	kneel_left = 0.0
+	for h in hands:
+		h.restore()  # the hands are pulled back
+	AudioManager.play_sfx(&"roar", 0.0)  # a last roar as it sinks
+	# the storm dies with it
+	for b in get_tree().get_nodes_in_group(&"arena_blizzard"):
+		b.enabled = false
+
+
+## The death sequence: the heart sinks with the body, bursts once it is down
+## (shake, sound), then the night lifts.
+func _dying(delta: float, glow: PointLight2D) -> void:
+	dead_time += delta
+	var k := clampf(dead_time / DEATH_FALL, 0.0, 1.0)
+	heart.position = HEART_STAND.lerp(HEART_DOWN, k)
+	if glow:
+		glow.enabled = phase == 3 and dead_time < DEATH_END
+		glow.energy = 1.4 + 0.5 * k  # it flares a little before it breaks
+	if dead_time >= DEATH_FALL and not _burst_done:
+		_burst_done = true
+		AudioManager.play_sfx(&"slam", 4.0)
+		AudioManager.play_sfx(&"hit", 2.0)
+		var p := get_target()
+		if p:
+			p.shake(8.0, 0.6)
+	if dead_time >= DEATH_END - 0.4:
+		var dark := get_tree().get_first_node_in_group(&"cold_darkness") as ColdDarkness
+		if dark and dark.active:
+			dark.active = false  # dawn: the eternal night is over
 
 
 func set_anim(a: StringName) -> void:
