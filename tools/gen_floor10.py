@@ -26,7 +26,7 @@ def meta(lo=0, hi=3):
 PHASE_BLOCKS = {
     1: [("Floor", 240, 320, 669, 100, "solid"), ("SmallLedge", 388, 238, 80, 6, "oneway"),
         ("MidLedge", 490, 210, 108, 6, "oneway"), ("HighLedge", 660, 192, 102, 6, "oneway"),
-        ("PillarBaseL", 312, 262, 56, 58, "solid"), ("PillarBaseR", 606, 262, 74, 58, "solid"),
+        ("PillarBaseL", 312, 262, 56, 6, "oneway"), ("PillarBaseR", 606, 262, 74, 6, "oneway"),
         ("GiantWall", 775, -60, 20, 480, "solid")],
     2: [("Shore", 240, 320, 120, 100, "solid"), ("ThroneLedge", 752, 316, 157, 104, "solid"),
         ("GiantWall", 782, -60, 20, 480, "solid")],

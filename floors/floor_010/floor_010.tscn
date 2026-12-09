@@ -66,13 +66,15 @@ invisible = true
 [node name="PillarBaseL" type="StaticBody2D" parent="Stage/Phase1"]
 script = ExtResource("block")
 position = Vector2(312, 262)
-size = Vector2(56, 58)
+size = Vector2(56, 6)
+one_way = true
 invisible = true
 
 [node name="PillarBaseR" type="StaticBody2D" parent="Stage/Phase1"]
 script = ExtResource("block")
 position = Vector2(606, 262)
-size = Vector2(74, 58)
+size = Vector2(74, 6)
+one_way = true
 invisible = true
 
 [node name="GiantWall" type="StaticBody2D" parent="Stage/Phase1"]
