@@ -133,7 +133,10 @@ func _draw() -> void:
 	var hall := SpriteAnimator.load_texture(BG[0])
 	if hall:
 		var size := Vector2(hall.get_width(), hall.get_height()) * S
-		draw_texture_rect(hall, Rect2(Vector2(X0, Y0[0]), Vector2(-size.x, size.y)), false, Color(0.7, 0.7, 0.8))
+		# mirrored about x = X0 (a negative-width rect draws nothing)
+		draw_set_transform(Vector2(2.0 * X0, 0.0), 0.0, Vector2(-1.0, 1.0))
+		draw_texture_rect(hall, Rect2(Vector2(X0, Y0[0]), size), false, Color(0.7, 0.7, 0.8))
+		draw_set_transform(Vector2.ZERO)
 	_paint(phase, 1.0)
 	if _fade > 0.0:
 		_paint(_prev, _fade)

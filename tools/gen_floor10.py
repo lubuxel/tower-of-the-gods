@@ -65,7 +65,7 @@ visible = false
 visible = false
 
 [node name="CampGround" parent="World"]
-frosty = true
+invisible = true
 
 [node name="Stage" type="Node2D" parent="."]
 script = ExtResource("stage")
