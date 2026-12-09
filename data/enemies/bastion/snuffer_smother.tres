@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"snuffer_smother"
+cooldown = 1.8
+max_range = 30.0
+windup = 0.7
+active = 0.3
+recovery = 0.8
+damage_mult = 3.0
+knockback = 200.0
+hitbox_size = Vector2(34, 32)
+hitbox_offset = Vector2(14, -16)

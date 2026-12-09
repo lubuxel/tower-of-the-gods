@@ -5,10 +5,14 @@ extends FloorObjective
 ## difficulty, and go into the floor's "Enemies" node.
 
 signal wave_started(index: int)
+## Before a wave (during its delay): which sides it comes from (SpawnSide values).
+signal wave_incoming(index: int, sides: Array)
 
 @export var waves: Array[WaveData] = []
 @export var spawn_left: Vector2 = Vector2(300, 200)
 @export var spawn_right: Vector2 = Vector2(1400, 200)
+## Flyers' gate (SpawnSide.TOP).
+@export var spawn_top: Vector2 = Vector2(850, 40)
 ## Horizontal gap between enemies spawned on the same side.
 @export var spacing: float = 28.0
 
@@ -29,7 +33,7 @@ func _ready() -> void:
 func _on_activate() -> void:
 	var d := GameState.difficulty
 	for w in waves:
-		if d == null or d.order >= w.min_difficulty:
+		if d == null or (d.order >= w.min_difficulty and d.order <= w.max_difficulty):
 			_active_waves.append(w)
 	_next_wave()
 
@@ -53,6 +57,13 @@ func _next_wave() -> void:
 		return
 	var w := _active_waves[current_wave]
 	progress_changed.emit(self)
+	var sides := []
+	for e in w.entries:
+		if e.count_for(GameState.difficulty) > 0:
+			for s in ([WaveEntry.SpawnSide.LEFT, WaveEntry.SpawnSide.RIGHT] if e.side == WaveEntry.SpawnSide.BOTH else [e.side]):
+				if not s in sides:
+					sides.append(s)
+	wave_incoming.emit(current_wave, sides)
 	if w.delay > 0.0:
 		_delay_timer.start(w.delay)
 	else:
@@ -72,7 +83,7 @@ func _spawn_wave(w: WaveData) -> void:
 	var parent: Node = floor_node.get_node_or_null("Enemies")
 	if parent == null:
 		parent = floor_node
-	var per_side := {WaveEntry.SpawnSide.LEFT: 0, WaveEntry.SpawnSide.RIGHT: 0}
+	var per_side := {WaveEntry.SpawnSide.LEFT: 0, WaveEntry.SpawnSide.RIGHT: 0, WaveEntry.SpawnSide.TOP: 0}
 	for e in w.entries:
 		if e.scene == null:
 			continue
@@ -84,9 +95,14 @@ func _spawn_wave(w: WaveData) -> void:
 			per_side[side] = n + 1
 			var base := spawn_left if side == WaveEntry.SpawnSide.LEFT else spawn_right
 			var dir := 1.0 if side == WaveEntry.SpawnSide.LEFT else -1.0
+			if side == WaveEntry.SpawnSide.TOP:
+				base = spawn_top + Vector2(-spacing * 1.5 * (n % 2) * 2.0 + spacing * 1.5, -10.0 * n)
+				dir = -1.0 if n % 2 else 1.0
+				n = 0
 			var enemy := e.scene.instantiate() as Enemy
 			enemy.position = base + Vector2(dir * spacing * n, 0)
 			enemy.add_to_group(&"floor_target")
+			enemy.always_aggro = true
 			parent.add_child(enemy)
 			enemy.set_facing(int(dir))
 			if d:

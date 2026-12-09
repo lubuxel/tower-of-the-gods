@@ -11,6 +11,9 @@ extends Node2D
 @export var max_alive: Array[int] = [1, 2, 3, 4]
 @export var first_delay: float = 2.0
 @export var stop_group: StringName = &"beacon"
+## Only spawns while no node of this group is lit (wraiths come when the
+## Sacred Flame is out). Empty = always.
+@export var only_dark_group: StringName = &""
 
 var _timer := 0.0
 var _alive: Array[Node] = []
@@ -28,7 +31,18 @@ func apply_difficulty(d: DifficultyData) -> void:
 	_cap = max_alive[clampi(d.order, 0, max_alive.size() - 1)]
 
 
+func _dark_ok() -> bool:
+	if only_dark_group == &"":
+		return true
+	for n in get_tree().get_nodes_in_group(only_dark_group):
+		if n.has_method(&"is_lit") and n.is_lit():
+			return false
+	return true
+
+
 func _done() -> bool:
+	if only_dark_group != &"":
+		return false
 	var group := get_tree().get_nodes_in_group(stop_group)
 	if group.is_empty():
 		return false
@@ -43,7 +57,7 @@ func _physics_process(delta: float) -> void:
 	if f and f.phase != BaseFloor.Phase.CHALLENGE:
 		return
 	var p := get_tree().get_first_node_in_group(&"player") as Player
-	if p == null or not Rect2(global_position, area).has_point(p.global_position) or _done():
+	if p == null or not Rect2(global_position, area).has_point(p.global_position) or _done() or not _dark_ok():
 		return
 	_alive = _alive.filter(func(e: Node) -> bool: return is_instance_valid(e) and not e.health.is_dead)
 	_timer -= delta
@@ -61,4 +75,5 @@ func _physics_process(delta: float) -> void:
 	e.global_position = global_position + Vector2(x, randf_range(0.2, 0.5) * area.y)
 	if _difficulty:
 		e.apply_difficulty(_difficulty)
+	e.always_aggro = true
 	_alive.append(e)

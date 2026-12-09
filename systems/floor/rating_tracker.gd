@@ -8,6 +8,8 @@ var damage_taken: float = 0.0
 var hits_taken: int = 0
 var statuses_taken: int = 0
 var parries: int = 0
+## Extra deductions from the total (Sacred Flame going out...).
+var penalty: float = 0.0
 var _player: Player
 
 
@@ -18,6 +20,7 @@ func start(player: Player) -> void:
 	damage_taken = 0.0
 	hits_taken = 0
 	statuses_taken = 0
+	penalty = 0.0
 	parries = 0
 	if not player.health.damaged.is_connected(_on_damaged):
 		player.health.damaged.connect(_on_damaged)
@@ -57,10 +60,15 @@ func compute(rules: RatingRules, max_hp: float) -> Dictionary:
 	var hp := rules.hp_score(damage_taken, max_hp)
 	var time := rules.time_score(elapsed)
 	var skill := rules.skill_score(parries, hits_taken, statuses_taken)
-	var total := rules.total(hp, time, skill)
+	var total := maxf(rules.total(hp, time, skill) - penalty, 0.0)
 	return {
 		"hp": hp, "time": time, "skill": skill, "total": total,
 		"grade": RatingRules.grade(total), "seconds": elapsed,
 		"damage": damage_taken, "hits": hits_taken, "parries": parries,
 		"passed": total >= RatingRules.REWARD_THRESHOLD,
 	}
+
+
+func add_penalty(amount: float) -> void:
+	if running:
+		penalty += amount

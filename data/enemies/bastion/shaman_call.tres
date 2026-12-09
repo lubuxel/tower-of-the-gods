@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/bastion/snow_snuffer.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"shaman_call"
+weight = 0.0
+cooldown = 99.0
+max_range = 2000.0
+windup = 1.0
+active = 0.1
+recovery = 0.6
+can_be_parried = false
+hitbox_size = Vector2(0, 0)
+summon_scene = ExtResource("2")
+summon_count = 2
+summon_max = 3

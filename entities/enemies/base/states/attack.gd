@@ -44,7 +44,7 @@ func _set_phase(p: Enemy.AttackPhase, time: float) -> void:
 			_left_ground = false
 			if a.lunge_aimed:
 				var t := enemy.get_target()
-				_dive = (t.global_position + Vector2(0, -10) - enemy.global_position).normalized() if t else Vector2(enemy.facing, 0)
+				_dive = (enemy.aim_point() - enemy.global_position).normalized() if t else Vector2(enemy.facing, 0)
 			if a.hitbox_size != Vector2.ZERO:
 				enemy.hitbox.activate()
 			if a.heal_allies > 0.0:
@@ -54,6 +54,14 @@ func _set_phase(p: Enemy.AttackPhase, time: float) -> void:
 				AudioManager.play_sfx(&"roar", -8.0)
 			if a.frost_patch_width > 0.0:
 				_ice_patch(enemy.global_position, a.frost_patch_width, true, 6.0)
+			if a.shield_allies > 0:
+				_shield_allies(a)
+			if a.ground_spikes > 0:
+				_ground_spikes(a)
+			if a.focus_damage > 0.0:
+				var f := enemy.get_tree().get_first_node_in_group(&"sacred_flame")
+				if f and f.has_method(&"weaken"):
+					f.weaken(a.focus_damage)
 			if a.call_blizzard:
 				for b in enemy.get_tree().get_nodes_in_group(&"arena_blizzard"):
 					b.start_now()
@@ -74,7 +82,7 @@ func _start_leap() -> void:
 	var g := enemy.gravity
 	var vy := -sqrt(2.0 * g * a.leap_height)
 	var air_time := 2.0 * -vy / g
-	var dx := (t.global_position.x - enemy.global_position.x) if t else enemy.facing * 100.0
+	var dx := (enemy.aim_point().x - enemy.global_position.x) if t else enemy.facing * 100.0
 	enemy.velocity = Vector2(dx / air_time, vy)
 
 
@@ -133,3 +141,23 @@ func _ice_patch(at: Vector2, width: float, chilling: bool, life: float) -> void:
 	patch.lifetime = life
 	enemy.get_parent().add_child(patch)
 	patch.global_position = at
+
+
+func _shield_allies(a: EnemyAttackData) -> void:
+	var allies := enemy.get_allies_in(400.0).filter(func(e: Enemy) -> bool: return e != enemy and e.ice_shield <= 0)
+	allies.sort_custom(func(x: Enemy, y: Enemy) -> bool: return x.global_position.distance_to(enemy.global_position) < y.global_position.distance_to(enemy.global_position))
+	for i in mini(a.shield_allies, allies.size()):
+		allies[i].give_ice_shield(a.shield_hits)
+
+
+func _ground_spikes(a: EnemyAttackData) -> void:
+	var t := enemy.get_target()
+	if t == null:
+		return
+	for i in a.ground_spikes:
+		var e := IceEruption.new()
+		e.damage = (enemy.stats.damage if enemy.stats else 10.0) * a.damage_mult * enemy.damage_mult
+		e.source = enemy
+		enemy.get_parent().add_child(e)
+		e.global_position = Vector2(t.global_position.x + (i - (a.ground_spikes - 1) / 2.0) * 36.0, t.global_position.y)
+		e.snap_to_ground()

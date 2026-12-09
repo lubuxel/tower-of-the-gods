@@ -17,6 +17,9 @@ extends Node2D
 @export var chill_interval: float = 1.0
 @export var first_delay: float = 6.0
 @export var chill: StatusEffectData = preload("res://data/status_effects/chill.tres")
+## Bastion: blows only during these waves (indexes) of this WaveObjective.
+@export var waves: NodePath
+@export var on_waves: Array[int] = []
 
 var period := 15.0
 var duration := 5.0
@@ -32,6 +35,14 @@ func _ready() -> void:
 	add_to_group(&"scales_with_difficulty")
 	_cycle = -first_delay
 	z_index = 40  # over the world, under the HUD
+	var w := get_node_or_null(waves) as WaveObjective
+	if w:
+		enabled = false
+		w.wave_started.connect(func(i: int) -> void:
+			if i in on_waves:
+				start_now()
+			else:
+				enabled = false)
 
 
 func apply_difficulty(d: DifficultyData) -> void:

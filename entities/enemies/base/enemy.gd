@@ -28,6 +28,14 @@ enum AttackPhase { NONE, WINDUP, ACTIVE, RECOVERY }
 @export var front_shield: bool = false
 ## Turns around only after the player stayed behind it this long (s).
 @export var turn_delay: float = 0.0
+## Goes for the first lit node of this group instead of the player (the
+## Sacred Flame): walks / flies to it and aims its attacks at it.
+@export var focus_group: StringName = &""
+
+## Hits an ice shield (Frost Shaman) still stops.
+var ice_shield := 0
+## Wave / summoned enemies: hunt right away, whatever the distance.
+var always_aggro := false
 
 ## Hits stopped by the shield (for effects / tests).
 signal shield_blocked(info: DamageInfo)
@@ -68,8 +76,7 @@ func _ready() -> void:
 	hitbox.damage_provider = _make_damage
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
-	if front_shield:
-		hurtbox.guard = _shield_guard
+	hurtbox.guard = _guard_all
 	set_facing(facing)
 
 
@@ -112,13 +119,33 @@ func get_target() -> Player:
 	return p if p and not p.health.is_dead else null
 
 
+## The lit focus node (Sacred Flame) this enemy goes for, or null.
+func get_focus() -> Node2D:
+	if focus_group == &"":
+		return null
+	for n in get_tree().get_nodes_in_group(focus_group):
+		if n.has_method(&"is_lit") and n.is_lit():
+			return n as Node2D
+	return null
+
+
+## Where it walks to / aims at: its focus, else the player.
+func aim_point() -> Vector2:
+	var f := get_focus()
+	if f:
+		return f.global_position + Vector2(0, -12)
+	var t := get_target()
+	return t.global_position + Vector2(0, -11) if t else global_position
+
+
 func distance_to_target() -> float:
 	var t := get_target()
 	if t == null:
 		return INF
+	var p := aim_point() + Vector2(0, 11)
 	if flying:
-		return global_position.distance_to(t.global_position + Vector2(0, -12))
-	return absf(t.global_position.x - global_position.x)
+		return global_position.distance_to(p + Vector2(0, -12))
+	return absf(p.x - global_position.x)
 
 
 func is_target_in_aggro() -> bool:
@@ -127,13 +154,15 @@ func is_target_in_aggro() -> bool:
 	if floor and floor.is_ancestor_of(self) and floor.phase != BaseFloor.Phase.CHALLENGE:
 		return false
 	var t := get_target()
+	if t != null and (get_focus() != null or always_aggro):
+		return true
 	return t != null and global_position.distance_to(t.global_position) <= (stats.aggro_range if stats else 400.0)
 
 
 func face_target() -> void:
 	var t := get_target()
 	if t:
-		var d := int(signf(t.global_position.x - global_position.x))
+		var d := int(signf(aim_point().x - global_position.x))
 		if d != 0 and d != facing and turn_delay > 0.0:
 			# slow to turn: the player can slip behind it
 			_behind_time += get_physics_process_delta_time()
@@ -147,6 +176,22 @@ func face_target() -> void:
 ## True when `pos` is in front of the shield.
 func is_in_front(pos: Vector2) -> bool:
 	return signf(pos.x - global_position.x) == float(facing)
+
+
+func _guard_all(info: DamageInfo) -> DamageInfo:
+	if ice_shield > 0 and info.type != DamageInfo.Type.TRUE and info.type != DamageInfo.Type.POISON:
+		ice_shield -= 1
+		shield_blocked.emit(info)
+		AudioManager.play_sfx(&"block", -8.0)
+		return null
+	if front_shield:
+		return _shield_guard(info)
+	return info
+
+
+## Frost Shaman: the next `hits` hits are stopped by ice.
+func give_ice_shield(hits: int) -> void:
+	ice_shield = maxi(ice_shield, hits)
 
 
 func _shield_guard(info: DamageInfo) -> DamageInfo:
@@ -304,7 +349,7 @@ func spawn_projectiles(a: EnemyAttackData) -> void:
 			var pos := global_position + Vector2(a.spawn_offset.x * d, a.spawn_offset.y)
 			var dir := Vector2(d, 0)
 			if a.spawn_aimed and t:
-				dir = (t.global_position + Vector2(0, -11) - pos).normalized()
+				dir = (aim_point() - pos).normalized()
 			if a.spawn_count > 1:
 				dir = dir.rotated(deg_to_rad(lerpf(-a.spawn_spread_deg / 2.0, a.spawn_spread_deg / 2.0, float(i) / (a.spawn_count - 1))))
 			proj.setup(self, info, dir * a.spawn_speed, a.spawn_gravity, a.spawn_pierce, 8)
@@ -364,6 +409,13 @@ func _make_damage(_target: HurtboxComponent) -> DamageInfo:
 
 func _on_damaged(info: DamageInfo, amount: float) -> void:
 	DamageNumber.spawn(get_parent(), global_position + Vector2(0, -get_height() - 8), amount, info.is_crit)
+	# a channelled spell breaks when hit (Frost Shaman's storm)
+	if current_attack and current_attack.interruptible and attack_phase == AttackPhase.WINDUP and not health.is_dead:
+		var stun := StatusEffectData.new()
+		stun.id = &"interrupted"
+		stun.duration = 0.6
+		stun.stuns = true
+		status_effects.apply(stun)
 	if flinch_on_hit and not health.is_dead and info.type != DamageInfo.Type.POISON and not state_machine.is_in(&"stunned"):
 		velocity.x = info.knockback.x * 0.6
 		state_machine.transition_to(&"hurt")

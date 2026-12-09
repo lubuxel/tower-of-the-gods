@@ -119,6 +119,12 @@ func _draw() -> void:
 				var shape := enemy.hit_shape.shape as RectangleShape2D
 				var center := enemy.hit_shape.position * Vector2(f, 1)
 				draw_rect(Rect2(center - shape.size / 2.0, shape.size), Color(WARN if a.can_be_parried else DANGER, 0.35))
+	if enemy.ice_shield > 0 and not enemy.health.is_dead:  # Frost Shaman's ice shield
+		var r := maxf(h * 0.6, 14.0)
+		draw_circle(Vector2(0, -h / 2.0), r, Color(0.7, 0.9, 1.0, 0.22))
+		draw_arc(Vector2(0, -h / 2.0), r, 0, TAU, 28, Color(0.85, 0.96, 1.0, 0.85), 1.5)
+		for i in enemy.ice_shield:
+			draw_rect(Rect2(-6 + i * 5, -h - 10, 3, 3), Color("bfe6ff"))
 	if enemy.status_effects.is_stunned() and not enemy.health.is_dead:
 		draw_string(font, Vector2(-8, -h - 6), "***", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, STUN)
 	if not enemy.is_boss and not enemy.health.is_dead and enemy.health.get_ratio() < 1.0:

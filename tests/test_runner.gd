@@ -1805,6 +1805,145 @@ func test_floor8_difficulty() -> void:
 	check(col.call(7) == [150.0, 190.0, 220.0, 250.0], "ice run 150 .. 250 px/s")
 
 
+# --- Floor 9: Frozen Bastion ---------------------------------------------------
+
+func _hit_flame(f: BaseFloor, amount: float) -> void:
+	var src := Node2D.new()
+	f.add_child(src)
+	f.get_node("SacredFlame").hurtbox.receive_hit(DamageInfo.create(amount, src, DamageInfo.Type.TRUE))
+	src.queue_free()
+
+
+func test_floor9_sacred_flame() -> void:
+	var f: BaseFloor = await _load_floor(9)
+	var p := f.player
+	p.health.max_value = 99999.0
+	p.health.refill()
+	check(f.floor_data.scene_path.ends_with("floor_009.tscn"), "floor 9 uses its own scene")
+	var flame: SacredFlame = f.get_node("SacredFlame")
+	var dark: ColdDarkness = f.get_node("ColdDarkness")
+	await _physics_frames(2)
+	check(flame.is_lit() and not dark.active, "the flame burns, the bastion is lit")
+	f.start_challenge()
+	p.global_position = Vector2(1200, 318)
+	p.reset_physics_interpolation()
+	_hit_flame(f, 40.0)
+	check(flame.strength_ratio() < 1.0, "enemy hits weaken the flame")
+	_hit_flame(f, 9999.0)
+	await _physics_frames(2)
+	check(not flame.is_lit() and dark.active, "out: the bastion goes dark and cold")
+	check(near(f.tracker.penalty, 0.1), "and the rating loses 10%")
+	p.global_position = flame.global_position + Vector2(10, -2)
+	p.reset_physics_interpolation()
+	await _physics_frames(int(flame.relight_time * 60.0) + 20)
+	check(flame.is_lit() and not dark.active, "standing by it relights it (%.0f s)" % flame.relight_time)
+	await _unload_floor(f)
+
+
+func test_bastion_defenses() -> void:
+	var f: BaseFloor = await _load_floor(9)
+	var p := f.player
+	f.start_challenge()
+	var lever: IceWallLever = f.get_node("Hazards/LeverL")
+	lever.interact(p)
+	await _physics_frames(2)
+	check(lever.is_raised() and not lever._wall_shape.disabled, "lever raises an ice wall")
+	await _physics_frames(int(lever.hold_time * 60.0) + 10)
+	check(not lever.is_raised() and not lever.is_ready(), "it melts, then needs to recharge")
+	var trap: FrostTrap = f.get_node("Hazards/TrapR")
+	var wolf: Enemy = load("res://entities/enemies/snow_wolf/snow_wolf.tscn").instantiate()
+	f.get_node("Enemies").add_child(wolf)
+	wolf.global_position = trap.global_position + Vector2(20, -2)
+	await get_tree().physics_frame
+	trap._hurtbox.receive_hit(DamageInfo.create(5.0, p))
+	await _physics_frames(2)
+	check(wolf.status_effects.get_stacks(&"chill") >= 2, "hitting the ice plate chills enemies on it")
+	check(not trap.is_ready(), "then it recharges")
+	await _unload_floor(f)
+
+
+func test_snow_snuffer_and_shaman() -> void:
+	var f: BaseFloor = await _load_floor(9, &"hard")
+	var p := f.player
+	p.health.max_value = 99999.0
+	p.health.refill()
+	f.start_challenge()
+	var flame: SacredFlame = f.get_node("SacredFlame")
+	var sn: Enemy = load("res://entities/enemies/bastion/snow_snuffer.tscn").instantiate()
+	f.get_node("Enemies").add_child(sn)
+	sn.global_position = Vector2(1250, 318)
+	sn.apply_difficulty(GameState.difficulty)
+	p.global_position = Vector2(400, 318)
+	p.reset_physics_interpolation()
+	var hurt := false
+	for i in 900:
+		await get_tree().physics_frame
+		if flame.strength_ratio() < 1.0:
+			hurt = true
+			break
+	check(hurt, "the Snow Snuffer walks to the flame and smothers it")
+	sn.health.take_damage(DamageInfo.create(99999.0, null, DamageInfo.Type.TRUE))
+	flame.health.refill()
+	var sh: Enemy = load("res://entities/enemies/bastion/frost_shaman.tscn").instantiate()
+	f.get_node("Enemies").add_child(sh)
+	sh.global_position = Vector2(870, 200)
+	sh.apply_difficulty(GameState.difficulty)
+	var wolf: Enemy = load("res://entities/enemies/snow_wolf/snow_wolf.tscn").instantiate()
+	f.get_node("Enemies").add_child(wolf)
+	wolf.global_position = Vector2(900, 318)
+	await get_tree().physics_frame
+	sh.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/bastion/shaman_shield.tres")})
+	await _physics_frames(int(0.6 / sh.speed_mult * 60.0) + 3)
+	check(wolf.ice_shield == 3, "the Shaman wraps an ally in an ice shield")
+	var hp0 := wolf.health.value
+	wolf.hurtbox.receive_hit(DamageInfo.create(10.0, p))
+	check(near(wolf.health.value, hp0) and wolf.ice_shield == 2, "the shield stops a hit")
+	# the storm on the flame: breaks when the Shaman is hit while casting
+	sh.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/bastion/shaman_storm.tres")})
+	await _physics_frames(20)
+	sh.hurtbox.receive_hit(DamageInfo.create(5.0, p))
+	await _physics_frames(int(2.0 / sh.speed_mult * 60.0) + 10)
+	check(near(flame.strength_ratio(), 1.0), "hit while casting: the storm is broken")
+	sh.status_effects.clear()
+	sh.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/bastion/shaman_storm.tres")})
+	await _physics_frames(int(2.0 / sh.speed_mult * 60.0) + 6)
+	check(flame.strength_ratio() < 0.9, "left alone, the storm weakens the flame")
+	sh.state_machine.transition_to(&"attack", {"attack": load("res://data/enemies/bastion/shaman_spikes.tres")})
+	await _physics_frames(int(0.5 / sh.speed_mult * 60.0) + 3)
+	check(f.find_children("*", "IceEruption", true, false).size() == 3, "ice spikes rise at the player")
+	await _unload_floor(f)
+
+
+func test_floor9_difficulty() -> void:
+	var counts := {}
+	for diff in [&"easy", &"normal", &"hard", &"hell"]:
+		var f: BaseFloor = await _load_floor(9, diff)
+		await _physics_frames(2)
+		var flame: SacredFlame = f.get_node("SacredFlame")
+		var waves: WaveObjective = f.get_node("Objectives/Waves")
+		f.start_challenge()
+		var shamans := 0
+		var snuffers_max := 0
+		for w: WaveData in waves._active_waves:
+			var sn := 0
+			for e: WaveEntry in w.entries:
+				var c := e.count_for(GameState.difficulty)
+				if e.scene.resource_path.ends_with("frost_shaman.tscn"):
+					shamans += c
+				if e.scene.resource_path.ends_with("snow_snuffer.tscn"):
+					sn += c
+			snuffers_max = maxi(snuffers_max, sn)
+		counts[diff] = [waves.get_wave_count(), flame.health.max_value, flame.relight_time, f.get_node_or_null("Hazards/MarkerT") != null, shamans, snuffers_max]
+		await _unload_floor(f)
+	var col := func(i: int) -> Array: return counts.values().map(func(c: Array) -> Variant: return c[i])
+	check(col.call(0) == [4, 6, 6, 7], "waves 4 / 6 / 6 / 7 (%s)" % str(col.call(0)))
+	check(col.call(1) == [240.0, 160.0, 128.0, 96.0], "flame strength 150% / 100% / 80% / 60%")
+	check(col.call(2) == [2.0, 3.0, 4.0, 5.0], "relight 2 / 3 / 4 / 5 s")
+	check(col.call(3) == [false, true, true, true], "top gate (bats) from normal up")
+	check(col.call(4) == [0, 0, 1, 1], "the Frost Shaman on hard / hell")
+	check(col.call(5) == [1, 2, 2, 3], "snow snuffers per wave 1 / 2 / 2 / 3 (%s)" % str(col.call(5)))
+
+
 func test_rarities_and_luck() -> void:
 	var rs := DataRegistry.rarities()
 	check(rs.size() == 5 and rs[0].id == &"junk" and rs[4].id == &"divine", "5 rarities, junk..divine")

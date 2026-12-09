@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/base/enemy.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/bastion/snow_snuffer_stats.tres" id="2"]
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/bastion/snuffer_smother.tres" id="a0"]
+[ext_resource type="Script" path="res://entities/enemies/bastion/snow_snuffer_visual.gd" id="4"]
+[ext_resource type="Script" path="res://core/components/health_component.gd" id="5"]
+[ext_resource type="Script" path="res://core/components/status_effect_component.gd" id="6"]
+[ext_resource type="Script" path="res://core/components/hurtbox_component.gd" id="7"]
+[ext_resource type="Script" path="res://core/components/hitbox_component.gd" id="8"]
+[ext_resource type="Script" path="res://core/state_machine/state_machine.gd" id="9"]
+[ext_resource type="Script" path="res://entities/enemies/base/states/idle.gd" id="s1"]
+[ext_resource type="Script" path="res://entities/enemies/base/states/chase.gd" id="s2"]
+[ext_resource type="Script" path="res://entities/enemies/base/states/attack.gd" id="s3"]
+[ext_resource type="Script" path="res://entities/enemies/base/states/stunned.gd" id="s4"]
+[ext_resource type="Script" path="res://entities/enemies/base/states/hurt.gd" id="s5"]
+[ext_resource type="Script" path="res://entities/enemies/base/states/dead.gd" id="s6"]
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(26, 36)
+
+[node name="SnowSnuffer" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1")
+stats = ExtResource("2")
+attacks = Array[ExtResource("3")]([ExtResource("a0")])
+flinch_on_hit = true
+body_height = 44.0
+display_name_key = "ENEMY_SNOW_SNUFFER"
+focus_group = &"sacred_flame"
+
+[node name="BodyShape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -18.0)
+shape = SubResource("body")
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("4")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="StatusEffectComponent" type="Node" parent="." node_paths=PackedStringArray("health")]
+script = ExtResource("6")
+health = NodePath("../HealthComponent")
+
+[node name="HurtboxComponent" type="Area2D" parent="." node_paths=PackedStringArray("health", "status_effects")]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("7")
+health = NodePath("../HealthComponent")
+status_effects = NodePath("../StatusEffectComponent")
+
+[node name="Shape" type="CollisionShape2D" parent="HurtboxComponent"]
+position = Vector2(0, -18.0)
+shape = SubResource("body")
+
+[node name="AttackPivot" type="Node2D" parent="."]
+
+[node name="HitboxComponent" type="Area2D" parent="AttackPivot"]
+collision_layer = 0
+collision_mask = 8
+script = ExtResource("8")
+
+[node name="Shape" type="CollisionShape2D" parent="AttackPivot/HitboxComponent"]
+
+[node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+script = ExtResource("9")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("s1")
+
+[node name="Chase" type="Node" parent="StateMachine"]
+script = ExtResource("s2")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("s3")
+
+[node name="Stunned" type="Node" parent="StateMachine"]
+script = ExtResource("s4")
+
+[node name="Hurt" type="Node" parent="StateMachine"]
+script = ExtResource("s5")
+
+[node name="Dead" type="Node" parent="StateMachine"]
+script = ExtResource("s6")

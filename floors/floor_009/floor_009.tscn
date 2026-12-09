@@ -1,0 +1,413 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://floors/base/base_floor.tscn" id="base"]
+[ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="block"]
+[ext_resource type="Script" path="res://entities/interactables/bastion/sacred_flame.gd" id="flame"]
+[ext_resource type="Script" path="res://entities/interactables/bastion/ice_wall_lever.gd" id="lever"]
+[ext_resource type="Script" path="res://entities/interactables/bastion/frost_trap.gd" id="trap"]
+[ext_resource type="Script" path="res://entities/interactables/bastion/gate_marker.gd" id="marker"]
+[ext_resource type="Script" path="res://entities/hazards/blizzard.gd" id="blizzard"]
+[ext_resource type="Script" path="res://entities/hazards/shelter.gd" id="shelter"]
+[ext_resource type="Script" path="res://entities/hazards/enemy_spawner.gd" id="spawner"]
+[ext_resource type="Script" path="res://systems/light/cold_darkness.gd" id="dark"]
+[ext_resource type="Script" path="res://floors/floor_006/ice_shaft_background.gd" id="bg"]
+[ext_resource type="Script" path="res://floors/base/objectives/wave_objective.gd" id="waveobj"]
+[ext_resource type="Script" path="res://core/resources/wave_data.gd" id="wavedata"]
+[ext_resource type="Script" path="res://core/resources/wave_entry.gd" id="waveentry"]
+[ext_resource type="PackedScene" path="res://entities/enemies/frost_crypt/frost_wraith.tscn" id="wraith"]
+[ext_resource type="Script" path="res://entities/interactables/chest/chest.gd" id="chest"]
+[ext_resource type="PackedScene" path="res://entities/enemies/snow_wolf/snow_wolf.tscn" id="wolf"]
+[ext_resource type="PackedScene" path="res://entities/enemies/bastion/snow_snuffer.tscn" id="snuffer"]
+[ext_resource type="PackedScene" path="res://entities/enemies/frost_crypt/frost_sentinel.tscn" id="sentinel"]
+[ext_resource type="PackedScene" path="res://entities/enemies/frost_bat/frost_bat_raider.tscn" id="bat"]
+[ext_resource type="PackedScene" path="res://entities/enemies/bastion/frost_shaman.tscn" id="shaman"]
+
+[sub_resource type="Resource" id="w0e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("wolf")
+count = 3
+side = 0
+min_difficulty = 0
+max_difficulty = 3
+exact = false
+
+[sub_resource type="Resource" id="w0"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w0e0")])
+delay = 2.5
+min_difficulty = 0
+max_difficulty = 3
+
+[sub_resource type="Resource" id="w1e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("snuffer")
+count = 1
+side = 1
+min_difficulty = 0
+max_difficulty = 3
+exact = true
+
+[sub_resource type="Resource" id="w1e1"]
+script = ExtResource("waveentry")
+scene = ExtResource("wolf")
+count = 2
+side = 1
+min_difficulty = 0
+max_difficulty = 3
+exact = false
+
+[sub_resource type="Resource" id="w1"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w1e0"), SubResource("w1e1")])
+delay = 8.0
+min_difficulty = 0
+max_difficulty = 3
+
+[sub_resource type="Resource" id="w2e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("sentinel")
+count = 1
+side = 0
+min_difficulty = 0
+max_difficulty = 3
+exact = true
+
+[sub_resource type="Resource" id="w2e1"]
+script = ExtResource("waveentry")
+scene = ExtResource("snuffer")
+count = 1
+side = 0
+min_difficulty = 0
+max_difficulty = 3
+exact = true
+
+[sub_resource type="Resource" id="w2e2"]
+script = ExtResource("waveentry")
+scene = ExtResource("wolf")
+count = 2
+side = 1
+min_difficulty = 0
+max_difficulty = 3
+exact = false
+
+[sub_resource type="Resource" id="w2"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w2e0"), SubResource("w2e1"), SubResource("w2e2")])
+delay = 8.0
+min_difficulty = 0
+max_difficulty = 3
+
+[sub_resource type="Resource" id="w3e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("bat")
+count = 3
+side = 3
+min_difficulty = 1
+max_difficulty = 3
+exact = false
+
+[sub_resource type="Resource" id="w3e1"]
+script = ExtResource("waveentry")
+scene = ExtResource("snuffer")
+count = 1
+side = 1
+min_difficulty = 0
+max_difficulty = 3
+exact = true
+
+[sub_resource type="Resource" id="w3"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w3e0"), SubResource("w3e1")])
+delay = 8.0
+min_difficulty = 0
+max_difficulty = 3
+
+[sub_resource type="Resource" id="w4e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("wolf")
+count = 2
+side = 0
+min_difficulty = 1
+max_difficulty = 3
+exact = false
+
+[sub_resource type="Resource" id="w4e1"]
+script = ExtResource("waveentry")
+scene = ExtResource("sentinel")
+count = 1
+side = 1
+min_difficulty = 1
+max_difficulty = 3
+exact = true
+
+[sub_resource type="Resource" id="w4e2"]
+script = ExtResource("waveentry")
+scene = ExtResource("snuffer")
+count = 1
+side = 1
+min_difficulty = 1
+max_difficulty = 3
+exact = true
+
+[sub_resource type="Resource" id="w4e3"]
+script = ExtResource("waveentry")
+scene = ExtResource("bat")
+count = 2
+side = 3
+min_difficulty = 1
+max_difficulty = 3
+exact = false
+
+[sub_resource type="Resource" id="w4"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w4e0"), SubResource("w4e1"), SubResource("w4e2"), SubResource("w4e3")])
+delay = 8.0
+min_difficulty = 1
+max_difficulty = 3
+
+[sub_resource type="Resource" id="w5e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("snuffer")
+count = 2
+side = 2
+min_difficulty = 1
+max_difficulty = 3
+exact = true
+
+[sub_resource type="Resource" id="w5e1"]
+script = ExtResource("waveentry")
+scene = ExtResource("sentinel")
+count = 1
+side = 0
+min_difficulty = 1
+max_difficulty = 3
+exact = true
+
+[sub_resource type="Resource" id="w5e2"]
+script = ExtResource("waveentry")
+scene = ExtResource("wolf")
+count = 2
+side = 1
+min_difficulty = 1
+max_difficulty = 3
+exact = false
+
+[sub_resource type="Resource" id="w5e3"]
+script = ExtResource("waveentry")
+scene = ExtResource("shaman")
+count = 1
+side = 3
+min_difficulty = 2
+max_difficulty = 2
+exact = true
+
+[sub_resource type="Resource" id="w5"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w5e0"), SubResource("w5e1"), SubResource("w5e2"), SubResource("w5e3")])
+delay = 8.0
+min_difficulty = 1
+max_difficulty = 3
+
+[sub_resource type="Resource" id="w6e0"]
+script = ExtResource("waveentry")
+scene = ExtResource("snuffer")
+count = 2
+side = 2
+min_difficulty = 3
+max_difficulty = 3
+exact = false
+
+[sub_resource type="Resource" id="w6e1"]
+script = ExtResource("waveentry")
+scene = ExtResource("bat")
+count = 2
+side = 3
+min_difficulty = 3
+max_difficulty = 3
+exact = false
+
+[sub_resource type="Resource" id="w6e2"]
+script = ExtResource("waveentry")
+scene = ExtResource("wolf")
+count = 3
+side = 2
+min_difficulty = 3
+max_difficulty = 3
+exact = false
+
+[sub_resource type="Resource" id="w6e3"]
+script = ExtResource("waveentry")
+scene = ExtResource("shaman")
+count = 1
+side = 3
+min_difficulty = 3
+max_difficulty = 3
+exact = true
+
+[sub_resource type="Resource" id="w6"]
+script = ExtResource("wavedata")
+entries = Array[ExtResource("waveentry")]([SubResource("w6e0"), SubResource("w6e1"), SubResource("w6e2"), SubResource("w6e3")])
+delay = 8.0
+min_difficulty = 3
+max_difficulty = 3
+
+[node name="Floor009" instance=ExtResource("base")]
+room_size = Vector2(1500, 360)
+room_top = -60.0
+
+[node name="Background" parent="."]
+visible = false
+
+[node name="Parallax" parent="."]
+visible = false
+
+[node name="Fortress" type="Node2D" parent="."]
+script = ExtResource("bg")
+area = Rect2(-200, -260, 1900, 760)
+
+[node name="ColdDarkness" type="Node2D" parent="."]
+script = ExtResource("dark")
+active = false
+
+[node name="CampGround" parent="World"]
+frosty = true
+
+[node name="G" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(240, 320)
+size = Vector2(1260, 40)
+color = Color(0.36, 0.42, 0.58, 1)
+frosty = true
+
+[node name="GateArchL" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(290, 200)
+size = Vector2(80, 16)
+color = Color(0.36, 0.42, 0.58, 1)
+frosty = true
+
+[node name="GateArchR" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1370, 200)
+size = Vector2(80, 16)
+color = Color(0.36, 0.42, 0.58, 1)
+frosty = true
+
+[node name="P1" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(560, 240)
+size = Vector2(90, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="P2" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(820, 200)
+size = Vector2(100, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="P3" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1090, 240)
+size = Vector2(90, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="P4" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1180, 170)
+size = Vector2(70, 6)
+color = Color(0.42, 0.35, 0.56, 1)
+one_way = true
+
+[node name="WallRight" type="StaticBody2D" parent="World"]
+script = ExtResource("block")
+position = Vector2(1500, -60)
+size = Vector2(16, 420)
+color = Color(0.36, 0.42, 0.58, 1)
+frosty = true
+
+[node name="SacredFlame" type="Node2D" parent="."]
+script = ExtResource("flame")
+position = Vector2(870, 320)
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="LeverL" type="Area2D" parent="Hazards"]
+script = ExtResource("lever")
+position = Vector2(430, 320)
+wall_at = Vector2(-60, 0)
+
+[node name="LeverR" type="Area2D" parent="Hazards"]
+script = ExtResource("lever")
+position = Vector2(1310, 320)
+wall_at = Vector2(60, 0)
+
+[node name="TrapL" type="Node2D" parent="Hazards"]
+script = ExtResource("trap")
+position = Vector2(470, 320)
+
+[node name="TrapR" type="Node2D" parent="Hazards"]
+script = ExtResource("trap")
+position = Vector2(1270, 320)
+
+[node name="MarkerL" type="Node2D" parent="Hazards"]
+script = ExtResource("marker")
+position = Vector2(330, 216)
+side = 0
+waves = NodePath("../../Objectives/Waves")
+
+[node name="MarkerR" type="Node2D" parent="Hazards"]
+script = ExtResource("marker")
+position = Vector2(1410, 216)
+side = 1
+waves = NodePath("../../Objectives/Waves")
+
+[node name="MarkerT" type="Node2D" parent="Hazards"]
+script = ExtResource("marker")
+position = Vector2(870, -50)
+side = 3
+waves = NodePath("../../Objectives/Waves")
+metadata/min_difficulty = 1
+
+[node name="Storm" type="Node2D" parent="Hazards"]
+script = ExtResource("blizzard")
+x_from = 240.0
+x_to = 1500.0
+waves = NodePath("../../Objectives/Waves")
+on_waves = Array[int]([4, 6])
+
+[node name="Wraiths" type="Node2D" parent="Hazards"]
+script = ExtResource("spawner")
+position = Vector2(240, -60)
+scene = ExtResource("wraith")
+area = Vector2(1260, 400)
+interval = 4.0
+only_dark_group = &"sacred_flame"
+
+[node name="Shelter0" type="Node2D" parent="Hazards"]
+script = ExtResource("shelter")
+position = Vector2(820, 270)
+size = Vector2(100, 50)
+
+[node name="Shelter1" type="Node2D" parent="Hazards"]
+script = ExtResource("shelter")
+position = Vector2(560, 246)
+size = Vector2(90, 74)
+
+[node name="Shelter2" type="Node2D" parent="Hazards"]
+script = ExtResource("shelter")
+position = Vector2(1090, 246)
+size = Vector2(90, 74)
+
+[node name="Chest0" type="Area2D" parent="."]
+script = ExtResource("chest")
+position = Vector2(1215, 170)
+
+[node name="Waves" type="Node" parent="Objectives"]
+script = ExtResource("waveobj")
+waves = Array[ExtResource("wavedata")]([SubResource("w0"), SubResource("w1"), SubResource("w2"), SubResource("w3"), SubResource("w4"), SubResource("w5"), SubResource("w6")])
+spawn_left = Vector2(320, 300)
+spawn_right = Vector2(1420, 300)
+spawn_top = Vector2(870, -30)

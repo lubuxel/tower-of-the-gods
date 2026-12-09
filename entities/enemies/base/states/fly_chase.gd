@@ -38,7 +38,7 @@ func physics_update(delta: float) -> void:
 		if a:
 			transition_to(&"attack", {"attack": a})
 			return
-	var spot := t.global_position + Vector2(_side * hover_dx, -hover_dy + sin(_t * 3.0) * 8.0)
+	var spot := enemy.aim_point() + Vector2(0, 11) + Vector2(_side * hover_dx, -hover_dy + sin(_t * 3.0) * 8.0)
 	var to := spot - enemy.global_position
 	var want := to.normalized() * minf(enemy.get_move_speed(), to.length() * 3.0)
 	enemy.velocity = enemy.velocity.move_toward(want, accel * delta)

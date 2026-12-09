@@ -16,6 +16,18 @@ extends Node2D
 @export var refill_time: float = 2.0
 @export var chill_interval: float = 2.0
 @export var chill: StatusEffectData = preload("res://data/status_effects/chill.tres")
+## Off = no darkness, no cold (turned on when the Sacred Flame goes out).
+@export var active: bool = true:
+	set(v):
+		active = v
+		if _cm:
+			_cm.visible = v
+		if _bar:
+			_bar.visible = v
+		if _lantern:
+			_lantern.visible = v
+		if v:
+			warmth = maxf(warmth, 0.6)
 
 ## 0 .. 1
 var warmth := 1.0
@@ -23,15 +35,18 @@ var _order := 1
 var _lantern: Lantern
 var _chill_timer := 0.0
 var _bar: Control
+var _cm: CanvasModulate
 
 
 func _ready() -> void:
 	add_to_group(&"cold_darkness")
-	var cm := CanvasModulate.new()
-	cm.color = darkness
-	add_child(cm)
+	_cm = CanvasModulate.new()
+	_cm.color = darkness
+	_cm.visible = active
+	add_child(_cm)
 	add_to_group(&"scales_with_difficulty")
 	_build_bar()
+	_bar.visible = active
 	_attach_lantern.call_deferred()
 
 
@@ -51,6 +66,7 @@ func _attach_lantern() -> void:
 	_lantern.darkness = self
 	p.add_child(_lantern)
 	_lantern.position = Vector2(0, -14)
+	_lantern.visible = active
 
 
 ## Light radius of the lantern now (shrinks to 55% as Warmth runs out).
@@ -65,7 +81,7 @@ func _floor() -> BaseFloor:
 
 func _physics_process(delta: float) -> void:
 	var p := _player()
-	if p == null or p.health.is_dead:
+	if p == null or p.health.is_dead or not active:
 		return
 	if LightSources.is_warm_at(get_tree(), p.global_position):
 		warmth = minf(warmth + delta / refill_time, 1.0)

@@ -14,6 +14,8 @@ func _ready() -> void:
 
 
 func get_light_radius() -> float:
+	if darkness and not darkness.active:
+		return 0.0
 	return darkness.lantern_light() if darkness else 90.0
 
 

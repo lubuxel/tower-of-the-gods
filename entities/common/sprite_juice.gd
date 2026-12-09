@@ -31,7 +31,7 @@ func _init(sprite: AnimatedSprite2D) -> void:
 
 ## Quick squash / stretch: (+x, -y) = squash, (-x, +y) = stretch.
 func punch(amount: Vector2) -> void:
-	_imp += amount * strength
+	_imp = (_imp + amount * strength).clamp(Vector2(-0.4, -0.4), Vector2(0.4, 0.4))
 
 
 func shake(seconds: float) -> void:
@@ -43,6 +43,8 @@ func shake(seconds: float) -> void:
 func update(delta: float, state: StringName, vel: Vector2, facing: int, ghosts: bool = false, ghost_parent: Node = null) -> void:
 	if _sprite == null or not is_instance_valid(_sprite):
 		return
+	# a long frame (loading, a hitch) must not blow the springs up
+	delta = minf(delta, 1.0 / 30.0)
 	_t += delta
 	var ts := Vector2.ONE
 	var tr := 0.0
@@ -76,6 +78,10 @@ func update(delta: float, state: StringName, vel: Vector2, facing: int, ghosts: 
 	_off = _off.lerp(to, e)
 	_imp_v += (-_imp * 420.0 - _imp_v * 24.0) * delta
 	_imp += _imp_v * delta
+	_imp = _imp.clamp(Vector2(-0.4, -0.4), Vector2(0.4, 0.4))
+	if not (is_finite(_imp.x) and is_finite(_imp.y)):
+		_imp = Vector2.ZERO
+		_imp_v = Vector2.ZERO
 	var shake_off := Vector2.ZERO
 	if _shake > 0.0:
 		_shake -= delta

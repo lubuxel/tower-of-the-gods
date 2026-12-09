@@ -84,6 +84,17 @@ extends Resource
 ## Calls up the arena blizzard (group "arena_blizzard").
 @export var call_blizzard: bool = false
 
+@export_group("Spells")
+## Hitting the caster during the wind-up breaks the spell.
+@export var interruptible: bool = false
+## Wraps this many allies (nearest first) in an ice shield of `shield_hits`.
+@export var shield_allies: int = 0
+@export var shield_hits: int = 3
+## Ice spikes erupting from the ground at / around the player.
+@export var ground_spikes: int = 0
+## Weakens the focus (Sacred Flame) by this fraction of its strength.
+@export var focus_damage: float = 0.0
+
 @export_group("Support")
 ## Allies in `heal_radius` move this much faster for `buff_time` s (howl).
 @export var buff_allies_speed: float = 0.0
