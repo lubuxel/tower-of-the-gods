@@ -1,0 +1,237 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://floors/base/base_floor.tscn" id="base"]
+[ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="block"]
+[ext_resource type="Script" path="res://floors/floor_010/throne_stage.gd" id="stage"]
+[ext_resource type="Script" path="res://entities/hazards/ice_floe.gd" id="floe"]
+[ext_resource type="Script" path="res://entities/hazards/freezing_water.gd" id="water"]
+[ext_resource type="Script" path="res://entities/hazards/shelter.gd" id="shelter"]
+[ext_resource type="Script" path="res://entities/hazards/brazier.gd" id="brazier"]
+[ext_resource type="Script" path="res://entities/hazards/blizzard.gd" id="blizzard"]
+[ext_resource type="Script" path="res://entities/hazards/enemy_spawner.gd" id="spawner"]
+[ext_resource type="Script" path="res://systems/light/cold_darkness.gd" id="dark"]
+[ext_resource type="Script" path="res://floors/base/objectives/kill_targets_objective.gd" id="kill"]
+[ext_resource type="PackedScene" path="res://entities/enemies/frost_giant/frost_giant.tscn" id="giant"]
+[ext_resource type="PackedScene" path="res://entities/enemies/frost_crypt/frost_wraith.tscn" id="wraith"]
+
+[node name="Floor010" instance=ExtResource("base")]
+room_size = Vector2(909, 420)
+
+[node name="Background" parent="."]
+visible = false
+
+[node name="Parallax" parent="."]
+visible = false
+
+[node name="CampGround" parent="World"]
+frosty = true
+
+[node name="Stage" type="Node2D" parent="."]
+script = ExtResource("stage")
+
+[node name="ColdDarkness" type="Node2D" parent="."]
+script = ExtResource("dark")
+active = false
+
+[node name="Phase1" type="Node2D" parent="Stage"]
+
+[node name="Floor" type="StaticBody2D" parent="Stage/Phase1"]
+script = ExtResource("block")
+position = Vector2(240, 320)
+size = Vector2(669, 100)
+invisible = true
+
+[node name="SmallLedge" type="StaticBody2D" parent="Stage/Phase1"]
+script = ExtResource("block")
+position = Vector2(388, 238)
+size = Vector2(80, 6)
+one_way = true
+invisible = true
+
+[node name="MidLedge" type="StaticBody2D" parent="Stage/Phase1"]
+script = ExtResource("block")
+position = Vector2(490, 210)
+size = Vector2(108, 6)
+one_way = true
+invisible = true
+
+[node name="HighLedge" type="StaticBody2D" parent="Stage/Phase1"]
+script = ExtResource("block")
+position = Vector2(660, 192)
+size = Vector2(102, 6)
+one_way = true
+invisible = true
+
+[node name="PillarBaseL" type="StaticBody2D" parent="Stage/Phase1"]
+script = ExtResource("block")
+position = Vector2(312, 262)
+size = Vector2(56, 58)
+invisible = true
+
+[node name="PillarBaseR" type="StaticBody2D" parent="Stage/Phase1"]
+script = ExtResource("block")
+position = Vector2(606, 262)
+size = Vector2(74, 58)
+invisible = true
+
+[node name="GiantWall" type="StaticBody2D" parent="Stage/Phase1"]
+script = ExtResource("block")
+position = Vector2(775, -60)
+size = Vector2(20, 480)
+invisible = true
+
+[node name="Shelter0" type="Node2D" parent="Stage/Phase1"]
+script = ExtResource("shelter")
+position = Vector2(276, 262)
+size = Vector2(36, 58)
+
+[node name="Shelter1" type="Node2D" parent="Stage/Phase1"]
+script = ExtResource("shelter")
+position = Vector2(570, 262)
+size = Vector2(36, 58)
+
+[node name="Phase2" type="Node2D" parent="Stage"]
+
+[node name="Shore" type="StaticBody2D" parent="Stage/Phase2"]
+script = ExtResource("block")
+position = Vector2(240, 320)
+size = Vector2(120, 100)
+invisible = true
+
+[node name="ThroneLedge" type="StaticBody2D" parent="Stage/Phase2"]
+script = ExtResource("block")
+position = Vector2(752, 316)
+size = Vector2(157, 104)
+invisible = true
+
+[node name="GiantWall" type="StaticBody2D" parent="Stage/Phase2"]
+script = ExtResource("block")
+position = Vector2(782, -60)
+size = Vector2(20, 480)
+invisible = true
+
+[node name="Water" type="Area2D" parent="Stage/Phase2"]
+script = ExtResource("water")
+position = Vector2(360, 326)
+size = Vector2(392, 60)
+invisible = true
+
+[node name="F1" type="AnimatableBody2D" parent="Stage/Phase2"]
+script = ExtResource("floe")
+position = Vector2(368, 316)
+size = Vector2(45, 10)
+travel = Vector2(0, 0)
+speed = 0.0
+opacity = 0.5
+
+[node name="F2" type="AnimatableBody2D" parent="Stage/Phase2"]
+script = ExtResource("floe")
+position = Vector2(430, 316)
+size = Vector2(45, 10)
+travel = Vector2(30, 0)
+speed = 22.0
+opacity = 0.5
+
+[node name="F3" type="AnimatableBody2D" parent="Stage/Phase2"]
+script = ExtResource("floe")
+position = Vector2(505, 316)
+size = Vector2(120, 10)
+travel = Vector2(0, 0)
+speed = 0.0
+opacity = 0.5
+
+[node name="F4" type="AnimatableBody2D" parent="Stage/Phase2"]
+script = ExtResource("floe")
+position = Vector2(640, 316)
+size = Vector2(50, 10)
+travel = Vector2(30, 0)
+speed = 26.0
+opacity = 0.5
+
+[node name="F5" type="AnimatableBody2D" parent="Stage/Phase2"]
+script = ExtResource("floe")
+position = Vector2(715, 316)
+size = Vector2(35, 10)
+travel = Vector2(0, 0)
+speed = 0.0
+opacity = 0.5
+
+[node name="Phase3" type="Node2D" parent="Stage"]
+
+[node name="Floor" type="StaticBody2D" parent="Stage/Phase3"]
+script = ExtResource("block")
+position = Vector2(240, 320)
+size = Vector2(669, 100)
+invisible = true
+
+[node name="LeftLedge" type="StaticBody2D" parent="Stage/Phase3"]
+script = ExtResource("block")
+position = Vector2(300, 212)
+size = Vector2(120, 6)
+one_way = true
+invisible = true
+
+[node name="MidLedge" type="StaticBody2D" parent="Stage/Phase3"]
+script = ExtResource("block")
+position = Vector2(496, 202)
+size = Vector2(178, 6)
+one_way = true
+invisible = true
+
+[node name="IceStep" type="StaticBody2D" parent="Stage/Phase3"]
+script = ExtResource("block")
+position = Vector2(430, 262)
+size = Vector2(40, 8)
+icy = true
+
+[node name="GiantWall" type="StaticBody2D" parent="Stage/Phase3"]
+script = ExtResource("block")
+position = Vector2(775, -60)
+size = Vector2(20, 480)
+invisible = true
+
+[node name="Shelter0" type="Node2D" parent="Stage/Phase3"]
+script = ExtResource("shelter")
+position = Vector2(262, 260)
+size = Vector2(70, 60)
+
+[node name="Shelter1" type="Node2D" parent="Stage/Phase3"]
+script = ExtResource("shelter")
+position = Vector2(586, 140)
+size = Vector2(60, 62)
+
+[node name="BrazierL" type="Node2D" parent="Stage/Phase3"]
+script = ExtResource("brazier")
+position = Vector2(298, 320)
+cast_light = true
+painted = true
+
+[node name="BrazierM" type="Node2D" parent="Stage/Phase3"]
+script = ExtResource("brazier")
+position = Vector2(616, 202)
+cast_light = true
+painted = true
+
+[node name="Wraiths" type="Node2D" parent="Stage/Phase3"]
+script = ExtResource("spawner")
+position = Vector2(240, -40)
+scene = ExtResource("wraith")
+area = Vector2(560, 420)
+interval = 5.0
+max_alive = Array[int]([0, 1, 2, 3])
+first_delay = 6.0
+stop_group = &"none"
+
+[node name="NightStorm" type="Node2D" parent="Stage" groups=["arena_blizzard"]]
+script = ExtResource("blizzard")
+x_from = 240.0
+x_to = 909.0
+enabled = false
+periods = Array[float]([16.0, 13.0, 11.0, 9.0])
+durations = Array[float]([3.0, 4.0, 4.0, 5.0])
+
+[node name="FrostGiant" parent="Enemies" groups=["floor_target"] instance=ExtResource("giant")]
+position = Vector2(825, 320)
+
+[node name="KillTargets" type="Node" parent="Objectives"]
+script = ExtResource("kill")

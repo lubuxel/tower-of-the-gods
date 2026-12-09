@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/shockwave.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"giant_stomp"
+damage_mult = 1.0
+can_be_parried = false
+hitbox_size = Vector2(0, 0)
+spawn_scene = ExtResource("2")
+spawn_speed = 230.0
+spawn_damage_mult = 0.9
+spawn_offset = Vector2(50, 0)

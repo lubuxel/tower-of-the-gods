@@ -9,6 +9,8 @@ extends MovingPlatform
 @export var sink_times: Array[float] = [4.0, 2.5, 1.8, 1.3]
 ## How far it goes down when fully sunk (below the water line).
 @export var sink_depth: float = 18.0
+## Over a painted lake: draw it faint (the painting shows the ice).
+@export_range(0.0, 1.0) var opacity: float = 1.0
 
 var sink_time := 2.5
 var _sink := 0.0  # 0 .. 1
@@ -53,6 +55,7 @@ func _player_on_me() -> bool:
 
 
 func _draw() -> void:
+	modulate.a = opacity
 	var ice := Color("cfeeff").lerp(Color("6fa8d0"), _sink * 0.6)
 	draw_rect(Rect2(Vector2(0, 2), Vector2(size.x, size.y)), Color("5f9cc8"))
 	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, size.y - 2)), ice)

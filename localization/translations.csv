@@ -313,6 +313,8 @@ FLOOR_8_NAME,Frozen Lake,Hồ Băng Bão Tuyết
 FLOOR_8_DESC,"Cross the frozen lake: floes sink while you stand on them and the water is freezing. Bubbles = an ice pike is about to leap. Slide down the ice run: jump the spikes, crouch under the pillars. When the wind whistles, take cover from the blizzard! Wolves hunt in packs: parry their pounce, hit a howling wolf to stop it. Hard / Hell: the Frost Alpha guards the gate.","Băng qua hồ băng: tảng băng chìm khi đứng lên, nước lạnh cóng. Bong bóng = cá băng sắp nhảy lên. Trượt dốc băng: nhảy qua gai, cúi dưới cột băng. Khi gió rít, tìm chỗ trú bão tuyết! Sói săn theo bầy: parry cú vồ, đánh con đang hú để ngắt. Hard / Hell: Sói Tuyết Đầu Đàn canh cổng."
 FLOOR_9_NAME,Frozen Bastion,Pháo Đài Băng
 FLOOR_9_DESC,"Keep the Sacred Flame burning through every wave. Red banner = where the next wave comes from. Snow Snuffers go straight for the fire: stop them first! Pull a lever (E) to wall off a gate; hit the ice plate to freeze nearby enemies. If the flame goes out, it gets dark and cold: stand by it to relight it.","Giữ Ngọn Lửa Thiêng cháy qua mọi đợt. Cờ đỏ = cổng đợt sau sẽ tới. Tuyết Quái lao thẳng vào lửa: chặn chúng trước! Gạt cần (E) để dựng tường băng chặn cổng; đánh ô băng để đóng băng quái gần đó. Nếu lửa tắt, trời tối và lạnh: đứng cạnh để thắp lại."
+FLOOR_10_NAME,Frozen Throne,Ngai Vàng Băng Giá
+FLOOR_10_DESC,"Defeat the Frost Giant. Its body barely feels your blade: strike the glowing Ice Heart while it kneels - parry its club sweeps, smash its hands, throw its boulders back. Hide behind the pillar bases from its breath, jump the stomp. In the night, keep a brazier lit: it is the only shelter from the final storm.","Hạ Người Khổng Lồ Băng. Thân hắn gần như không hề hấn: đánh vào Tim Băng phát sáng khi hắn quỳ xuống - parry cú vung chùy, đập vỡ bàn tay, đỡ trả tảng băng ném. Núp sau chân cột khi hắn thở băng, nhảy qua cú dậm chân. Khi trời tối, giữ lò sưởi cháy: đó là chỗ trú duy nhất trước cơn bão cuối."
 ENEMY_LIZARD_KING,Lizard King,Vua Thằn Lằn
 ENEMY_LIZARD_HATCHLING,Lizard Hatchling,Thằn Lằn Con
 EFFECT_VENOM,Venom,Nọc độc
@@ -516,3 +518,5 @@ PROMPT_ICE_WALL,Raise ice wall,Dựng tường băng
 PROMPT_ICE_WALL_WAIT,Ice wall ready in %ds,Tường băng hồi sau %ds
 ENEMY_SNOW_SNUFFER,Snow Snuffer,Tuyết Quái Dập Lửa
 ENEMY_FROST_SHAMAN,Frost Shaman,Pháp Sư Băng
+ENEMY_FROST_GIANT,Frost Giant,Người Khổng Lồ Băng
+GIANT_ULTIMATE,The giant gathers the storm - get to a lit brazier!,Người khổng lồ gom bão tuyết - chạy tới lò sưởi đang cháy!

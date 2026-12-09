@@ -6,6 +6,8 @@ extends FallZone
 ## back to the last safe ground. Enemies that fall in drown.
 
 @export var chill_stacks: int = 2
+## Painted background shows the water: draw nothing.
+@export var invisible: bool = false
 @export var chill: StatusEffectData = preload("res://data/status_effects/chill.tres")
 
 var _t := 0.0
@@ -37,6 +39,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if invisible:
+		return
 	draw_rect(Rect2(Vector2(0, 2), size + Vector2(0, 40)), Color(0.12, 0.28, 0.45, 0.92))
 	var x := 0.0
 	while x < size.x:

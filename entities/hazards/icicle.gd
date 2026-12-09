@@ -17,6 +17,8 @@ extends Node2D
 @export var regrow_time: float = 3.5
 @export var shard_time: float = 1.6
 @export var chill: StatusEffectData = preload("res://data/status_effects/chill.tres")
+## Falls once and is gone (icicles shaken loose by a boss).
+@export var one_shot: bool = false
 
 enum Fall { HANGING, SHAKING, FALLING, SHATTERED, GROWING }
 
@@ -103,6 +105,9 @@ func _physics_process(delta: float) -> void:
 			_timer -= delta
 			_check_shards()
 			if _timer <= 0.0:
+				if one_shot:
+					queue_free()
+					return
 				state = Fall.GROWING
 				_grow = 0.0
 				_drop = Vector2.ZERO
@@ -112,6 +117,13 @@ func _physics_process(delta: float) -> void:
 				state = Fall.HANGING
 				_timer = interval
 	queue_redraw()
+
+
+## Starts shaking now (a boss stomp shook the ceiling).
+func drop_now() -> void:
+	if state == Fall.HANGING:
+		state = Fall.SHAKING
+		_timer = warn_time
 
 
 func _shatter() -> void:

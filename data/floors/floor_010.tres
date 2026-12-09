@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FloorData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/resources/floor_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/rating_rules.gd" id="2"]
+[ext_resource type="Script" path="res://core/resources/buff_data.gd" id="3"]
+
+[sub_resource type="Resource" id="rules"]
+script = ExtResource("2")
+par_time = 180.0
+max_time = 480.0
+damage_tolerance = 1.5
+skill_base = 0.6
+hit_penalty = 0.04
+status_penalty = 0.03
+parry_bonus = 0.1
+
+[resource]
+script = ExtResource("1")
+floor_number = 10
+display_name_key = "FLOOR_10_NAME"
+description_key = "FLOOR_10_DESC"
+scene_path = "res://floors/floor_010/floor_010.tscn"
+rating_rules = SubResource("rules")
+is_save_point = true
+gold_reward = 200
+exp_reward = 400
+buff_pool = Array[ExtResource("3")]([])

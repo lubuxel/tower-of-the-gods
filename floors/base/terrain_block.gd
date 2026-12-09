@@ -27,6 +27,11 @@ extends StaticBody2D
 	set(v):
 		frosty = v
 		queue_redraw()
+## Collision only (the floor's painted background shows the ground).
+@export var invisible: bool = false:
+	set(v):
+		invisible = v
+		queue_redraw()
 
 var _shape: CollisionShape2D
 
@@ -52,6 +57,10 @@ func _rebuild() -> void:
 
 
 func _draw() -> void:
+	if invisible:
+		if Engine.is_editor_hint():
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.3, 1.0, 0.6, 0.3))
+		return
 	if icy:
 		_draw_ice()
 		return

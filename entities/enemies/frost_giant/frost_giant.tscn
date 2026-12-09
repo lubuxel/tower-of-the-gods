@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/frost_giant/frost_giant.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/frost_giant/frost_giant_stats.tres" id="2"]
+[ext_resource type="Script" path="res://entities/enemies/frost_giant/giant_visual.gd" id="4"]
+[ext_resource type="Script" path="res://core/components/health_component.gd" id="5"]
+[ext_resource type="Script" path="res://core/components/status_effect_component.gd" id="6"]
+[ext_resource type="Script" path="res://core/components/hurtbox_component.gd" id="7"]
+[ext_resource type="Script" path="res://core/components/hitbox_component.gd" id="8"]
+[ext_resource type="Script" path="res://core/state_machine/state_machine.gd" id="9"]
+[ext_resource type="Script" path="res://entities/enemies/base/states/idle.gd" id="s1"]
+[ext_resource type="Script" path="res://entities/enemies/frost_giant/giant_brain.gd" id="s2"]
+[ext_resource type="Script" path="res://entities/enemies/base/states/stunned.gd" id="s4"]
+[ext_resource type="Script" path="res://entities/enemies/base/states/dead.gd" id="s6"]
+
+[sub_resource type="RectangleShape2D" id="feet"]
+size = Vector2(60, 16)
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(110, 170)
+
+[node name="FrostGiant" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1")
+stats = ExtResource("2")
+is_boss = true
+body_height = 180.0
+display_name_key = "ENEMY_FROST_GIANT"
+
+[node name="BodyShape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -8)
+shape = SubResource("feet")
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("4")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="StatusEffectComponent" type="Node" parent="." node_paths=PackedStringArray("health")]
+script = ExtResource("6")
+health = NodePath("../HealthComponent")
+
+[node name="HurtboxComponent" type="Area2D" parent="." node_paths=PackedStringArray("health", "status_effects")]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("7")
+health = NodePath("../HealthComponent")
+status_effects = NodePath("../StatusEffectComponent")
+
+[node name="Shape" type="CollisionShape2D" parent="HurtboxComponent"]
+position = Vector2(0, -85)
+shape = SubResource("body")
+
+[node name="AttackPivot" type="Node2D" parent="."]
+
+[node name="HitboxComponent" type="Area2D" parent="AttackPivot"]
+collision_layer = 0
+collision_mask = 8
+script = ExtResource("8")
+
+[node name="Shape" type="CollisionShape2D" parent="AttackPivot/HitboxComponent"]
+
+[node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+script = ExtResource("9")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("s1")
+
+[node name="Chase" type="Node" parent="StateMachine"]
+script = ExtResource("s2")
+
+[node name="Stunned" type="Node" parent="StateMachine"]
+script = ExtResource("s4")
+
+[node name="Dead" type="Node" parent="StateMachine"]
+script = ExtResource("s6")

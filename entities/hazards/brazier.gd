@@ -19,6 +19,9 @@ signal lit_changed(brazier: Brazier)
 @export var beacon: bool = false
 ## Adds a real light (for floors darkened by ColdDarkness).
 @export var cast_light: bool = false
+## Stands on a painted brazier: draws no bowl, only covers the painted fire
+## with frost while it is out.
+@export var painted: bool = false
 
 var _t := 0.0
 var _thaw := 0.0
@@ -98,6 +101,15 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if painted:
+		if not lit:  # frost over the painted flames
+			draw_circle(Vector2(0, -16), 15.0, Color(0.06, 0.1, 0.2, 0.92))
+			draw_circle(Vector2(0, -12), 12.0, Color(0.55, 0.75, 0.95, 0.55))
+			for i in 5:
+				draw_line(Vector2(-10 + i * 5, -4), Vector2(-8 + i * 5, -22 + (i % 2) * 5), Color(0.85, 0.95, 1.0, 0.8), 1.0)
+		elif _flash > 0.0:
+			draw_circle(Vector2(0, -12), 30.0 * (1.0 - _flash) + 8.0, Color(1.0, 0.85, 0.5, _flash * 0.6))
+		return
 	if not lit:
 		_draw_cold()
 		return

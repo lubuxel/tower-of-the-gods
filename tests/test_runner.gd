@@ -1944,6 +1944,157 @@ func test_floor9_difficulty() -> void:
 	check(col.call(5) == [1, 2, 2, 3], "snow snuffers per wave 1 / 2 / 2 / 3 (%s)" % str(col.call(5)))
 
 
+# --- Floor 10: Frozen Throne (Frost Giant) -------------------------------------
+
+func _giant_floor(diff: StringName = &"normal") -> BaseFloor:
+	var f: BaseFloor = await _load_floor(10, diff)
+	f.player.health.max_value = 99999.0
+	f.player.health.refill()
+	f.start_challenge()
+	await _physics_frames(2)
+	return f
+
+
+func _brain(g: FrostGiant) -> Node:
+	return g.get_node("StateMachine/Chase")
+
+
+func test_floor10_giant_basics() -> void:
+	var f: BaseFloor = await _giant_floor()
+	check(f.floor_data.is_save_point, "floor 10 is a save point")
+	var g: FrostGiant = f.get_node("Enemies/FrostGiant")
+	var stage: ThroneStage = f.get_node("Stage")
+	check(g.is_in_group(&"boss") and g.is_in_group(&"floor_target") and stage.phase == 1, "the Frost Giant guards the throne hall")
+	var hp0 := g.health.value
+	g.hurtbox.receive_hit(DamageInfo.create(100.0, f.player))
+	check(near(hp0 - g.health.value, 12.0), "its body takes 12%% (%.0f)" % (hp0 - g.health.value))
+	hp0 = g.health.value
+	g.heart.receive_hit(DamageInfo.create(100.0, f.player))
+	check(near(g.health.value, hp0), "the Ice Heart is shut while it stands")
+	for i in g.needed_parries():
+		EventBus.player_parried.emit(DamageInfo.create(1.0, g))
+	check(g.is_kneeling(), "%d parried sweeps: it kneels" % g.needed_parries())
+	g.heart.receive_hit(DamageInfo.create(100.0, f.player))
+	check(near(hp0 - g.health.value, 200.0), "the open heart takes double (%.0f)" % (hp0 - g.health.value))
+	await _physics_frames(int(g.kneel_time * 60.0) + 5)
+	check(not g.is_kneeling(), "then it stands up")
+	# a hand slam: shadow, crash, then the hand can be broken
+	var hand: GiantHand = g.hands[0]
+	hand.slam_at(500.0)
+	await _physics_frames(int(hand.warn * 60.0) + 20)
+	check(hand.state == GiantHand.HState.REST, "the hand crashes down and rests")
+	hand.hurtbox.receive_hit(DamageInfo.create(hand.health.max_value + 1.0, f.player))
+	await _physics_frames(2)
+	check(hand.broken and g.is_kneeling(), "breaking a hand makes it kneel")
+	await _unload_floor(f)
+
+
+func test_floor10_moves() -> void:
+	var f: BaseFloor = await _giant_floor()
+	var g: FrostGiant = f.get_node("Enemies/FrostGiant")
+	var p := f.player
+	var brain := _brain(g)
+	await _physics_frames(30)
+	brain._cancel()
+	# the club sweep is low and parryable
+	brain.start(&"club")
+	check(g.current_attack.id == &"giant_club" and g.current_attack.can_be_parried, "club sweep: parry it")
+	await _physics_frames(int(0.9 / g.speed_mult * 60.0) + 3)
+	check(g.hitbox.monitoring, "the sweep is live")
+	await _physics_frames(80)
+	brain._cancel()
+	# breath: behind a pillar base = safe
+	p.status_effects.clear()
+	var sh: Shelter = f.get_node("Stage/Phase1/Shelter1")
+	p.global_position = sh.global_position + Vector2(18, sh.size.y - 2)
+	p.reset_physics_interpolation()
+	brain.start(&"breath")
+	await _physics_frames(int(2.2 / g.speed_mult * 60.0))
+	check(not p.status_effects.has_effect(&"chill"), "hiding behind a pillar base: the breath misses")
+	brain._cancel()
+	p.global_position = Vector2(560, 318)
+	p.reset_physics_interpolation()
+	brain.start(&"breath")
+	await _physics_frames(int(2.2 / g.speed_mult * 60.0))
+	check(p.status_effects.has_effect(&"chill") or p.status_effects.has_effect(&"frozen"), "in the open: chilled")
+	brain._cancel()
+	# stomp: a shockwave and icicles shaken loose
+	brain.start(&"stomp")
+	await _physics_frames(int(0.8 / g.speed_mult * 60.0) + 4)
+	check(f.find_children("*", "Icicle", true, false).size() >= 2, "the stomp shakes icicles loose")
+	await _unload_floor(f)
+
+
+func test_floor10_phases() -> void:
+	var f: BaseFloor = await _giant_floor(&"hard")
+	var g: FrostGiant = f.get_node("Enemies/FrostGiant")
+	var stage: ThroneStage = f.get_node("Stage")
+	var p := f.player
+	g.health.take_damage(DamageInfo.create(g.health.value - g.health.max_value * 0.6, null, DamageInfo.Type.TRUE))
+	await _physics_frames(4)
+	check(g.phase == 2 and stage.phase == 2 and f.get_node_or_null("Stage/Phase2/Water") != null, "66%: the floor breaks into a lake")
+	check(f.get_node_or_null("Stage/Phase1") == null and p.global_position.x < 380.0, "the hall floor is gone, the player is on the shore")
+	# a boulder parried back
+	var hp0 := g.health.value
+	for i in 2:
+		var b := BoulderShot.new()
+		b.giant = g
+		b.from = g.global_position + Vector2(-60, -190)
+		b.to = p.global_position
+		f.add_child(b)
+		b._reflect(p)
+		await _physics_frames(45)
+	check(g.health.value < hp0 and g.is_kneeling(), "two boulders thrown back: it kneels")
+	await _physics_frames(int(g.kneel_time * 60.0) + 5)
+	g.health.take_damage(DamageInfo.create(g.health.value - g.health.max_value * 0.3, null, DamageInfo.Type.TRUE))
+	await _physics_frames(4)
+	var dark: ColdDarkness = f.get_node("ColdDarkness")
+	check(g.phase == 3 and dark.active and g.heart_open(), "33%: eternal night, the heart stays open")
+	var br: Brazier = f.get_node("Stage/Phase3/BrazierM")
+	check(br.lit, "the braziers burn")
+	var brain := _brain(g)
+	brain._cancel()
+	p.global_position = Vector2(400, 318)
+	p.reset_physics_interpolation()
+	brain.start(&"breath")
+	await _physics_frames(int(2.2 / g.speed_mult * 60.0))
+	check(not br.lit, "its breath puts out a brazier nobody guards")
+	br.light()
+	# the ultimate: only safe by a lit brazier
+	brain._cancel()
+	var bl: Brazier = f.get_node("Stage/Phase3/BrazierL")
+	p.global_position = bl.global_position + Vector2(10, -2)
+	p.reset_physics_interpolation()
+	var hp1 := p.health.value
+	brain.start(&"ultimate")
+	await _physics_frames(int(4.0 * 60.0) + 30)
+	check(near(p.health.value, hp1) or p.health.value > hp1 * 0.9, "by a lit brazier: the storm passes")
+	brain._cancel()
+	p.global_position = Vector2(700, 318)
+	p.reset_physics_interpolation()
+	p.invuln_timer = 0.0
+	hp1 = p.health.value
+	brain.start(&"ultimate")
+	await _physics_frames(int(4.0 * 60.0) + 30)
+	check(p.health.value < hp1 * 0.7 or p.status_effects.has_effect(&"frozen"), "caught in the open: it hits hard")
+	await _unload_floor(f)
+
+
+func test_floor10_difficulty() -> void:
+	var counts := {}
+	for diff in [&"easy", &"normal", &"hard", &"hell"]:
+		var f: BaseFloor = await _giant_floor(diff)
+		var g: FrostGiant = f.get_node("Enemies/FrostGiant")
+		var brain := _brain(g)
+		counts[diff] = [g.health.max_value, g.needed_parries(), brain.WOLF_PACKS[g.difficulty_order], brain.ULT_WARN[g.difficulty_order]]
+		await _unload_floor(f)
+	var col := func(i: int) -> Array: return counts.values().map(func(c: Array) -> Variant: return c[i])
+	check(col.call(0) == [1680.0, 2400.0, 3360.0, 4800.0], "giant HP x0.7 / x1 / x1.4 / x2 (%s)" % str(col.call(0)))
+	check(col.call(1) == [1, 2, 2, 3], "parries to make it kneel 1 / 2 / 2 / 3")
+	check(col.call(2) == [[0, 0], [1, 2], [2, 2], [2, 3]], "phase 2 wolves: none / 1x2 / 2x2 / 2x3")
+	check(col.call(3) == [0.0, 5.0, 4.0, 3.0], "ultimate: none on easy, then 5 / 4 / 3 s warning")
+
+
 func test_rarities_and_luck() -> void:
 	var rs := DataRegistry.rarities()
 	check(rs.size() == 5 and rs[0].id == &"junk" and rs[4].id == &"divine", "5 rarities, junk..divine")
