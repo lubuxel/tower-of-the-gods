@@ -17,7 +17,7 @@ const Y0 := [60.0, 64.0, 12.0]
 ## Camera top per phase (the painting fills the 360 px tall view).
 const VIEW_TOP := [60, 64, 12]
 ## Where the giant stands in each phase.
-const GIANT_AT := [Vector2(825, 320), Vector2(832, 316), Vector2(825, 320)]
+const GIANT_AT := [Vector2(800, 320), Vector2(806, 316), Vector2(800, 320)]
 
 var phase := 1
 var _sets: Array[Node2D] = []
@@ -65,7 +65,7 @@ func set_phase(p: int) -> void:
 		# the floor bursts into a lake
 		for i in 6:
 			var x := 300.0 + i * 110.0
-			FxSprite.play(get_parent(), "res://art/boss/frost_giant/fx_floor_break.png", 4, Vector2(x, 330), 0.42, 7.0)
+			FxSprite.play(get_parent(), "res://art/boss/frost_giant/x_floor.png", 14, Vector2(x, 330), 0.62, 18.0, false, Vector2(0.5, 0.856))
 		AudioManager.play_sfx(&"slam", 4.0)
 	_swap.call_deferred(p, player)
 

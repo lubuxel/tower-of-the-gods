@@ -107,7 +107,7 @@ position = Vector2({x}, 316)
 size = Vector2({w}, 10)
 travel = Vector2({tx}, 0)
 speed = {sp}.0
-opacity = 0.5
+art_strip = "res://art/boss/frost_giant/s_floe.png"
 ''')
     if ph == 3:
         for name, x, y in BRAZIERS:
@@ -136,7 +136,7 @@ periods = Array[float]([16.0, 13.0, 11.0, 9.0])
 durations = Array[float]([3.0, 4.0, 4.0, 5.0])
 
 [node name="FrostGiant" parent="Enemies" groups=["floor_target"] instance=ExtResource("giant")]
-position = Vector2(825, 320)
+position = Vector2(800, 320)
 
 [node name="KillTargets" type="Node" parent="Objectives"]
 script = ExtResource("kill")

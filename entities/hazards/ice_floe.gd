@@ -11,6 +11,10 @@ extends MovingPlatform
 @export var sink_depth: float = 18.0
 ## Over a painted lake: draw it faint (the painting shows the ice).
 @export_range(0.0, 1.0) var opacity: float = 1.0
+## Painted floe (a strip of floe frames, e.g. art/boss/frost_giant/s_floe.png):
+## drawn stretched over the collision box instead of the plain blocks.
+@export_file("*.png") var art_strip: String = ""
+@export var art_frames: int = 15
 
 var sink_time := 2.5
 var _sink := 0.0  # 0 .. 1
@@ -56,6 +60,9 @@ func _player_on_me() -> bool:
 
 func _draw() -> void:
 	modulate.a = opacity
+	if art_strip != "":
+		_draw_art()
+		return
 	var ice := Color("cfeeff").lerp(Color("6fa8d0"), _sink * 0.6)
 	draw_rect(Rect2(Vector2(0, 2), Vector2(size.x, size.y)), Color("5f9cc8"))
 	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, size.y - 2)), ice)
@@ -67,3 +74,12 @@ func _draw() -> void:
 			draw_line(Vector2(x, 0), Vector2(x + 3, size.y - 2), Color(0.35, 0.55, 0.75, 0.8), 1.0)
 	if Engine.is_editor_hint():
 		draw_line(size / 2.0, size / 2.0 + travel, Color(1, 1, 1, 0.4), 1.0)
+
+
+func _draw_art() -> void:
+	var s := FrameStrip.load_strip(art_strip, art_frames)
+	# the floe's top face sits ~40% down its cell; its width ~62% of the cell
+	var k := size.x * 1.2 / (s.size.x * 0.62)
+	var i := int(absf(_start.x) / 37.0 + _t2 * 3.0) % art_frames
+	var tint := Color.WHITE.lerp(Color(0.55, 0.75, 0.95), _sink * 0.7)
+	s.draw(self, i, Vector2(size.x * 0.5, -1), k, false, Vector2(0.5, 0.4), tint)

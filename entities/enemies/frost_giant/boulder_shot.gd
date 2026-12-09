@@ -4,7 +4,9 @@ extends Node2D
 ## Block it, or parry it (be in the parry pose when it lands on you) to send
 ## it flying back into the giant.
 
-const STRIP := "res://art/boss/frost_giant/fx_boulder.png"
+## v2 art: the ice ball in flight (x_ball, 9 frames) and its crash (x_impact).
+const STRIP := "res://art/boss/frost_giant/x_ball.png"
+const IMPACT := "res://art/boss/frost_giant/x_impact.png"
 
 var giant: FrostGiant
 var damage := 18.0
@@ -70,11 +72,12 @@ func _reflect(p: Player) -> void:
 func _burst() -> void:
 	_done = true
 	AudioManager.play_sfx(&"hit", -4.0)
-	FxSprite.play(get_parent(), "res://art/boss/frost_giant/fx_floor_break.png", 4, global_position + Vector2(0, 14), 0.16, 14.0)
+	FxSprite.play(get_parent(), IMPACT, 6, global_position + Vector2(0, 14), 0.4, 14.0, false, Vector2(0.5, 0.85))
 	queue_free()
 
 
 func _draw() -> void:
-	var s := FrameStrip.load_strip(STRIP, 4)
-	var i := 2 + int(_t * 8.0) % 2
-	s.draw(self, i, Vector2.ZERO, 0.17, not reflected, Vector2(0.7, 0.4))
+	var s := FrameStrip.load_strip(STRIP, 9)
+	# the sheet's ball flies right: frames follow the arc (rise, top, fall)
+	var k := clampf(_t / flight, 0.0, 1.0)
+	s.draw(self, int(k * 8.99), Vector2.ZERO, 0.4, not reflected, Vector2(0.5, 0.5))

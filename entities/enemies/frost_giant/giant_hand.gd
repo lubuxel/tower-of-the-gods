@@ -1,14 +1,21 @@
 class_name GiantHand
 extends Node2D
 ## One of the Frost Giant's hands. slam_at(x): its shadow grows on the ground
-## (`warn` s), the hand crashes down (hurts / knocks floes under), then rests
-## there `rest` s - hit it! Breaking it (its own HP) stuns the giant.
+## while the hand reaches out from the giant's shoulder (`warn` s), crashes
+## down (hurts / knocks floes under), then rests there `rest` s - hit it!
+## Breaking it (its own HP) makes the giant kneel.
 
 enum HState { IDLE, WARN, SLAM, REST, LIFT }
 
-const STRIP_A := "res://art/boss/frost_giant/hand_a.png"
-const STRIP_B := "res://art/boss/frost_giant/hand_b.png"
-const SCALE := 0.3
+## v2 art: a_hand (25 frames: 0-11 the hand rises, 12-13 comes down, 14-19
+## pinned in the ice, 20-24 pulled back) and the shadow on the ground
+## (x_shadow_warn 9 frames) that bursts into ice (x_shadow_hit 4).
+const HAND := "res://art/boss/frost_giant/a_hand.png"
+const SHADOW := "res://art/boss/frost_giant/x_shadow_warn.png"
+const BURST := "res://art/boss/frost_giant/x_shadow_hit.png"
+const SPLASH := "res://art/boss/frost_giant/s_splash.png"
+const SCALE := 0.5
+const HAND_ANCHOR := Vector2(0.5, 0.867)
 
 var giant: FrostGiant
 var side := 0
@@ -119,7 +126,7 @@ func _physics_process(delta: float) -> void:
 
 func _impact() -> void:
 	AudioManager.play_sfx(&"slam", -2.0)
-	FxSprite.play(get_parent(), "res://art/boss/frost_giant/fx_stomp.png", 4, global_position + Vector2(0, 4), 0.3, 12.0)
+	FxSprite.play(get_parent(), BURST, 4, global_position + Vector2(0, 6), 0.5, 10.0, false, Vector2(0.5, 0.81))
 	var p := get_tree().get_first_node_in_group(&"player") as Player
 	if p:
 		p.shake(4.0, 0.25)
@@ -133,27 +140,41 @@ func _impact() -> void:
 		var floe := f as IceFloe
 		if floe and floe.global_position.x <= global_position.x and global_position.x <= floe.global_position.x + floe.size.x:
 			floe._sink = 1.0
+			FxSprite.play(get_parent(), SPLASH, 15, global_position + Vector2(0, 8), 0.6, 18.0)
+
+
+## Where the hand comes from / goes back to: the giant's shoulder, in this
+## node's space (the hand sits at the slam spot).
+func _shoulder() -> Vector2:
+	if giant == null:
+		return Vector2(80, -140)
+	return giant.global_position + Vector2(-30, -110) - global_position
 
 
 func _draw() -> void:
-	var a := FrameStrip.load_strip(STRIP_A, 4)
-	var b := FrameStrip.load_strip(STRIP_B, 4)
-	var anchor := Vector2(0.62, 0.9)
+	var hand := FrameStrip.load_strip(HAND, 25)
+	var above := Vector2(0, -95)
 	match state:
 		HState.WARN:
 			var k := clampf(_t / warn, 0.0, 1.0)
-			# growing shadow on the ground + the hand rising high above it
-			draw_set_transform(Vector2(0, 0), 0.0, Vector2(1.0, 0.25))
-			draw_circle(Vector2.ZERO, 14.0 + 30.0 * k, Color(0.05, 0.1, 0.2, 0.25 + 0.35 * k))
-			draw_set_transform(Vector2.ZERO)
-			a.draw(self, mini(int(k * 3.0), 2), Vector2(10, -110 - 30 * (1.0 - k)), SCALE, true, anchor, Color(1, 1, 1, 0.4 + 0.6 * k))
+			# the shadow grows on the ground while the hand reaches out from
+			# the giant's shoulder, hangs over the target, then comes down hard
+			FrameStrip.load_strip(SHADOW, 9).draw(self, int(k * 8.99), Vector2(0, 6), 0.42, false, Vector2(0.5, 0.68), Color(1, 1, 1, 0.3 + 0.7 * k))
+			var reach := clampf(k / 0.55, 0.0, 1.0)
+			var pos := _shoulder().lerp(above, ease(reach, -2.0))  # ease in-out
+			pos.y -= sin(clampf((k - 0.55) / 0.3, 0.0, 1.0) * PI * 0.5) * 8.0  # lifts before it falls
+			var fall := clampf((k - 0.85) / 0.15, 0.0, 1.0)
+			pos = pos.lerp(Vector2.ZERO, fall * fall)
+			var i := 12 if fall > 0.0 else int(k * 11.99)
+			hand.draw(self, i, pos, SCALE, true, HAND_ANCHOR, Color(1, 1, 1, minf(1.0, 0.3 + reach)))
 		HState.SLAM:
-			b.draw(self, 0, Vector2.ZERO, SCALE, true, anchor)
+			hand.draw(self, 13, Vector2.ZERO, SCALE, true, HAND_ANCHOR)
 		HState.REST:
-			b.draw(self, 1 if int(_t * 3.0) % 2 == 0 else 2, Vector2.ZERO, SCALE, true, anchor)
+			hand.draw(self, 14 + mini(int(_t / rest * 6.0), 5), Vector2.ZERO, SCALE, true, HAND_ANCHOR)
 			if not broken:
 				draw_rect(Rect2(-22, -64, 44, 4), Color(0, 0, 0, 0.6))
 				draw_rect(Rect2(-22, -64, 44 * health.get_ratio(), 4), Color("8ff0ff"))
 		HState.LIFT:
+			# pulled back to the shoulder
 			var k := clampf(_t / 0.4, 0.0, 1.0)
-			b.draw(self, 3, Vector2(0, -60 * k), SCALE, true, anchor, Color(1, 1, 1, 1.0 - k))
+			hand.draw(self, 20 + mini(int(k * 5.0), 4), Vector2.ZERO.lerp(_shoulder(), ease(k, 2.0)), SCALE, true, HAND_ANCHOR, Color(1, 1, 1, 1.0 - k * k))

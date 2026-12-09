@@ -169,12 +169,12 @@ func _begin_step(p: Player) -> void:
 					_timer = 0.8
 					g.current_attack = STOMP
 					g.attack_phase = Enemy.AttackPhase.WINDUP
-					g.set_anim(&"raise")
+					g.set_anim(&"lift")
 					AudioManager.play_sfx(&"warn", -6.0)
 				1:
 					_timer = 0.2
 					g.attack_phase = Enemy.AttackPhase.ACTIVE
-					g.set_anim(&"idle")
+					g.set_anim(&"stomp")
 					g.spawn_projectiles(STOMP)
 					FxSprite.play(g.get_parent(), "res://art/boss/frost_giant/fx_stomp.png", 4, g.global_position + Vector2(-30, 6), 0.55, 12.0)
 					p.shake(6.0, 0.35)
@@ -195,7 +195,7 @@ func _begin_step(p: Player) -> void:
 				1:
 					_timer = 1.2
 					g.attack_phase = Enemy.AttackPhase.ACTIVE
-					var fx := FxSprite.play(g.get_parent(), "res://art/boss/frost_giant/fx_breath.png", 4, g.global_position + Vector2(-50, -110), 1.45, 3.4, true, Vector2(0.18, 0.5))
+					var fx := FxSprite.play(g.get_parent(), "res://art/boss/frost_giant/fx_breath.png", 4, g.global_position + Vector2(-6, -104), 1.45, 3.4, true, Vector2(0.12, 0.6))
 					fx.lifetime = 1.2
 					fx.loop = false
 				2:
@@ -227,15 +227,15 @@ func _begin_step(p: Player) -> void:
 					_timer = 0.7
 					g.attack_phase = Enemy.AttackPhase.WINDUP
 					g.current_attack = null
-					g.set_anim(&"raise")
+					g.set_anim(&"lift")
 				1:
 					_timer = 0.2
 					g.attack_phase = Enemy.AttackPhase.NONE
-					g.set_anim(&"swing")
+					g.set_anim(&"throw")
 					var b := BoulderShot.new()
 					b.giant = g
 					b.damage = (g.stats.damage if g.stats else 14.0) * 1.2 * g.damage_mult
-					b.from = g.global_position + Vector2(-60, -190)
+					b.from = g.global_position + Vector2(-50, -125)
 					b.to = p.global_position + Vector2(0, -12)
 					b.flight = 1.1 / _speed()
 					g.get_parent().add_child(b)

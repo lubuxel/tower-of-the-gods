@@ -12,10 +12,10 @@ extends Enemy
 
 signal phase_changed(phase: int)
 
-const SCALE := 0.45
+const SCALE := 0.85
 ## Ice Heart position (from the feet), standing / kneeling.
-const HEART_STAND := Vector2(-22, -98)
-const HEART_KNEEL := Vector2(-12, -84)
+const HEART_STAND := Vector2(-2, -48)
+const HEART_KNEEL := Vector2(-18, -40)
 
 ## Damage taken on the body / the open heart / the heart in phase 3.
 @export var body_mult: float = 0.12
@@ -182,4 +182,4 @@ func set_anim(a: StringName) -> void:
 
 
 func get_height() -> float:
-	return 200.0
+	return 150.0
