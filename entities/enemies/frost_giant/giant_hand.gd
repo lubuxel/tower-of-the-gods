@@ -1,7 +1,7 @@
 class_name GiantHand
 extends Node2D
 ## One of the Frost Giant's hands. slam_at(x): its shadow grows on the ground
-## while the hand reaches out from the giant's shoulder (`warn` s), crashes
+## while the hand reaches out from the giant's throne (`warn` s), crashes
 ## down (hurts / knocks floes under), then rests there `rest` s - hit it!
 ## Breaking it (its own HP) makes the giant kneel.
 
@@ -143,12 +143,12 @@ func _impact() -> void:
 			FxSprite.play(get_parent(), SPLASH, 15, global_position + Vector2(0, 8), 0.6, 18.0)
 
 
-## Where the hand comes from / goes back to: the giant's shoulder, in this
-## node's space (the hand sits at the slam spot).
+## Where the hand comes from / goes back to: the giant's armrest on the
+## throne, in this node's space (the hand sits at the slam spot).
 func _shoulder() -> Vector2:
 	if giant == null:
 		return Vector2(80, -140)
-	return giant.global_position + Vector2(-30, -110) - global_position
+	return giant.hand_origin() - global_position
 
 
 func _draw() -> void:

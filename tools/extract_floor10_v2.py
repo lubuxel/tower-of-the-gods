@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cuts the floor 10 v2 sheets (more frames per animation) in
-art/source/floor10/v2_*.webp into strips in art/boss/frost_giant/.
+art/source/floor10/v2_*.webp (and v3_throne.webp) into strips in art/boss/frost_giant/.
 
 Each sheet row is one animation laid out left to right, frames not on an even
 grid. For a row with N frames the N-1 cuts go in the emptiest columns (a DP
@@ -34,6 +34,14 @@ SHEETS = {
         ("g_windup", 204, 306, 14),
         ("g_kneel", 306, 408, 13),
         ("g_death", 408, 500, 12),
+    ]),
+    # v3: the giant seated on its throne (phase 1)
+    "v3_throne": (30, [
+        ("t_idle", 0, 126, 14),
+        ("t_roar", 126, 255, 14),
+        ("t_cast", 255, 378, 12),
+        ("t_bow", 378, 500, 16),
+        ("t_slump", 500, 643, 18),
     ]),
     "v2_heart": (30, [
         ("h_glow", 10, 100, 22),

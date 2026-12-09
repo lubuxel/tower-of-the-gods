@@ -6,10 +6,10 @@
 script = ExtResource("1")
 id = &"frost_giant"
 display_name_key = "ENEMY_FROST_GIANT"
-max_hp = 2400.0
+max_hp = 1000.0
 armor = 0.0
 damage = 16.0
 move_speed = 0.0
 aggro_range = 3000.0
-gold = 120
-exp = 250
+gold = 160
+exp = 320

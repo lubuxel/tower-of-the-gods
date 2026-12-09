@@ -115,6 +115,8 @@ func _update_boss_bar() -> void:
 	_boss_box.visible = boss != null
 	if boss:
 		_boss_name.text = tr(boss.display_name_key) + (" — " + tr("BOSS_ENRAGED") if boss.enraged else "")
+		if boss.has_method(&"boss_bar_suffix"):  # bosses with several bars
+			_boss_name.text += " — " + boss.boss_bar_suffix()
 		_boss_bar.max_value = boss.health.max_value
 		_boss_bar.value = boss.health.value
 		_boss_bar.get_node("Text").text = "%d / %d" % [ceili(boss.health.value), ceili(boss.health.max_value)]

@@ -22,20 +22,18 @@ def meta(lo=0, hi=3):
     return s
 
 
-# per phase: blocks (name, x, y, w, h, kind)  kind: solid / oneway / ice
+# per set: blocks (set 1 = the great hall: the throne bar and the floor fight
+# by day; set 3 = the night) (name, x, y, w, h, kind)  kind: solid / oneway / ice
 PHASE_BLOCKS = {
     1: [("Floor", 240, 320, 669, 100, "solid"), ("SmallLedge", 388, 238, 80, 6, "oneway"),
         ("MidLedge", 490, 210, 108, 6, "oneway"), ("HighLedge", 660, 192, 102, 6, "oneway"),
         ("PillarBaseL", 312, 262, 56, 6, "oneway"), ("PillarBaseR", 606, 262, 74, 6, "oneway"),
         ("GiantWall", 775, -60, 20, 480, "solid")],
-    2: [("Shore", 240, 320, 120, 100, "solid"), ("ThroneLedge", 752, 316, 157, 104, "solid"),
-        ("GiantWall", 782, -60, 20, 480, "solid")],
     3: [("Floor", 240, 320, 669, 100, "solid"), ("LeftLedge", 300, 212, 120, 6, "oneway"),
         ("MidLedge", 496, 202, 178, 6, "oneway"), ("IceStep", 430, 262, 40, 8, "ice"),
         ("GiantWall", 775, -60, 20, 480, "solid")],
 }
 SHELTERS = {1: [(276, 262, 36, 58), (570, 262, 36, 58)], 3: [(262, 260, 70, 60), (586, 140, 60, 62)]}
-FLOES = [("F1", 368, 45, 0, 0), ("F2", 430, 45, 30, 22), ("F3", 505, 120, 0, 0), ("F4", 640, 50, 30, 26), ("F5", 715, 35, 0, 0)]
 BRAZIERS = [("BrazierL", 298, 320), ("BrazierM", 616, 202)]
 
 n('''[gd_scene format=3]
@@ -43,8 +41,6 @@ n('''[gd_scene format=3]
 [ext_resource type="PackedScene" path="res://floors/base/base_floor.tscn" id="base"]
 [ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="block"]
 [ext_resource type="Script" path="res://floors/floor_010/throne_stage.gd" id="stage"]
-[ext_resource type="Script" path="res://entities/hazards/ice_floe.gd" id="floe"]
-[ext_resource type="Script" path="res://entities/hazards/freezing_water.gd" id="water"]
 [ext_resource type="Script" path="res://entities/hazards/shelter.gd" id="shelter"]
 [ext_resource type="Script" path="res://entities/hazards/brazier.gd" id="brazier"]
 [ext_resource type="Script" path="res://entities/hazards/blizzard.gd" id="blizzard"]
@@ -94,22 +90,6 @@ script = ExtResource("shelter")
 position = Vector2({x}, {y})
 size = Vector2({w}, {h})
 ''')
-    if ph == 2:
-        n('''[node name="Water" type="Area2D" parent="Stage/Phase2"]
-script = ExtResource("water")
-position = Vector2(360, 326)
-size = Vector2(392, 60)
-invisible = true
-''')
-        for name, x, w, tx, sp in FLOES:
-            n(f'''[node name="{name}" type="AnimatableBody2D" parent="Stage/Phase2"]
-script = ExtResource("floe")
-position = Vector2({x}, 316)
-size = Vector2({w}, 10)
-travel = Vector2({tx}, 0)
-speed = {sp}.0
-art_strip = "res://art/boss/frost_giant/s_floe.png"
-''')
     if ph == 3:
         for name, x, y in BRAZIERS:
             n(f'''[node name="{name}" type="Node2D" parent="Stage/Phase3"]
@@ -137,7 +117,7 @@ periods = Array[float]([16.0, 13.0, 11.0, 9.0])
 durations = Array[float]([3.0, 4.0, 4.0, 5.0])
 
 [node name="FrostGiant" parent="Enemies" groups=["floor_target"] instance=ExtResource("giant")]
-position = Vector2(800, 320)
+position = Vector2(808, 320)
 
 [node name="KillTargets" type="Node" parent="Objectives"]
 script = ExtResource("kill")

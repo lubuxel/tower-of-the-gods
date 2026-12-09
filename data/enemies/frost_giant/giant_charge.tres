@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" format=3]
+
+[ext_resource type="Script" path="res://core/resources/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"giant_charge"
+damage_mult = 1.5
+can_be_parried = false
+knockback = 320.0
+hitbox_size = Vector2(90, 96)
+hitbox_offset = Vector2(40, -50)

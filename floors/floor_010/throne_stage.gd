@@ -1,23 +1,23 @@
 class_name ThroneStage
 extends Node2D
 ## The Frozen Throne's stage. Paints the background of the current phase
-## (the artist's three paintings, scaled so the painted floor is the game's
-## ground) and swaps the ground / platforms / water that match each painting:
-## children "Phase1", "Phase2", "Phase3" hold them; only the current one is in
-## the tree. Phase 2: the floor breaks into a lake. Phase 3: night - dark,
-## blizzard, braziers.
+## (the artist's paintings, scaled so the painted floor is the game's ground)
+## and swaps the ground / platforms that match each painting: children
+## "Phase1" (the great hall: the throne bar and the floor fight by day) and
+## "Phase3" (the eternal night: dark, blizzard, braziers); only the current
+## one is in the tree.
 
-const BG := ["res://art/boss/frost_giant/bg_great_hall.png", "res://art/boss/frost_giant/bg_broken_lake.png",
+const BG := ["res://art/boss/frost_giant/bg_great_hall.png", "res://art/boss/frost_giant/bg_great_hall.png",
 	"res://art/boss/frost_giant/bg_dark_night.png"]
+## The set each phase uses.
+const SET_OF := [0, 0, 1]
 ## Painting -> world: x = X0 + src_x * S, y = Y0[phase] + src_y * S.
 ## One painting = one screen: during the fight the camera is locked on it.
 const X0 := 240.0
 const S := 0.4
-const Y0 := [60.0, 64.0, 12.0]
+const Y0 := [60.0, 60.0, 12.0]
 ## Camera top per phase (the painting fills the 360 px tall view).
-const VIEW_TOP := [60, 64, 12]
-## Where the giant stands in each phase.
-const GIANT_AT := [Vector2(800, 320), Vector2(806, 316), Vector2(800, 320)]
+const VIEW_TOP := [60, 60, 12]
 
 var phase := 1
 var _sets: Array[Node2D] = []
@@ -29,10 +29,9 @@ func _ready() -> void:
 	add_to_group(&"throne_stage")
 	z_index = -20
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	for n in ["Phase1", "Phase2", "Phase3"]:
+	for n in ["Phase1", "Phase3"]:
 		_sets.append(get_node(n) as Node2D)
-	for i in range(1, 3):
-		remove_child(_sets[i])
+	remove_child(_sets[1])
 
 
 func _physics_process(_delta: float) -> void:
@@ -59,38 +58,25 @@ func set_phase(p: int) -> void:
 	_prev = phase
 	phase = p
 	_fade = 1.0
+	if p == 2:
+		_fade = 0.0  # same hall: it only steps off its throne
+		return
 	var f := get_tree().get_first_node_in_group(&"floor") as BaseFloor
 	var player := f.player if f else null
-	if p == 2:
-		# the floor bursts into a lake
-		for i in 6:
-			var x := 300.0 + i * 110.0
-			FxSprite.play(get_parent(), "res://art/boss/frost_giant/x_floor.png", 14, Vector2(x, 330), 0.62, 18.0, false, Vector2(0.5, 0.856))
-		AudioManager.play_sfx(&"slam", 4.0)
+	if player:
+		player.notice.emit(tr("GIANT_NIGHT"))
 	_swap.call_deferred(p, player)
 
 
 func _swap(p: int, player: Player) -> void:
-	for i in 3:
-		var want := i == p - 1
+	for i in _sets.size():
+		var want: bool = i == SET_OF[p - 1]
 		if want and not _sets[i].is_inside_tree():
 			add_child(_sets[i])
 			_prepare(_sets[i])
 		elif not want and _sets[i].is_inside_tree():
 			remove_child(_sets[i])
-	var giant := get_tree().get_first_node_in_group(&"boss") as Node2D
-	if giant:
-		giant.global_position = GIANT_AT[p - 1]
-		giant.reset_physics_interpolation()
 	if player:
-		if p == 2:  # onto the shore, so falling in never loops
-			player.global_position = Vector2(300, 318)
-			player.velocity = Vector2.ZERO
-			player.last_safe_position = Vector2(300, 318)
-			for w in get_tree().get_nodes_in_group(&"enemy"):
-				if w != get_tree().get_first_node_in_group(&"boss") and w is Enemy:
-					w.global_position = Vector2(560, 300)
-			player.reset_physics_interpolation()
 		player.shake(6.0, 0.5)
 	var dark := get_tree().get_first_node_in_group(&"cold_darkness") as ColdDarkness
 	if dark:
@@ -117,7 +103,7 @@ func _prepare(set_node: Node2D) -> void:
 			n.apply_difficulty(d)
 
 
-## Where the giant's wolves land in phase 2 (the big floe, the shore).
+## Where the giant's wolves land (the hall floor, both sides).
 func wolf_spots() -> Array:
 	return [Vector2(560, 312), Vector2(300, 316)]
 

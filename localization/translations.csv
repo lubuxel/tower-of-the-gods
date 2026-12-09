@@ -314,7 +314,7 @@ FLOOR_8_DESC,"Cross the frozen lake: floes sink while you stand on them and the 
 FLOOR_9_NAME,Frozen Bastion,Pháo Đài Băng
 FLOOR_9_DESC,"Keep the Sacred Flame burning through every wave. Red banner = where the next wave comes from. Snow Snuffers go straight for the fire: stop them first! Pull a lever (E) to wall off a gate; hit the ice plate to freeze nearby enemies. If the flame goes out, it gets dark and cold: stand by it to relight it.","Giữ Ngọn Lửa Thiêng cháy qua mọi đợt. Cờ đỏ = cổng đợt sau sẽ tới. Tuyết Quái lao thẳng vào lửa: chặn chúng trước! Gạt cần (E) để dựng tường băng chặn cổng; đánh ô băng để đóng băng quái gần đó. Nếu lửa tắt, trời tối và lạnh: đứng cạnh để thắp lại."
 FLOOR_10_NAME,Frozen Throne,Ngai Vàng Băng Giá
-FLOOR_10_DESC,"Defeat the Frost Giant. Its body barely feels your blade: strike the glowing Ice Heart while it kneels - parry its club sweeps, smash its hands, throw its boulders back. Hide behind the pillar bases from its breath, jump the stomp. In the night, keep a brazier lit: it is the only shelter from the final storm.","Hạ Người Khổng Lồ Băng. Thân hắn gần như không hề hấn: đánh vào Tim Băng phát sáng khi hắn quỳ xuống - parry cú vung chùy, đập vỡ bàn tay, đỡ trả tảng băng ném. Núp sau chân cột khi hắn thở băng, nhảy qua cú dậm chân. Khi trời tối, giữ lò sưởi cháy: đó là chỗ trú duy nhất trước cơn bão cuối."
+FLOOR_10_DESC,"Defeat the Frost Giant - two health bars. On its throne it fights from afar: hide behind the pillar bases from its breath, jump its frost waves, smash the hands it slams down, throw its boulders back. Its body barely feels your blade: strike the Ice Heart while it is bowed. Empty the first bar and it rises onto the floor with its club: parry the sweeps to make it kneel, jump the stomp, dodge the charge. When the eternal night falls, keep a brazier lit: the only shelter from the final storm.","Hạ Người Khổng Lồ Băng - hai thanh máu. Ngồi trên ngai, hắn đánh từ xa: núp sau chân cột khi hắn thở băng, nhảy qua sóng băng, đập vỡ bàn tay hắn giáng xuống, đỡ trả tảng băng ném. Thân hắn gần như không hề hấn: đánh vào Tim Băng khi hắn gục đầu. Hết thanh máu thứ nhất, hắn rời ngai xuống sàn với cây chùy: parry cú vung chùy để hắn quỳ, nhảy qua cú dậm chân, né cú lao tới. Khi đêm vĩnh cửu buông xuống, giữ lò sưởi cháy: chỗ trú duy nhất trước cơn bão cuối."
 ENEMY_LIZARD_KING,Lizard King,Vua Thằn Lằn
 ENEMY_LIZARD_HATCHLING,Lizard Hatchling,Thằn Lằn Con
 EFFECT_VENOM,Venom,Nọc độc
@@ -520,3 +520,7 @@ ENEMY_SNOW_SNUFFER,Snow Snuffer,Tuyết Quái Dập Lửa
 ENEMY_FROST_SHAMAN,Frost Shaman,Pháp Sư Băng
 ENEMY_FROST_GIANT,Frost Giant,Người Khổng Lồ Băng
 GIANT_ULTIMATE,The giant gathers the storm - get to a lit brazier!,Người khổng lồ gom bão tuyết - chạy tới lò sưởi đang cháy!
+GIANT_BAR_THRONE,Throne (1/2),Ngai Vàng (1/2)
+GIANT_BAR_FLOOR,Hall Floor (2/2),Xuống Sàn (2/2)
+GIANT_RISES,The giant rises from its throne!,Người khổng lồ đứng dậy rời ngai vàng!
+GIANT_NIGHT,Eternal night falls - keep a brazier lit!,Đêm vĩnh cửu buông xuống - giữ lò sưởi cháy!

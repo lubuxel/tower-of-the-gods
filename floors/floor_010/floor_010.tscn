@@ -3,8 +3,6 @@
 [ext_resource type="PackedScene" path="res://floors/base/base_floor.tscn" id="base"]
 [ext_resource type="Script" path="res://floors/base/terrain_block.gd" id="block"]
 [ext_resource type="Script" path="res://floors/floor_010/throne_stage.gd" id="stage"]
-[ext_resource type="Script" path="res://entities/hazards/ice_floe.gd" id="floe"]
-[ext_resource type="Script" path="res://entities/hazards/freezing_water.gd" id="water"]
 [ext_resource type="Script" path="res://entities/hazards/shelter.gd" id="shelter"]
 [ext_resource type="Script" path="res://entities/hazards/brazier.gd" id="brazier"]
 [ext_resource type="Script" path="res://entities/hazards/blizzard.gd" id="blizzard"]
@@ -93,72 +91,6 @@ script = ExtResource("shelter")
 position = Vector2(570, 262)
 size = Vector2(36, 58)
 
-[node name="Phase2" type="Node2D" parent="Stage"]
-
-[node name="Shore" type="StaticBody2D" parent="Stage/Phase2"]
-script = ExtResource("block")
-position = Vector2(240, 320)
-size = Vector2(120, 100)
-invisible = true
-
-[node name="ThroneLedge" type="StaticBody2D" parent="Stage/Phase2"]
-script = ExtResource("block")
-position = Vector2(752, 316)
-size = Vector2(157, 104)
-invisible = true
-
-[node name="GiantWall" type="StaticBody2D" parent="Stage/Phase2"]
-script = ExtResource("block")
-position = Vector2(782, -60)
-size = Vector2(20, 480)
-invisible = true
-
-[node name="Water" type="Area2D" parent="Stage/Phase2"]
-script = ExtResource("water")
-position = Vector2(360, 326)
-size = Vector2(392, 60)
-invisible = true
-
-[node name="F1" type="AnimatableBody2D" parent="Stage/Phase2"]
-script = ExtResource("floe")
-position = Vector2(368, 316)
-size = Vector2(45, 10)
-travel = Vector2(0, 0)
-speed = 0.0
-art_strip = "res://art/boss/frost_giant/s_floe.png"
-
-[node name="F2" type="AnimatableBody2D" parent="Stage/Phase2"]
-script = ExtResource("floe")
-position = Vector2(430, 316)
-size = Vector2(45, 10)
-travel = Vector2(30, 0)
-speed = 22.0
-art_strip = "res://art/boss/frost_giant/s_floe.png"
-
-[node name="F3" type="AnimatableBody2D" parent="Stage/Phase2"]
-script = ExtResource("floe")
-position = Vector2(505, 316)
-size = Vector2(120, 10)
-travel = Vector2(0, 0)
-speed = 0.0
-art_strip = "res://art/boss/frost_giant/s_floe.png"
-
-[node name="F4" type="AnimatableBody2D" parent="Stage/Phase2"]
-script = ExtResource("floe")
-position = Vector2(640, 316)
-size = Vector2(50, 10)
-travel = Vector2(30, 0)
-speed = 26.0
-art_strip = "res://art/boss/frost_giant/s_floe.png"
-
-[node name="F5" type="AnimatableBody2D" parent="Stage/Phase2"]
-script = ExtResource("floe")
-position = Vector2(715, 316)
-size = Vector2(35, 10)
-travel = Vector2(0, 0)
-speed = 0.0
-art_strip = "res://art/boss/frost_giant/s_floe.png"
-
 [node name="Phase3" type="Node2D" parent="Stage"]
 
 [node name="Floor" type="StaticBody2D" parent="Stage/Phase3"]
@@ -234,7 +166,7 @@ periods = Array[float]([16.0, 13.0, 11.0, 9.0])
 durations = Array[float]([3.0, 4.0, 4.0, 5.0])
 
 [node name="FrostGiant" parent="Enemies" groups=["floor_target"] instance=ExtResource("giant")]
-position = Vector2(800, 320)
+position = Vector2(808, 320)
 
 [node name="KillTargets" type="Node" parent="Objectives"]
 script = ExtResource("kill")
